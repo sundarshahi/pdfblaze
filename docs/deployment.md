@@ -1,123 +1,55 @@
 # Deployment
 
-pdfblaze needs its `pdfblaze` binary next to PHP on every server that renders PDFs. The Composer plugin
-installs it with `composer install`; this page covers builds, servers and processes where that
+pdfblaze needs its `pdfblaze` binary on every machine that renders PDFs. It is one file without
+dependencies; this page covers builds, servers and processes where installing and running it
 needs a thought.
 
 ## Install the binary in CI and Docker builds
 
-The plugin runs after `composer install` and `composer update` and installs the binary for the
-platform Composer runs on, checked against the SHA-256 that the package lists for its release.
-Builds run Composer without asking, so two things must be in place:
-
-1. **The plugin is allowed in `composer.json`.** Composer asks interactively the first time; in a
-   build it fails instead:
-
-   ```text
-   sundarshahi/pdfblaze contains a Composer plugin which is blocked by your allow-plugins config. You may add it to the list if you consider it safe.
-   ```
-
-   Commit the entry that answering `y` writes, or add it yourself:
-
-   ```sh
-   composer config allow-plugins.sundarshahi/pdfblaze true
-   ```
-
-2. **The build can reach GitHub**, where the binaries are attached to the release. Installing
-   from a private fork also needs a token that can read it: Composer's
-   (`github-oauth.github.com` in `auth.json` or `COMPOSER_AUTH`), else `PDFBLAZE_GITHUB_TOKEN` or
-   `GITHUB_TOKEN`.
-
-`--no-scripts` does not stop the plugin; `--no-plugins` does. After `--no-plugins`, run
-`vendor/bin/pdfblaze-install`.
-
-### Fail the build without the binary
-
-If the binary cannot be installed, the plugin prints a warning and Composer succeeds; the engine
-then fails at the first PDF. To let a build or deployment fail at `composer install` instead,
-set `PDFBLAZE_INSTALL_STRICT=1` in Composer's environment:
+Each [GitHub release](https://github.com/sundarshahi/pdfblaze/releases) has the binary for every
+platform, `pdfblaze-<target>`, with the SHA-256 of each in `SHA256SUMS`. A build downloads the one
+for the platform it builds for, checks it against `SHA256SUMS` and installs it:
 
 ```sh
-PDFBLAZE_INSTALL_STRICT=1 composer install --no-dev --no-interaction
+gh release download v1.4.0 -R sundarshahi/pdfblaze -p pdfblaze-x86_64-unknown-linux-gnu -p SHA256SUMS
+sha256sum --check --ignore-missing SHA256SUMS
+install -m 755 pdfblaze-x86_64-unknown-linux-gnu /usr/local/bin/pdfblaze
 ```
 
-```text
-pdfblaze: There is no pdfblaze binary for OpenBSD on amd64. Build it from source with `cargo build --release` and set PDFBLAZE_BINARY to it.
-pdfblaze: Composer fails because PDFBLAZE_INSTALL_STRICT is set. `vendor/bin/pdfblaze-install` tries again.
-```
-
-Composer then exits with status 1. A branch such as `dev-main` does not fail: it gets the binary
-of the last release, with a warning that the binary may not know what the branch added
-([troubleshooting.md](troubleshooting.md#a-development-version)). Only a copy of the package that
-lists no binaries fails. To make strict installation the rule for a project, put it into the root
-`composer.json`; `PDFBLAZE_INSTALL_STRICT=0` turns it off again, for example on a machine that uses a
-binary of its own:
-
-```json
-"extra": {
-    "pdfblaze": {
-        "install-strict": true
-    }
-}
-```
-
-The variable belongs to the environment that runs Composer (the build or deployment script), not
-to Laravel's `.env`, which Composer does not read.
-
-The plugin keeps downloaded binaries in Composer's cache directory (`<cache-dir>/pdfblaze/<version>/`),
-so a build with a cached Composer directory downloads each binary once.
+Pin the release, so that a build gets the binary it was tested with, and keep the downloaded
+files in the build's cache if it runs often.
 
 ### Docker
 
-Run Composer in the image that runs the application, or install the binary there afterwards. A
-binary installed in another image is for that image's platform, which may differ in architecture
-or C library from the image that runs PHP.
+Install the binary in the image that runs it. The binary must match that image's platform: its
+architecture, and glibc or musl ([Alpine](#alpine-and-other-musl-systems)).
 
 ```dockerfile
-FROM php:8.4-fpm
+FROM debian:bookworm-slim
 
-COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
-
-WORKDIR /app
-COPY . .
-RUN composer install --no-dev --no-interaction --optimize-autoloader
+ARG PDFBLAZE=https://github.com/sundarshahi/pdfblaze/releases/download/v1.4.0
+ADD $PDFBLAZE/pdfblaze-x86_64-unknown-linux-gnu $PDFBLAZE/SHA256SUMS /tmp/pdfblaze/
+RUN cd /tmp/pdfblaze \
+ && sha256sum --check --ignore-missing SHA256SUMS \
+ && install -m 755 pdfblaze-x86_64-unknown-linux-gnu /usr/local/bin/pdfblaze \
+ && rm -r /tmp/pdfblaze
 ```
-
-With a multi-stage build, where Composer runs in a stage of its own, install the binary in the
-final stage:
-
-```dockerfile
-FROM composer:2 AS vendor
-WORKDIR /app
-COPY composer.json composer.lock ./
-RUN composer install --no-dev --no-interaction --no-plugins --optimize-autoloader
-
-FROM php:8.4-fpm-alpine
-WORKDIR /app
-COPY --from=vendor /app/vendor ./vendor
-COPY . .
-RUN vendor/bin/pdfblaze-install
-```
-
-`vendor/bin/pdfblaze-install` keeps a binary that is already there with the right SHA-256 and
-replaces one of another platform.
 
 ## Alpine and other musl systems
 
 Linux with musl has binaries of its own (`x86_64-unknown-linux-musl`,
-`aarch64-unknown-linux-musl`), linked statically. The installer picks them when it finds
-`/lib/ld-musl-*.so.1` or `/etc/alpine-release`; nothing needs to be configured. The glibc
+`aarch64-unknown-linux-musl`), linked statically; use them in Alpine images. The glibc
 binaries are linked against glibc 2.17, so they run on every maintained glibc distribution.
 
-The binary needs no system libraries and no installed fonts. With `systemFonts: true`, it reads
+The binary needs no system libraries and no installed fonts. With `--system-fonts`, it reads
 the font directories that fontconfig's configuration lists, else `/usr/share/fonts`,
 `/usr/local/share/fonts` and `~/.local/share/fonts`; install the font packages you want there
 (see [fonts.md](fonts.md)).
 
 ## Servers without access to GitHub
 
-Put the files of the release somewhere the server can reach and point `PDFBLAZE_DOWNLOAD_URL` at it:
-a directory or a URL that holds the files under their names in the release, `pdfblaze-<target>`:
+Put the files of the release somewhere the server can reach, under their names in the release,
+`pdfblaze-<target>`, together with `SHA256SUMS`:
 
 ```text
 pdfblaze-x86_64-unknown-linux-gnu
@@ -128,120 +60,57 @@ pdfblaze-x86_64-apple-darwin
 pdfblaze-aarch64-apple-darwin
 pdfblaze-x86_64-pc-windows-msvc.exe
 pdfblaze-x86_64-unknown-freebsd
+SHA256SUMS
 ```
 
-```sh
-PDFBLAZE_DOWNLOAD_URL=https://artifacts.example.com/pdfblaze/1.0.0 composer install
-PDFBLAZE_DOWNLOAD_URL=/mnt/artifacts/pdfblaze/1.0.0 vendor/bin/pdfblaze-install
-```
-
-The binary is installed only if its SHA-256 is the one the package lists for its release,
-whatever its source. `PDFBLAZE_DOWNLOAD_URL` applies to the plugin, `vendor/bin/pdfblaze-install` and
-`php artisan pdfblaze:install`.
-
-`vendor/bin/pdfblaze-install` takes a directory as its argument to install somewhere else than into
-the package; name that path in `PDFBLAZE_BINARY` then:
-
-```sh
-vendor/bin/pdfblaze-install /opt/pdfblaze
-# The pdfblaze binary is installed at /opt/pdfblaze/pdfblaze.
-```
+Check the binary against `SHA256SUMS` where you install it, whatever its source
+([verify the binary](#verify-the-binary)).
 
 ## Use a binary of your own
 
-`PDFBLAZE_BINARY` names a binary that the engine uses instead of the installed one, for example one
-built from source:
+A binary built from source works as a released one:
 
 ```sh
 cargo build --release -p pdfblaze-cli
-export PDFBLAZE_BINARY=/path/to/pdfblaze/target/release/pdfblaze
+target/release/pdfblaze --version
 ```
 
-The engine looks for the binary in this order:
-
-1. The `binary` argument of `Engine` (in Laravel, the `binary` key of `config/pdfblaze.php`).
-2. `PDFBLAZE_BINARY`.
-3. The binary the installer put into the package (now `vendor/sundarshahi/pdfblaze/php/pdfblaze/bin/pdfblaze`,
-   `pdfblaze.exe` on Windows; the place is not API and may change in a minor release, so ask
-   `Installer::install()` for it or set `PDFBLAZE_BINARY`).
-4. `pdfblaze` (`pdfblaze.exe`) on the `PATH`.
-
-A binary named in the first two must exist and be executable, otherwise the engine does not fall
-back but throws:
-
-```text
-The pdfblaze binary `/usr/local/bin/pdfblaze` could not be started. It does not exist or is not executable.
-```
-
-The binary must speak the package's protocol; use the one of the same release. A binary of
-another protocol is refused; one of another release with the same protocol works, but ignores
-options newer than itself, and the engine writes a warning to the error log
-([troubleshooting.md](troubleshooting.md#another-release)).
-
-Under PHP-FPM the pool's environment is cleared by default (`clear_env = yes`), so a
-`PDFBLAZE_BINARY` from the shell does not reach PHP. Set it in the pool
-(`env[PDFBLAZE_BINARY] = /usr/local/bin/pdfblaze`) or pass the path to the engine. In Laravel,
-`PDFBLAZE_BINARY` in `.env` works, also with a cached configuration, as it is read into
-`config('pdfblaze.binary')`.
+A program that speaks the [worker protocol](protocol.md) should run the binary of the release it
+was written for. A binary of another protocol is not compatible; one of another release with the
+same protocol works, but ignores options newer than itself. The worker's `H` frame names both
+([protocol.md](protocol.md#versions)).
 
 ## Windows
 
 - The binary is `pdfblaze.exe` for x64; Windows on ARM is not supported.
-- There is no timeout: PHP cannot wait for a pipe with a time limit on Windows, so the engine
-  waits for each answer as long as it takes.
-- A running binary is locked. Stop the processes that run it (queue workers, Octane) before
-  `composer update` replaces it; otherwise the installer reports that it could not write the
-  binary.
+- A running binary is locked. Stop the processes that run it (workers) before you replace it.
 
 ## FreeBSD
 
 - The binary is `pdfblaze-x86_64-unknown-freebsd`, for amd64, built on FreeBSD 14 and tested on 14 and 15. It
   prints the same PDF as the other platforms. FreeBSD on arm64 and the other BSDs have no binary:
-  build one from source (`cargo build --release -p pdfblaze-cli`) and set `PDFBLAZE_BINARY`.
-- There is no [sandbox](cli.md#sandbox): the worker renders with the rights of the PHP process,
+  build one from source (`cargo build --release -p pdfblaze-cli`).
+- There is no [sandbox](cli.md#sandbox): the binary renders with the rights of the user that runs it,
   so give documents a root of assets only ([below](#untrusted-documents)). `--memory-limit` and
   `--cpu-limit` are only supported on Linux; limit the process with the system's means instead,
   such as `limits(1)` or `rctl(8)`.
-- The worker reports the largest resident size it has had, as on macOS, which `maxMemory`
-  compares ([restart workers](#restart-workers)).
-- The binary needs no installed fonts. With `systemFonts: true` it reads the directories that
+- The worker reports the largest resident size it has had (`maxRss`), as on macOS
+  ([restart workers](#restart-workers)).
+- The binary needs no installed fonts. With `--system-fonts` it reads the directories that
   fontconfig's configuration in `/usr/local/etc/fonts` lists, else `/usr/local/share/fonts`
   and the other directories of Linux ([fonts.md](fonts.md#use-the-fonts-installed-on-the-system)).
 
-On shared hosting:
-
-- PHP must be allowed to start programs: the engine runs the binary with `proc_open()`, which must
-  not be in `disable_functions`. `php -r 'var_dump(function_exists("proc_open"));'` prints
-  `bool(true)` where it is allowed; ask the host otherwise.
-- The binary must be executable where it lies. Where `vendor` is on a file system mounted
-  `noexec`, install it into another directory with `vendor/bin/pdfblaze-install /path/to/dir` and
-  set `PDFBLAZE_BINARY` to `/path/to/dir/pdfblaze`.
-- Where the server cannot reach GitHub, upload the binary of the release and point
-  `PDFBLAZE_DOWNLOAD_URL` at its directory ([above](#servers-without-access-to-github)).
-- With `PDFBLAZE_INSTALL_STRICT=1`, a deployment that runs `composer install` fails when the binary
-  cannot be installed ([above](#fail-the-build-without-the-binary)).
-
 ## Worker processes
 
-The PHP package starts the binary as a worker process with the first document and talks to it
-through pipes ([protocol.md](protocol.md)). The worker keeps fonts and caches warm and renders one
-document after another until its engine is closed or destroyed. HTML, fonts and PDFs travel
-through the pipes as they are, of any size.
+`pdfblaze render` starts a new process for every document, which loads its fonts first. A program
+that renders many documents starts `pdfblaze worker` once instead and talks to it through pipes
+([protocol.md](protocol.md)). The worker keeps fonts and caches warm and renders one document
+after another until its input closes. HTML, fonts and PDFs travel through the pipes as they are,
+of any size.
 
-| Runtime | The worker serves |
-|---|---|
-| PHP-FPM, mod_php, FrankenPHP's classic mode | the documents of one request; the first document of each request starts it |
-| Queue workers (`queue:work`, Horizon) | every document of the queue worker process |
-| Octane (Swoole, RoadRunner, FrankenPHP) | every document of the Octane worker: the Laravel integration warms the engine ([laravel.md](laravel.md#octane-and-frankenphp)) |
-| FrankenPHP's worker mode without Laravel, long-running scripts | every document, as long as the engine (for example `Pdfblaze::engine()`) is kept |
-| CLI scripts | the documents of the script |
-
-Each PHP process that renders has its own worker process. One worker renders one document at a
-time, as PHP sends them one after another.
-
-`Engine::close()` stops the worker; the next document starts a new one, which gets the fonts of
-`addFont()` again. When a worker times out or exits, the engine stops it and throws an
-`EngineException`; the next document starts a new worker.
+One worker renders one document at a time; to render documents side by side, start a worker for
+each. When a worker exits, start a new one for the next document; it gets the fonts again that
+the caller added (`F`, [protocol.md](protocol.md#fonts)).
 
 ### Restart workers
 
@@ -253,28 +122,18 @@ glibc's allocator on Linux keeps freed memory in its arenas too, but there the w
 back after each document (`malloc_trim`): after 100-page invoices it keeps about 20 MB instead
 of 60 to 125 MB. `PDFBLAZE_MALLOC_TRIM=0` in the worker's environment turns that off; musl, as in
 Alpine, gives freed memory back by itself. On macOS, `MallocSpaceEfficient=1` or
-`MallocLargeCache=0` in the environment of the PHP process (which the worker inherits) keep a
+`MallocLargeCache=0` in the worker's environment keep a
 worker at 5 to 12 MB at rest after 21 large invoices instead of about 120 MB, but render them
-up to a fifth slower; the engine sets neither. In a queue worker or under Octane, where one worker
-lives for hours, the engine can replace it with a new one, which starts small:
+up to a fifth slower; pdfblaze sets neither. Where one worker lives for hours, the caller can
+replace it with a new one, which starts small: close the worker's input after a number of
+documents, or after a document whose answer reports more resident memory than it should keep,
+and start a new one for the next document. The start of a process costs 3 to 4 ms once.
 
-```php
-new Engine(
-    maxDocuments: 500,   // a new worker after 500 documents
-    maxMemory: 256,      // or after a document that leaves the worker with more than 256 MB
-);
-```
-
-In Laravel, set `max_documents` and `max_memory` in `config/pdfblaze.php`, or `PDFBLAZE_MAX_DOCUMENTS`
-and `PDFBLAZE_MAX_MEMORY`. The engine closes the worker after the document that reaches a limit;
-the next document starts a new one, which gets the fonts of `addFont()` again; the start of a
-process costs 3 to 4 ms once. Both are off by default.
-
-`maxMemory` compares the resident size the worker reports with every document
-([protocol.md](protocol.md#rendering)): on Linux its size after the document, on macOS and
-FreeBSD the largest it has been since it started. The resident size counts the binary's own pages too,
+`rss` and `maxRss` in the worker's answers are its resident size ([protocol.md](protocol.md#rendering)):
+`rss` its size after the document, on Linux only; `maxRss` the largest it has been since it
+started, on Linux, macOS and FreeBSD. The resident size counts the binary's own pages too,
 about 20 MB; a limit below what one document needs replaces the worker after every document.
-On Windows the worker does not report its memory and only `maxDocuments` applies.
+On Windows the worker does not report its memory; replace it after a number of documents.
 
 ## Speed and memory
 
@@ -290,8 +149,7 @@ On an Apple M2 Pro, `pdfblaze render` of the repository's corpus invoices peaks 
 for the one-page invoice and 34 MB for the ten-page invoice. The macOS binary itself is about 25 MB
 on disk. Large images, many fonts and long documents need more.
 
-Under PHP-FPM, every request that renders pays the start of the worker once. Where many requests
-render PDFs, a queue worker or Octane keeps the worker running.
+Every `pdfblaze render` pays the start of a process; a worker kept running pays it once.
 
 ## Threads
 
@@ -299,33 +157,21 @@ The binary compresses the PDF on two threads of its own while it draws the pages
 large documents a few percent faster. `RAYON_NUM_THREADS` sets how many there are:
 
 ```sh
-RAYON_NUM_THREADS=1 php artisan queue:work
+RAYON_NUM_THREADS=1 pdfblaze worker
 ```
 
 More than two gain nothing. With many workers side by side on few cores, one thread each saves
-processor time. The worker inherits the environment of the PHP process that starts it; under
-PHP-FPM, set the variable in the pool (`env[RAYON_NUM_THREADS] = 1`).
+processor time. The worker inherits the environment of the process that starts it.
 
 ## Timeouts
 
-The engine waits up to `timeout` seconds (60 by default) for each answer of the worker. A worker
-that does not answer in time is stopped, and the engine throws:
-
-```text
-The pdfblaze worker did not answer within 60 seconds and was stopped.
-```
-
-```php
-new Engine(timeout: 120.0);   // in Laravel: 'timeout' => 120 in config/pdfblaze.php
-```
-
-The limit applies to each answer, not to the whole document: time spent in your resolver
-callback (`resolver()`, `resolveMany()`) does not count. There is no timeout on Windows. Inside
-the worker, each document has a time limit of its own, a tenth less than the timeout unless
-`timeLimit` says otherwise: a document that takes longer in all ends with a `RenderException`
-(`limit.time`), and the worker stays ([php.md](php.md#limits)). For requests, keep the timeout below the
-limits of PHP-FPM (`request_terminate_timeout`) and of your web server, or render long documents
-in a queue.
+Each document can have a time limit inside the worker: `--time-limit` for every document, or
+`timeLimit` in a request. A document that takes longer ends with an error (`limit.time`), and the
+worker goes on with the next one ([cli.md](cli.md#limits)). Parts that the engine cannot
+interrupt (parsing the markup, compressing the PDF) finish first, so a caller should still wait
+for each answer only so long, and stop a worker that does not answer and start a new one. For web
+requests, keep both below the limits of your web server, or render long documents in a
+background job.
 
 ## Untrusted documents
 
@@ -336,22 +182,23 @@ pdfblaze is meant to render HTML, CSS, fonts and images from people you do not t
   root and show it in the PDF. Point them at a directory of templates, styles, images and fonts,
   never at the project root, `storage` or a directory with `.env`.
 - **Keep the sandbox on.** On Linux the worker renders in a [sandbox](cli.md#sandbox) without
-  network, programs or writing files. `Engine::sandbox()` says whether it is in force (`on`,
-  `partial` where the kernel lacks Landlock or seccomp, `off` elsewhere). In containers,
+  network, programs or writing files. The worker's `H` frame says whether it is in force (`on`,
+  `partial` where the kernel lacks Landlock or seccomp, `off` elsewhere;
+  [protocol.md](protocol.md#messages)). In containers,
   Docker's and Podman's default seccomp profiles allow what the sandbox needs.
-- **Limit memory and time.** Each document has a memory budget (2048 MB unless `memoryBudget`
-  says otherwise) and a time limit (a tenth less than `timeout`); a document that exceeds one
-  ends with a `RenderException` and the worker goes on ([php.md](php.md#limits)). Set the
+- **Limit memory and time.** Each document has a memory budget (2048 MiB unless
+  `--memory-budget` or `memoryBudget` says otherwise) and, once you set one, a time limit
+  (`--time-limit`, `timeLimit`); a document that exceeds one ends with an error and the worker
+  goes on ([cli.md](cli.md#limits)). Set the
   budget to what your workers can spare, and still give the worker a memory limit of the system
-  (a container's, or `--memory-limit` when you start the binary yourself) above it: the budget is
+  (a container's, or `--memory-limit`) above it: the budget is
   an estimate of the large parts, not the process's memory. A worker that is ended for its
   memory is replaced with the next document.
 
 ## Verify the binary
 
-The Composer plugin installs only the binary whose SHA-256 the package lists for its release.
-A binary you install yourself, from the release or a mirror (`PDFBLAZE_DOWNLOAD_URL`), can be checked
-against the release's `SHA256SUMS` and the attestation GitHub keeps of its build:
+A binary you install, from the release or a mirror, can be checked against the release's
+`SHA256SUMS` and the attestation GitHub keeps of its build:
 
 ```sh
 gh attestation verify pdfblaze-x86_64-unknown-linux-gnu --repo sundarshahi/pdfblaze
@@ -365,15 +212,14 @@ describes the checks.
 
 The same document gives the same bytes when:
 
-- the creation date is fixed with `created()` (the current time otherwise),
+- the creation date is fixed with `--created` (`created` in a request, `created()` in Rust; the
+  current time otherwise),
 - the fonts are the same, which they are with fonts from `@font-face`, font directories and the
-  built-in fonts, and not necessarily with `systemFonts: true`,
+  built-in fonts, and not necessarily with `--system-fonts`,
 - the binary is the same release.
 
-```php
-$pdf = Pdfblaze::html($html)
-    ->created(new DateTimeImmutable('2026-11-02 12:00:00', new DateTimeZone('UTC')))
-    ->render();
+```sh
+pdfblaze render invoice.html -o invoice.pdf --created 2026-11-02T12:00:00Z
 ```
 
 Every platform prints the same PDF from the same input, so a PDF made on a Mac matches the one

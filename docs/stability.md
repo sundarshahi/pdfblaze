@@ -5,8 +5,8 @@ what goes away. The reasons are in [ADR 5](adr/0005-public-api-and-deprecations.
 
 ## Versions
 
-pdfblaze follows [Semantic Versioning](https://semver.org). The PHP package, the binary, the Rust
-crate and the worker protocol are released together, with one version number.
+pdfblaze follows [Semantic Versioning](https://semver.org). The binary, the Rust crate and the
+worker protocol are released together, with one version number.
 
 - **Before 1.0**, a minor release such as 0.2.0 could change the API. The
   [changelog](../CHANGELOG.md) lists every such change under *Changed* or *Removed*, with what
@@ -21,14 +21,6 @@ Security fixes may break what relied on the hole, in any release.
 
 What these pages describe is the public API:
 
-- **PHP and Laravel:** the classes, methods, enums and exceptions of [PHP API](php.md), with the
-  names of their parameters; the facade, `PendingPdf`, `PendingMerge`, `PendingSign`, the configuration keys and the commands of
-  [Laravel](laravel.md); `Installer` and `vendor/bin/pdfblaze-install`; the environment variables
-  (`PDFBLAZE_BINARY`, `PDFBLAZE_DOWNLOAD_URL`, `PDFBLAZE_GITHUB_TOKEN`, `PDFBLAZE_INSTALL_STRICT` with
-  `extra.pdfblaze.install-strict` in `composer.json`, and those of `config/pdfblaze.php`
-  such as `PDFBLAZE_SYSTEM_FONTS`, `PDFBLAZE_LOCALE` and `PDFBLAZE_SANDBOX`). Not covered: anything marked
-  `@internal`, the namespace `Pdfblaze\Internal`, and where the installer puts the binary inside
-  the package: ask `Installer::install()` for its path, or set `PDFBLAZE_BINARY`.
 - **Rust:** the crate `pdfblaze` with the types it exports and its features ([Rust library](rust.md)),
   see [below](#the-rust-crate). The other crates of the repository are internal and change in
   any release.
@@ -36,9 +28,8 @@ What these pages describe is the public API:
   the format of diagnostics lines. Not the text of `--help`, of error messages or of `--timings`.
 - **Worker protocol:** protocol 1 of [Worker protocol](protocol.md). Within a protocol number,
   new fields and values may come; a client ignores fields it does not know. A new number comes
-  only with a major release, so every binary of a major speaks the same protocol. The PHP
-  package supports the binary of its own release; with a binary of another release it renders
-  but warns (`onWarning`), since that binary ignores options newer than itself.
+  only with a major release, so every binary of a major speaks the same protocol. A binary of
+  another release with the same protocol ignores options newer than itself.
 - **CSS:** the [extensions](extensions.md) with the `-pdfblaze-` prefix.
 - **Not the C library.** The [C library](ffi.md) is experimental: its functions and options may
   change in any release ([ADR 8](adr/0008-c-library-experimental.md)).
@@ -47,8 +38,8 @@ What these pages describe is the public API:
   `warning` and `error`. Not their messages, and not which severity a diagnostic has: a minor
   release may turn a warning into an error or the other way round.
 
-A minor release may add methods, optional parameters, enum cases, options, configuration keys,
-extensions and diagnostics codes. If you `match` over an enum of pdfblaze, give it a `default` arm.
+A minor release may add methods, enum variants, options, protocol fields, extensions and
+diagnostics codes. If you `match` over an enum of pdfblaze, give it a `_` arm.
 
 ## The Rust crate
 
@@ -70,10 +61,10 @@ The output. pdfblaze prints as Chrome does, and every release gets closer:
 - Layout, line and page breaks, and the page count may change, because pdfblaze follows Chrome or the
   specifications more closely or fixes a bug, also where a document relied on the bug.
 - CSS that was ignored may take effect.
-- The bytes of the PDF change between releases, even with a fixed `created()` date. Within one
+- The bytes of the PDF change between releases, even with a fixed creation date (`--created`). Within one
   release, the same document, fonts and date give the same bytes ([The PDF](pdf.md)).
 - A document may get other diagnostics: fewer as pdfblaze learns CSS, more as it learns to check
-  things. Strict mode (`strict()`, `--strict`) can fail after an update on a document that passed
+  things. Strict mode (`--strict`) can fail after an update on a document that passed
   before.
 
 If your tests compare PDFs byte by byte or as images, update the references with each release.
@@ -88,9 +79,6 @@ scripts.
 Before something is removed in a major release, a minor release deprecates it and names what to
 use instead. It keeps working until the next major release. You notice it:
 
-- in PHP, as `@deprecated` in your IDE and static analysis, and at runtime as an
-  `E_USER_DEPRECATED` notice, once for each place in your code that calls it, which error
-  handlers see (Laravel's `deprecations` log channel, PHPUnit), not on the screen;
 - in Rust, as a compiler warning from `#[deprecated]`;
 - on the command line, as a warning on standard error; the exit code stays the same;
 - in CSS, as a `css.deprecated` diagnostic.
@@ -105,12 +93,8 @@ soon as they are decided.
 
 | | Now | Raised |
 |---|---|---|
-| PHP | 8.3 or newer | In a minor release, once PHP stops security fixes for the version |
-| Laravel | 13 | New majors in minor releases; an old one dropped once Laravel stops its security fixes |
 | Rust | 1.97 or newer | In a minor release, to a Rust release at least three months old, listed in the changelog |
 | Platforms | Linux (x64, arm64, glibc 2.17 or newer, musl), macOS (x64, arm64), Windows x64 | Dropped only in a major release |
-
-Composer keeps a project on an older PHP or Laravel at the last release that supports it.
 
 Security fixes go into the latest minor release. When a new major release comes out, the last
 minor release of the previous major gets security fixes for six more months, time to plan the
@@ -120,6 +104,6 @@ upgrade. Older minor releases get none: an update within a major needs no change
 ## Updating
 
 - Read the changelog of every version between yours and the new one.
-- Let Composer install the binary: the package works with the binary of its own release. A binary
-  of another release through `PDFBLAZE_BINARY` may ignore newer options ([Deployment](deployment.md)).
-- Run your templates with `strict()` or `pdfblaze render --strict` in CI to see new diagnostics.
+- Update every copy of the binary, and the programs that speak its worker protocol, to the same
+  release: a binary of another release may ignore newer options ([Deployment](deployment.md)).
+- Run your templates with `pdfblaze render --strict` in CI to see new diagnostics.

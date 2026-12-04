@@ -1,6 +1,6 @@
 # 8. An experimental C library beside the worker
 
-- Status: accepted
+- Status: accepted; amended 2026-12-04: the PHP package was removed, so what this record says about it, and about PHP calling the library, no longer applies; the library stays experimental for C and other languages
 - Date: 2026-11-20
 
 ## Context
@@ -15,8 +15,8 @@ same way.
 
 What the worker costs was measured on 2026-11-20 on an Apple M2 Pro (macOS 27, PHP 8.5, a busy
 machine), with the invoices of `tools/gen.py`, in Rust, from PHP through the package and its
-worker, and from PHP through a C library built for the purpose with the same request
-([bench/README.md](../../bench/README.md#the-worker-and-the-c-library)), in milliseconds:
+worker, and from PHP through a C library built for the purpose with the same request, in
+milliseconds:
 
 | Invoice | Rust, in-process | PHP, worker | PHP, library | New worker and its first document | New library engine and its first document |
 |---|--:|--:|--:|--:|--:|
@@ -124,8 +124,7 @@ mistake in it stays for the whole major.
 - The library starts its thread pool with the first document, not with the first engine, so that
   an engine made before a `fork()` does not leave the children a pool without threads.
 - Tests call the interface through raw pointers from Rust and build and run a C program against
-  the header; `tools/ffi.php` calls every function through PHP's FFI where PHP has it, which a CI
-  job requires. The release workflow runs the C program against each library its runners can
+  the header. The release workflow runs the C program against each library its runners can
   run.
 
 ## Consequences
@@ -144,6 +143,4 @@ released; C programs that want it build it.
 
 What would make it more than experimental: users who build on it; callbacks a caller can answer
 safely, which needs the engine to render on the thread that called `pdfblaze_render` so that a C
-function pointer is called there; a file of declarations that PHP's `FFI::load()` reads (it takes
-no `#include` or `#ifndef`); and, if the PHP package should use it, an opt-in engine with the same
-`Document` and `Pdf`, which would make the interface API of the package and needs its own record.
+function pointer is called there.

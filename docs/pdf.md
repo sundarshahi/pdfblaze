@@ -4,8 +4,8 @@ This page describes the PDF file pdfblaze writes and the options that change it:
 bookmarks, fill-in forms, tagged and accessible PDF, PDF/A, attachments, electronic invoices,
 passwords, digital signatures and the compression of images, and how to merge finished PDFs into
 one. How the pages look is up to the HTML and CSS (see
-[css.md](css.md) and [paged-media.md](paged-media.md)); the methods of the document builder are
-described in [php.md](php.md).
+[css.md](css.md) and [paged-media.md](paged-media.md)); the options are those of the
+[command line](cli.md), the [Rust library](rust.md) and the [worker protocol](protocol.md).
 
 Every PDF pdfblaze writes is a PDF 1.7 file (PDF 1.4 for PDF/A-1b, PDF 2.0 for PDF/A-4) with:
 
@@ -13,23 +13,17 @@ Every PDF pdfblaze writes is a PDF 1.7 file (PDF 1.4 for PDF/A-1b, PDF 2.0 for P
 - the title, language, author, subject and keywords of the document;
 - links and the document outline (bookmarks) from the headings;
 - the logical structure for screen readers (tagged PDF), unless you turn it off;
-- with `forms()`, the fields of an interactive form; with `-pdfblaze-layer`, layers
+- with `--forms`, the fields of an interactive form; with `-pdfblaze-layer`, layers
   ([extensions.md](extensions.md#layers-that-show-on-screen-or-in-print));
 - compressed streams and object streams (not in PDF/A-1b, which PDF 1.4 lacks them for).
 
-```php
-use Pdfblaze\Conformance;
-use Pdfblaze\Pdfblaze;
-use Pdfblaze\Signature;
-
-$pdf = Pdfblaze::html($html)
-    ->pdfA(Conformance::PdfA3b)                  // PDF/A
-    ->accessible()                               // PDF/UA-1
-    ->attach('timesheet.csv', $csv, 'text/csv', description: 'Timesheet')  // attachments
-    ->facturX($invoiceXml)                       // ZUGFeRD / Factur-X
-    ->sign(Signature::fromPkcs12('signing.p12', $password))  // digital signature
-    ->created(new DateTimeImmutable('2026-11-01 09:00'))  // reproducible output
-    ->render();
+```sh
+# PDF/A-3b and PDF/UA-1, an attachment, a ZUGFeRD / Factur-X invoice, a digital signature
+# and a fixed creation date for reproducible output
+PDFBLAZE_SIGN_PASSWORD="$(cat /run/secrets/signing-password)" \
+  pdfblaze render invoice.html -o invoice.pdf \
+  --pdfa 3b --accessible --attach timesheet.csv --factur-x invoice.xml \
+  --sign-p12 /run/secrets/signing.p12 --created 2026-11-01T08:00:00Z
 ```
 
 ## Set the title, language and other metadata
@@ -40,13 +34,13 @@ separately: write it into the HTML.
 | PDF field | Comes from |
 |---|---|
 | Title | `<title>`, its white space collapsed |
-| Language (`Lang`) | `<html lang>`, else the engine's `locale` (see [php.md](php.md)) |
+| Language (`Lang`) | `<html lang>`, else the engine's locale (`--locale`, see [cli.md](cli.md#render-an-html-file)) |
 | Author | `<meta name="author" content="…">` |
 | Subject | `<meta name="description" content="…">` |
 | Keywords | `<meta name="keywords" content="…">`, split at commas |
 | Creator | `<meta name="generator" content="…">`, the application that made the HTML |
 | Producer | `Pdfblaze` |
-| Creation and modification date | `created()`, else the current time |
+| Creation and modification date | `--created` (`created` in Rust and the worker protocol), else the current time |
 
 ```html
 <html lang="de">
@@ -120,19 +114,15 @@ A PDF can say how a viewer shows it when it opens: what stands beside the pages,
 are laid out, how large they are, and on which page it starts. HTML and CSS have no way to say
 this, so it is an option of the document:
 
-```php
-use Pdfblaze\PageLayout;
-use Pdfblaze\PageMode;
-use Pdfblaze\Zoom;
+```sh
+# A manual: the outline beside the pages, scrolling in one column, as wide as the window.
+pdfblaze render manual.html -o manual.pdf --page-mode outlines --page-layout one-column --zoom fit-width
 
-// A manual: the outline beside the pages, scrolling in one column, as wide as the window.
-Pdfblaze::html($html)->initialView(PageMode::Outlines, PageLayout::OneColumn, Zoom::FitWidth);
+# An invoice with its XML: the list of attachments open.
+pdfblaze render invoice.html -o invoice.pdf --factur-x invoice.xml --page-mode attachments
 
-// An invoice with its XML: the list of attachments open.
-Pdfblaze::html($html)->facturX($xml)->initialView(PageMode::Attachments);
-
-// Slides: full screen, one whole page at a time.
-Pdfblaze::html($html)->initialView(PageMode::FullScreen, PageLayout::SinglePage, Zoom::FitPage);
+# Slides: full screen, one whole page at a time.
+pdfblaze render slides.html -o slides.pdf --page-mode full-screen --page-layout single-page --zoom fit-page
 ```
 
 | Setting | Values | In the PDF |
@@ -166,22 +156,22 @@ With standards and other options:
   first page.
 - Encrypted and signed PDFs take the view like any other.
 
-The option is `initialView()` in [PHP](php.md#initialviewpagemode-pagemode--null-pagelayout-pagelayout--null-zoomfloatnull-zoom--null-int-page--null-bool-fitwindow--false-bool-centerwindow--false-document)
-and [Laravel](laravel.md#document-methods), `--page-mode`, `--page-layout`, `--zoom` and
-`--open-page` on the [command line](cli.md#render-an-html-file), `Document::initial_view` in
-[Rust](rust.md#documents) and `view` in the [worker protocol](protocol.md).
+The options are `--page-mode`, `--page-layout`, `--zoom` and `--open-page` on the
+[command line](cli.md#render-an-html-file), `Document::initial_view` in [Rust](rust.md#documents)
+and `view` in the [worker protocol](protocol.md#rendering); fit window and center window are only
+in the latter two.
 
 ## Fill-in forms
 
-Chrome prints form controls as they look, and so does pdfblaze by default. With `forms()`, the
+Chrome prints form controls as they look, and so does pdfblaze by default. With `--forms`, the
 controls become the fields of an interactive form, which a reader fills in in a PDF viewer (an
 AcroForm), and the PDF looks the same as without it:
 
-```php
-Pdfblaze::html($html)->forms()->save('application.pdf');
+```sh
+pdfblaze render application.html -o application.pdf --forms
 ```
 
-On the command line, the flag is `--forms`; in Rust, `Document::forms(true)`.
+In Rust, the option is `Document::forms(true)`; in the worker protocol, `forms`.
 
 | Control | Field |
 |---|---|
@@ -252,14 +242,14 @@ address and method are those of the button's `formaction` and `formmethod`, else
 - A reset button sets the fields of its form back to their values in the PDF.
 - A `disabled` button is a read-only field, which does nothing.
 
-PDF/A forbids fields that act, so with `pdfA()` and `facturX()` the buttons stay as they look,
+PDF/A forbids fields that act, so with `--pdfa` and `--factur-x` the buttons stay as they look,
 and the other controls still become fields.
 
 ### Turned fields and pages
 
 A control inside a transformed box (`transform`, `rotate`, `scale`) becomes a field too: its
 widget is the smallest rectangle around the box as it is drawn, and its appearance is turned,
-skewed and scaled as the box is, so the PDF looks as without `forms()`. The same goes for
+skewed and scaled as the box is, so the PDF looks as without `--forms`. The same goes for
 fields on pages turned with `page-orientation`. A viewer draws a field anew once a reader changes
 it. For turns by a quarter, a half or three quarters (`rotate(90deg)`, `rotate(-90deg)`,
 `rotate(180deg)`, and turned pages), the field tells viewers (`/MK /R`) to draw the new value
@@ -307,7 +297,7 @@ What pdfblaze tags:
   their `alttext` (or TeX annotation, or text);
 - links, with their annotations and a description (their `aria-label`, `title`, text, or the
   `alt` of their images);
-- with `forms()`, form fields with their widgets (see [Fill-in forms](#fill-in-forms));
+- with `--forms`, form fields with their widgets (see [Fill-in forms](#fill-in-forms));
 - `<blockquote>`, `<q>`, `<article>`, `<section>`, `<figcaption>`, `<code>`, `<kbd>`, `<samp>`,
   `<em>`, `<strong>`, and `<abbr title>` with its expansion;
 - changes of language (`lang` on an element);
@@ -329,19 +319,19 @@ What pdfblaze marks as artifacts, content a reader skips:
 ### Turn tagging off
 
 A PDF without tags is somewhat smaller and faster to write, which shows with documents that have
-many table cells. Turn tagging off with `tagged(false)`:
+many table cells. Turn tagging off with `--untagged`:
 
-```php
-Pdfblaze::html($html)->tagged(false)->save('report.pdf');
+```sh
+pdfblaze render report.html -o report.pdf --untagged
 ```
 
-In Laravel, the configuration key `tagged` sets the default for all documents. On the command
-line, the flag is `--untagged`. `tagged(false)` has no effect when the PDF must be tagged: with
-`accessible()` and with PDF/A-2a and PDF/A-3a.
+In Rust, the option is `Document::tagged(false)`; in the worker protocol, `tagged: false`. It has
+no effect when the PDF must be tagged: with `--accessible` and with PDF/A-2a and PDF/A-3a.
 
 ## Make an accessible PDF (PDF/UA-1)
 
-`accessible()` writes a PDF that conforms to PDF/UA-1 (ISO 14289-1), the standard for accessible
+`--accessible` (`Document::accessible()` in Rust, `accessible` in the worker protocol) writes a
+PDF that conforms to PDF/UA-1 (ISO 14289-1), the standard for accessible
 PDF. The PDF is tagged, has an outline, and pdfblaze checks what the standard requires of the
 document itself:
 
@@ -353,22 +343,14 @@ document itself:
 - headings that start at `<h1>` and skip no level on the way down (an `<h3>` may follow an
   `<h1>` only after an `<h2>`).
 
-```php
-use Pdfblaze\Exception\RenderException;
-use Pdfblaze\Pdfblaze;
-
-try {
-    $pdf = Pdfblaze::html($html)->accessible()->render();
-} catch (RenderException $exception) {
-    // the document does not meet PDF/UA-1: the document has no language (add `lang` to
-    // <html>); the image `logo.png` in line 12 has no alternative text (add `alt`, empty if it
-    // is decoration)
-    echo $exception->getMessage();
-}
+```text
+$ pdfblaze render letter.html -o letter.pdf --accessible
+Error: the document does not meet PDF/UA-1: the document has no language (add `lang` to <html>); the image `logo.png` in line 12 has no alternative text (add `alt`, empty if it is decoration)
 ```
 
-A document that does not meet the standard is refused: rendering fails with a `RenderException`
-whose message lists every problem, separated by semicolons. The messages are:
+A document that does not meet the standard is refused: rendering fails with an error whose
+message lists every problem, separated by semicolons (exit code 1 on the command line,
+`Error::Pdf` in Rust, `E` in the worker protocol). The messages are:
 
 | Problem | Message |
 |---|---|
@@ -381,7 +363,7 @@ whose message lists every problem, separated by semicolons. The messages are:
 | Skipped heading level | `the <h3> in line 9 follows an <h1> (headings skip no level: use an <h2>)` |
 
 The PDF itself is checked as it is written, for PDF/UA as for PDF/A. These problems end in the
-same exception:
+same error:
 
 - ``Inter has no glyph for `☃`, and no other font has one``: a character that no font has, which
   other PDFs show as an empty box, with the warning `font.missing-glyph`. Add a font that has it
@@ -395,10 +377,10 @@ same exception:
   against the standard; use an SVG version of it (`pdftocairo -svg`)``: see
   [Use a PDF as page template](paged-media.md#use-a-pdf-as-page-template).
 
-`accessible()` works together with PDF/A and with electronic invoices:
+`--accessible` works together with PDF/A and with electronic invoices:
 
-```php
-Pdfblaze::html($html)->pdfA(Conformance::PdfA3a)->accessible()->facturX($xml)->save('invoice.pdf');
+```sh
+pdfblaze render invoice.html -o invoice.pdf --pdfa 3a --accessible --factur-x invoice.xml
 ```
 
 ## Write PDF/A
@@ -406,30 +388,26 @@ Pdfblaze::html($html)->pdfA(Conformance::PdfA3a)->accessible()->facturX($xml)->s
 PDF/A (ISO 19005) is the standard for archiving. pdfblaze writes PDF/A-1b, PDF/A-2 and PDF/A-3 in
 their levels b, u and a, and PDF/A-4 with its levels e and f:
 
-| Level | `Conformance` | Name | Requires |
+| Level | `--pdfa` | `Conformance` | Requires |
 |---|---|---|---|
-| PDF/A-1b | `PdfA1b` | `'1b'` | PDF 1.4, no transparency, fonts embedded, colors defined |
-| PDF/A-2b | `PdfA2b` | `'2b'` | a reliable appearance: fonts embedded, colors defined |
-| PDF/A-2u | `PdfA2u` | `'2u'` | 2b, and all text mapped to Unicode |
-| PDF/A-2a | `PdfA2a` | `'2a'` | 2u, tagged, with a language and alternative text for images |
-| PDF/A-3b | `PdfA3b` | `'3b'` | like 2b, and allows attachments of any type |
-| PDF/A-3u | `PdfA3u` | `'3u'` | 3b, and all text mapped to Unicode |
-| PDF/A-3a | `PdfA3a` | `'3a'` | 3u, tagged, with a language and alternative text for images |
-| PDF/A-4 | `PdfA4` | `'4'` | PDF 2.0, all text mapped to Unicode |
-| PDF/A-4e | `PdfA4e` | `'4e'` | 4, for engineering documents (allows 3D content, which pdfblaze does not write) |
-| PDF/A-4f | `PdfA4f` | `'4f'` | 4, and allows attachments of any type |
+| PDF/A-1b | `1b` | `PdfA1b` | PDF 1.4, no transparency, fonts embedded, colors defined |
+| PDF/A-2b | `2b` | `PdfA2b` | a reliable appearance: fonts embedded, colors defined |
+| PDF/A-2u | `2u` | `PdfA2u` | 2b, and all text mapped to Unicode |
+| PDF/A-2a | `2a` | `PdfA2a` | 2u, tagged, with a language and alternative text for images |
+| PDF/A-3b | `3b` | `PdfA3b` | like 2b, and allows attachments of any type |
+| PDF/A-3u | `3u` | `PdfA3u` | 3b, and all text mapped to Unicode |
+| PDF/A-3a | `3a` | `PdfA3a` | 3u, tagged, with a language and alternative text for images |
+| PDF/A-4 | `4` | `PdfA4` | PDF 2.0, all text mapped to Unicode |
+| PDF/A-4e | `4e` | `PdfA4e` | 4, for engineering documents (allows 3D content, which pdfblaze does not write) |
+| PDF/A-4f | `4f` | `PdfA4f` | 4, and allows attachments of any type |
 
-```php
-use Pdfblaze\Conformance;
-use Pdfblaze\Pdfblaze;
-
-Pdfblaze::html($html)->pdfA(Conformance::PdfA2b)->save('archive.pdf');
-Pdfblaze::html($html)->pdfA('3a')->save('archive.pdf');  // the name, in any case
-Pdfblaze::html($html)->pdfA()->save('archive.pdf');      // PDF/A-3b
+```sh
+pdfblaze render report.html -o archive.pdf --pdfa 2b
 ```
 
-A name that is not a level throws a `Pdfblaze\Exception\InvalidArgumentException` that lists the
-levels. On the command line, the flag is `--pdfa 3b`.
+A name that is not a level (`--pdfa 5b`) is refused with exit code 2. In Rust, the level is a
+`Conformance` (`Document::conformance`, `Conformance::from_level("3b")` for a name); in the worker
+protocol, `conformance`.
 
 Which level to choose: PDF/A-2b or PDF/A-3b where an archive only asks for PDF/A, PDF/A-3 for
 attachments and invoices, PDF/A-1b only for an archive that accepts nothing newer, and PDF/A-4
@@ -454,10 +432,10 @@ What changes in a PDF/A file:
   PDF/A-3 document instead``. Use PDF/A-3, which requires a description for each attached file
   (see below). PDF/A-4 refuses them the same way (attach them to PDF/A-4f), and PDF/A-1 allows
   none.
-- The levels a are tagged whatever `tagged()` says, and fail without a language or with an
+- The levels a are tagged whatever `--untagged` says, and fail without a language or with an
   image without alternative text.
 
-A document that does not meet the level is refused with a `RenderException`, as with PDF/UA:
+A document that does not meet the level is refused with an error, as with PDF/UA:
 
 ```text
 the document does not meet PDF/A-3a: an image has no alternative text (add `alt`, empty for
@@ -494,10 +472,10 @@ images with transparency, shadows (`box-shadow`, `text-shadow`; a blurred shadow
 transparent pixels) and filters (`filter`) drawn as pixels. Replace them with opaque colors and
 images, or write PDF/A-2b, which keeps them.
 
-PDF/A-1b goes with neither attachments (PDF/A-1 allows none) nor `accessible()`: PDF/UA-1 builds
+PDF/A-1b goes with neither attachments (PDF/A-1 allows none) nor `--accessible`: PDF/UA-1 builds
 on PDF 1.7, and the PDF is refused with ``PDF/A-1b and PDF/UA-1 need different PDF versions and
 cannot be written together (PDF/UA-1 goes with PDF/A-2 and PDF/A-3)``. A Factur-X invoice is
-raised to PDF/A-3b (see below). The PDF is tagged unless `tagged(false)`; pdfblaze writes no PDF/A-1a.
+raised to PDF/A-3b (see below). The PDF is tagged unless `--untagged`; pdfblaze writes no PDF/A-1a.
 
 ### PDF/A-4
 
@@ -506,7 +484,7 @@ is only in XMP: PDF 2.0 deprecates the document information dictionary, which PD
 the title, author and dates are XMP properties alone. The XMP names `pdfaid:part` 4 and
 `pdfaid:rev` 2020, and `pdfaid:conformance` only for the levels e (`E`) and f (`F`). PDF/A-4 has
 no levels b, u or a: all text must be mapped to Unicode, and tagging is recommended (pdfblaze tags
-unless `tagged(false)`). As with the levels a, characters from the private use area (the icons of
+unless `--untagged`). As with the levels a, characters from the private use area (the icons of
 icon fonts) are refused, since they have no meaning as text.
 
 - PDF/A-4f allows attachments of any type, like PDF/A-3. The plain level allows only PDF/A files,
@@ -515,57 +493,67 @@ icon fonts) are refused, since they have no meaning as text.
 - PDF/A-4e is meant for engineering documents with 3D and rich media, which pdfblaze does not
   write: the file is a PDF/A-4 file that says it is 4e.
 - Factur-X 1.07 (ZUGFeRD 2.3) requires PDF/A-3, so an invoice is not written as PDF/A-4, not even
-  PDF/A-4f: `facturX()` with a PDF/A-4 level fails with ``the invoice must be PDF/A-3, not
+  PDF/A-4f: `--factur-x` with a PDF/A-4 level fails with ``the invoice must be PDF/A-3, not
   PDF/A-4f (choose 3b, 3u or 3a)``.
-- PDF/UA-1, which `accessible()` writes, builds on PDF 1.7. PDF/UA-2, which goes with PDF 2.0,
-  pdfblaze does not write yet, so `accessible()` with PDF/A-4 fails with ``PDF/A-4 and PDF/UA-1 need
+- PDF/UA-1, which `--accessible` writes, builds on PDF 1.7. PDF/UA-2, which goes with PDF 2.0,
+  pdfblaze does not write yet, so `--accessible` with PDF/A-4 fails with ``PDF/A-4 and PDF/UA-1 need
   different PDF versions and cannot be written together (PDF/UA-1 goes with PDF/A-2 and
-  PDF/A-3)``. For an accessible archive, use PDF/A-2a or PDF/A-3a with `accessible()`.
+  PDF/A-3)``. For an accessible archive, use PDF/A-2a or PDF/A-3a with `--accessible`.
 
 ## Attach files
 
-`attach()` adds a file to the PDF, which PDF viewers list in their attachments panel:
+`--attach` adds a file to the PDF, which PDF viewers list in their attachments panel:
 
-```php
-use Pdfblaze\Pdfblaze;
-use Pdfblaze\Relationship;
-
-Pdfblaze::html($html)
-    ->pdfA('3b')
-    ->attach('timesheet.csv', $csv, 'text/csv', Relationship::Supplement, 'Stundenzettel')
-    ->save('invoice.pdf');
+```sh
+pdfblaze render invoice.html -o invoice.pdf --pdfa 3b --attach timesheet.csv
 ```
 
-| Argument | Default | Meaning |
+The command line attaches the file under its file name, with the file name as description, the
+relationship `Supplement` and a MIME type from its extension (see
+[cli.md](cli.md#render-an-html-file)). In Rust, `Attachment` sets each of them, and so do the
+`attachments` of the [worker protocol](protocol.md#rendering):
+
+```rust
+use pdfblaze::{Attachment, Conformance, Document, Relationship};
+
+let document = Document::html(html)
+    .conformance(Conformance::PdfA3b)
+    .attach(
+        Attachment::new("timesheet.csv", "text/csv", csv)
+            .relationship(Relationship::Supplement)
+            .description("Stundenzettel"),
+    );
+```
+
+| Part | Default | Meaning |
 |---|---|---|
-| `$name` | | The file name in the PDF |
-| `$data` | | The content |
-| `$mime` | `'application/octet-stream'` | The MIME type |
-| `$relationship` | `Relationship::Unspecified` | How the file relates to the document |
-| `$description` | `null` | A description viewers show; the file name if `null` |
+| name | | The file name in the PDF |
+| data | | The content |
+| MIME type | | The MIME type |
+| relationship | `Unspecified` | How the file relates to the document |
+| description | | A description viewers show |
 
 The relationship (PDF 2.0 `AFRelationship`, required by PDF/A-3) is one of `Source` (the file
 the document was made from), `Data` (data the document shows), `Alternative` (another form of the
 same content), `Supplement` (additional information) or `Unspecified`. The file's modification
 date is the document's creation date.
 
-PDF/A-3 and PDF/UA require a description for every attached file. Without `$description`, the
-file name describes it, in PHP, in Laravel and on the command line alike.
+PDF/A-3 and PDF/UA require a description for every attached file. Without one, the command line
+and the worker describe the file by its name; in Rust, give one with `description(…)`.
 PDF/A-3 also requires a MIME type of the form `type/subtype`; ``the attached file `notes` has no
 valid MIME type (like `text/csv`), which PDF/A-3 requires`` names a file without one.
 
-Attachments work in plain PDF, in PDF/A-3 and in PDF/A-4f, not in PDF/A-1, PDF/A-2 and PDF/A-4. On the command line, `--attach
-file` attaches a file as a supplement, with its name as description and a MIME type from its
-extension (see [cli.md](cli.md)).
+Attachments work in plain PDF, in PDF/A-3 and in PDF/A-4f, not in PDF/A-1, PDF/A-2 and PDF/A-4.
 
 ## Make an electronic invoice (ZUGFeRD, Factur-X, XRechnung)
 
 ZUGFeRD 2 and Factur-X are the same standard for hybrid invoices: a PDF/A-3 file that people read,
-with the invoice as XML (UN/CEFACT Cross Industry Invoice) attached for machines. `facturX()`
-makes such a file from your HTML and the XML your application writes:
+with the invoice as XML (UN/CEFACT Cross Industry Invoice) attached for machines. `--factur-x`
+(`Document::factur_x` in Rust, `facturX` in the worker protocol) makes such a file from your HTML
+and the XML your application writes:
 
-```php
-Pdfblaze::html($html)->facturX($invoiceXml)->save('invoice.pdf');
+```sh
+pdfblaze render invoice.html -o invoice.pdf --factur-x invoice.xml
 ```
 
 pdfblaze then:
@@ -577,7 +565,7 @@ pdfblaze then:
 - writes the Factur-X properties into the XMP metadata, with their PDF/A extension schema:
   `DocumentType` `INVOICE`, `DocumentFileName`, `Version` (`1.0` unless you give another) and
   `ConformanceLevel`;
-- writes PDF/A-3b, or the PDF/A-3 level you chose with `pdfA()`. A PDF/A-2 level is raised to
+- writes PDF/A-3b, or the PDF/A-3 level you chose with `--pdfa`. A PDF/A-2 level is raised to
   the PDF/A-3 level of the same letter, PDF/A-1b to PDF/A-3b, with the warning
   `pdf.conformance-raised` ("PDF/A-2b is written as PDF/A-3b because Factur-X attaches its XML,
   which only PDF/A-3 allows"). A PDF/A-4 level is refused: Factur-X 1.07 requires PDF/A-3 (see
@@ -587,45 +575,44 @@ pdfblaze then:
 
 The profile is read from the XML, from the `ID` in its `GuidelineSpecifiedDocumentContextParameter`:
 
-| `InvoiceProfile` | `ConformanceLevel` | Guideline ID |
+| `--profile` | `ConformanceLevel` | Guideline ID |
 |---|---|---|
-| `Minimum` | `MINIMUM` | ends in `minimum` |
-| `BasicWl` | `BASIC WL` | ends in `basicwl` |
-| `Basic` | `BASIC` | ends in `basic` |
-| `En16931` | `EN 16931` | starts with `urn:cen.eu:en16931:2017` |
-| `Extended` | `EXTENDED` | ends in `extended` |
-| `XRechnung` | `XRECHNUNG` | contains `xrechnung` |
+| `minimum` | `MINIMUM` | ends in `minimum` |
+| `basicwl` | `BASIC WL` | ends in `basicwl` |
+| `basic` | `BASIC` | ends in `basic` |
+| `en16931` | `EN 16931` | starts with `urn:cen.eu:en16931:2017` |
+| `extended` | `EXTENDED` | ends in `extended` |
+| `xrechnung` | `XRECHNUNG` | contains `xrechnung` |
 
 An XML that declares none is treated as EN 16931, with the warning `invoice.profile-unknown`. You
 can name the profile yourself; if the XML declares another one, the warning
 `invoice.profile-mismatch` says so:
 
-```php
-use Pdfblaze\InvoiceProfile;
-
-Pdfblaze::html($html)->facturX($xml, InvoiceProfile::XRechnung)->save('invoice.pdf');
+```sh
+pdfblaze render invoice.html -o invoice.pdf --factur-x invoice.xml --profile xrechnung
 ```
+
+In Rust, `Document::factur_x_profile` takes a `FacturXProfile` (`XRechnung` …); in the worker
+protocol, it is the `profile` of `facturX`.
 
 ### The version and the description
 
-`version` sets the `Version` of the XMP metadata and `description` the description of the
-attached XML:
+`--factur-x-version` sets the `Version` of the XMP metadata and `--factur-x-description` the
+description of the attached XML:
 
-```php
-Pdfblaze::html($html)
-    ->facturX($xml, InvoiceProfile::XRechnung, version: '3.0', description: 'XRechnung Invoice')
-    ->save('invoice.pdf');
+```sh
+pdfblaze render invoice.html -o invoice.pdf --factur-x invoice.xml --profile xrechnung \
+  --factur-x-version 3.0 --factur-x-description "XRechnung Invoice"
 ```
 
 For the XRechnung profile, the Factur-X specification (1.07.2, which is ZUGFeRD 2.3.2, section
 7.7) describes `Version` as the major and minor version of the invoice data specification, that is
 of XRechnung. pdfblaze does not derive it from the XML: it writes `1.0` unless you give a version.
 
-An empty version or description is refused: `facturX()` throws an `InvalidArgumentException`. One
-with control characters fails at rendering ("the document does not meet Factur-X: the invoice
-description contains control characters"). On the command line the options are
-`--factur-x-version` and `--factur-x-description`, in Rust `factur_x_version()` and
-`factur_x_description()`.
+An empty version or description is refused, and one with control characters fails at rendering
+("the document does not meet Factur-X: the invoice description contains control characters"). In
+Rust the options are `factur_x_version()` and `factur_x_description()`, in the worker protocol the
+`version` and `description` of `facturX`.
 
 pdfblaze does not check the content of the XML, and it does not compare it with the HTML. Your
 application writes both from the same data; validate the result as described below.
@@ -776,56 +763,21 @@ is [tests/corpus/invoice/factur-x.xml](../tests/corpus/invoice/factur-x.xml), an
 
 </details>
 
-`render.php`:
+Rendered with a fixed creation date (diagnostics go to standard error):
 
-```php
-<?php
-
-require 'vendor/autoload.php';
-
-use Pdfblaze\Pdfblaze;
-
-$pdf = Pdfblaze::html(file_get_contents(__DIR__.'/invoice.html'))
-    ->facturX(file_get_contents(__DIR__.'/invoice.xml'))
-    ->created(new DateTimeImmutable('2026-11-01 09:00', new DateTimeZone('Europe/Berlin')))
-    ->render();
-
-$pdf->save(__DIR__.'/invoice.pdf');
-
-foreach ($pdf->diagnostics() as $diagnostic) {
-    echo $diagnostic, "\n";
-}
+```sh
+pdfblaze render invoice.html -o invoice.pdf --factur-x invoice.xml --created 2026-11-01T08:00:00Z
 ```
 
 The result is a one-page PDF/A-3b file of about 23 KB with `factur-x.xml` attached and the
 profile EN 16931 in its metadata. For an invoice that is also accessible, ask for PDF/A-3a and
 PDF/UA-1; the HTML above meets both:
 
-```php
-use Pdfblaze\Conformance;
-
-Pdfblaze::html($html)
-    ->pdfA(Conformance::PdfA3a)
-    ->accessible()
-    ->facturX($xml)
-    ->save('invoice.pdf');
-```
-
-In Laravel, the same methods follow the view:
-
-```php
-use Pdfblaze\Laravel\Facades\Pdfblaze;
-
-return Pdfblaze::view('invoices.show', ['invoice' => $invoice])
-    ->facturX($xml)
-    ->download("{$invoice->number}.pdf");
-```
-
-On the command line:
-
 ```sh
-pdfblaze render invoice.html -o invoice.pdf --factur-x invoice.xml
+pdfblaze render invoice.html -o invoice.pdf --factur-x invoice.xml --pdfa 3a --accessible
 ```
+
+The same invoice rendered from Rust is in [rust.md](rust.md#a-complete-example).
 
 ### Validate the result
 
@@ -863,20 +815,13 @@ It uses `target/release/pdfblaze`, or the binary in `PDFBLAZE`. With veraPDF 1.3
 
 ## Protect the PDF with a password
 
-`encrypt()` encrypts the PDF with AES-256, as PDF 2.0 defines it (the standard security handler,
-revision 6). It takes a user password, an owner password and permissions:
+A user password, an owner password or both encrypt the PDF with AES-256, as PDF 2.0 defines it
+(the standard security handler, revision 6), with the permissions you give:
 
-```php
-use Pdfblaze\Pdfblaze;
-use Pdfblaze\Permission;
-
-Pdfblaze::html($html)
-    ->encrypt(
-        userPassword: 'open sesame',
-        ownerPassword: 'change me',
-        permissions: [Permission::Print, Permission::Copy],
-    )
-    ->save('salary.pdf');
+```sh
+pdfblaze render salary.html -o salary.pdf \
+  --user-password-file secrets/user.txt --owner-password-file secrets/owner.txt \
+  --permissions print,copy
 ```
 
 - The **user password** is needed to open the PDF. Without one, the PDF opens without a password,
@@ -885,10 +830,10 @@ Pdfblaze::html($html)
   one, pdfblaze uses a random password that nobody knows, so the restrictions stay. Giving both the
   same password lifts the restrictions for everyone who can open the file.
 - The **permissions** say what a reader with the user password (or with none, if there is none)
-  may do. Without the argument, everything is allowed; with an empty list, nothing beyond reading.
+  may do. Without `--permissions`, everything is allowed; with `none`, nothing beyond reading.
 
-At least one of the passwords is needed. `encrypt(ownerPassword: 'change me', permissions: [])`
-makes a PDF that opens for everyone but cannot be printed, copied from or changed.
+At least one of the passwords is needed. An owner password with `--permissions none` makes a PDF
+that opens for everyone but cannot be printed, copied from or changed.
 
 | Permission | Allows |
 |---|---|
@@ -901,8 +846,8 @@ makes a PDF that opens for everyone but cannot be printed, copied from or change
 | `Permission::Assemble` (`assemble`) | Inserting, deleting and rotating pages, changing bookmarks |
 
 Screen readers and other assistive technology may always extract the text: PDF 2.0 says to allow
-it in every encrypted file, and pdfblaze does. No permission takes it away, so `accessible()` and
-`encrypt()` go together (see below).
+it in every encrypted file, and pdfblaze does. No permission takes it away, so `--accessible` and
+a password go together (see below).
 
 What to know about encrypted PDFs:
 
@@ -927,50 +872,46 @@ What to know about encrypted PDFs:
   declares: Acrobat 9 and later, and every current viewer, browser and library (pdf.js, PDFium,
   Preview, Poppler, qpdf, pypdf) open it. Older encryption (RC4, AES-128) is not available: it
   is deprecated in PDF 2.0, and RC4 is broken.
-- PDF/A forbids encryption, so `encrypt()` cannot go with `pdfA()` or `facturX()` (which
+- PDF/A forbids encryption, so a password cannot go with `--pdfa` or `--factur-x` (which
   writes PDF/A-3): rendering fails with ``the document does not meet PDF/A-3b: the PDF cannot be
   encrypted (PDF/A forbids encryption)``. Encrypt a copy of the archived invoice if you need
   one.
-- PDF/UA (`accessible()`) allows encryption, as long as assistive technology may extract the
+- PDF/UA (`--accessible`) allows encryption, as long as assistive technology may extract the
   text (ISO 14289-1, §7.16), which every encrypted PDF of pdfblaze allows, whatever the
   permissions. The XMP metadata, with the PDF/UA identification and the title, is encrypted
   like everything else and readable once the PDF is opened, with the user password or without
   one where there is none; PDF/UA does not ask for more. veraPDF reads encrypted files only
   without a user password: check the others decrypted (`qpdf --password=… --decrypt`), after
   `qpdf --show-encryption` has shown `extract for accessibility: allowed`.
-- An encrypted PDF can be signed: `encrypt()` with `sign()` encrypts the signature's update with
-  the file key too (see [Sign an encrypted PDF](#sign-an-encrypted-pdf)).
+- An encrypted PDF can be signed: a password with a signature encrypts the signature's update
+  with the file key too (see [Sign an encrypted PDF](#sign-an-encrypted-pdf)).
 - The file key, its salts and the initialization vectors are random, from the operating system:
   an encrypted PDF is not byte-reproducible (see
-  [Make the output reproducible](#make-the-output-reproducible)), even with `created()`. The Rust
+  [Make the output reproducible](#make-the-output-reproducible)), even with `--created`. The Rust
   library has `Encryption::seed()` for tests that compare bytes.
 
-On the command line, `--user-password`, `--owner-password` and `--permissions print,copy` encrypt
-the PDF; the passwords can come from files or environment variables, so that they do not show up
-in the list of processes (see [cli.md](cli.md#protect-the-pdf-with-a-password)).
+On the command line the passwords can come from files or environment variables, so that they do
+not show up in the list of processes (see [cli.md](cli.md#protect-the-pdf-with-a-password)). In
+Rust, `Document::encrypt` takes an `Encryption` ([rust.md](rust.md#documents)); in the worker
+protocol, it is `encryption`.
 
 To check an encrypted file, `qpdf --password=… --show-encryption file.pdf` shows the encryption
 and the permissions, and `qpdf --password=… --decrypt file.pdf plain.pdf` writes it unencrypted.
 
 ## Sign the PDF
 
-`sign()` signs the PDF digitally, so that readers can see who issued it and that nobody has
+A signature (`--sign-p12` on the command line, `Document::sign` in Rust, `signature` in the
+[worker protocol](protocol.md#signatures)) signs the PDF digitally, so that readers can see who issued it and that nobody has
 changed it since. The signature follows PAdES (ETSI EN 319 142-1), the European standard for
 signed PDF, as a baseline signature of level B-B, B-T with a timestamp, B-LT with the validation
 data to check it without the network, or B-LTA with an archive timestamp after that. It is
 invisible unless you place it (see [Visible signatures](#visible-signatures)): PDF viewers show
 it in their signature panel.
 
-```php
-use Pdfblaze\Pdfblaze;
-use Pdfblaze\Signature;
-
-Pdfblaze::html($html)
-    ->pdfA('3b')
-    ->sign(Signature::fromPkcs12('/run/secrets/signing.p12', $password)
-        ->reason('Rechnung')
-        ->location('Berlin'))
-    ->save('invoice.pdf');
+```sh
+PDFBLAZE_SIGN_PASSWORD="$(cat /run/secrets/signing-password)" \
+  pdfblaze render invoice.html -o invoice.pdf --pdfa 3b \
+  --sign-p12 /run/secrets/signing.p12 --sign-reason Rechnung --sign-location Berlin
 ```
 
 The key comes from a PKCS#12 file (`.p12` or `.pfx`, as certificate authorities issue them and
@@ -980,21 +921,26 @@ check it without looking them up. A reader trusts the signature when it trusts t
 the Adobe Approved Trust List (AATL) or the EU Trusted Lists for viewers such as Acrobat, or your
 own certificate authority inside a company.
 
-`Signature::fromPkcs12Data($data, $password)` takes the file's bytes instead of a path, for keys
-that come from a secrets manager or a database rather than from a file.
+The password comes from `PDFBLAZE_SIGN_PASSWORD` or `--sign-password-file`, never from the
+command line ([cli.md](cli.md#render-an-html-file)). In Rust, `Signature::pkcs12(&data, password)`
+takes the file's bytes, for keys that come from a secrets manager or a database rather than from
+a file.
 
-| Method | Meaning |
-|---|---|
-| `name(string $name)` | The name of the signer as the signature shows it; readers show the name in the certificate otherwise |
-| `reason(string $reason)` | Why the document is signed |
-| `location(string $location)` | Where it is signed |
-| `contactInfo(string $contactInfo)` | How to reach the signer |
-| `time(DateTimeInterface $time)` | The time of signing; the creation date of the document (see [`created()`](#make-the-output-reproducible)) by default |
-| `timestamp(callable $timestamper)` | Timestamps the signature (B-T), see below |
-| `certify(Certification $certification)` | Makes it a certification signature, see [Certify the PDF](#certify-the-pdf) |
-| `visibleOn(string $id)`, `visibleAt(int $page, float $x, float $y, float $width, float $height)` | Shows the signature on a page, see [Visible signatures](#visible-signatures) |
-| `revocation(callable $revocation)` | Adds the validation data (B-LT), see [Long-term signatures](#long-term-signatures-pades-b-lt-and-b-lta) |
-| `archiveTimestamp()` | Adds an archive timestamp after the validation data (B-LTA) |
+| Command line | Rust | Meaning |
+|---|---|---|
+| `--sign-name` | `name(…)` | The name of the signer as the signature shows it; readers show the name in the certificate otherwise |
+| `--sign-reason` | `reason(…)` | Why the document is signed |
+| `--sign-location` | `location(…)` | Where it is signed |
+| `--sign-contact` | `contact_info(…)` | How to reach the signer |
+| `--created`; `--time` of `pdfblaze sign` | `time(Date)` | The time of signing; the creation date of the document (see [Make the output reproducible](#make-the-output-reproducible)) by default |
+| – | `timestamp(…)` | Timestamps the signature (B-T), see below |
+| `--sign-certify` | `certify(…)` | Makes it a certification signature, see [Certify the PDF](#certify-the-pdf) |
+| `--sign-element`, `--sign-area` | `visible_on(id)`, `visible_at(page, x, y, width, height)` | Shows the signature on a page, see [Visible signatures](#visible-signatures) |
+| – | `revocation(…)` | Adds the validation data (B-LT), see [Long-term signatures](#long-term-signatures-pades-b-lt-and-b-lta) |
+| – | `archive_timestamp()` | Adds an archive timestamp after the validation data (B-LTA) |
+
+The command line does not timestamp and adds no validation data; the worker protocol does all of
+the above.
 
 What the signature contains:
 
@@ -1020,8 +966,8 @@ signature as another incremental update, such as Acrobat.
 
 ### Sign an encrypted PDF
 
-`sign()` together with `encrypt()` (or `--sign-p12` with a password on the command line) signs
-the encrypted PDF: the signature's incremental update is encrypted with the file key, as the rest
+A signature together with a password (`--sign-p12` with `--user-password` or `--owner-password`)
+signs the encrypted PDF: the signature's incremental update is encrypted with the file key, as the rest
 of the file is, except the signature value itself, which ISO 32000-2 leaves unencrypted so that
 readers can check it. The signature covers the encrypted bytes; a reader that opens the file with
 the user password (or none, if there is only an owner password) validates it as usual.
@@ -1033,11 +979,8 @@ A certification signature (DocMDP) is the author's signature: besides who signed
 later changes the document allows. Viewers such as Acrobat show it as *certified* and report the
 certification as broken when a change goes beyond what it allows.
 
-```php
-use Pdfblaze\Certification;
-use Pdfblaze\Signature;
-
-$signature = Signature::fromPkcs12($path, $password)->certify(Certification::FillForms);
+```sh
+pdfblaze render form.html -o form.pdf --forms --sign-p12 signing.p12 --sign-certify fill-forms
 ```
 
 | `Certification` | Allows |
@@ -1050,31 +993,29 @@ Validation data and document timestamps (B-LT, B-LTA) may follow every certifica
 PDF/A-1, which requires an appearance for every field, does the archive timestamp's (empty)
 appearance count as a change that `NoChanges` forbids, for validators such as pyHanko. A
 certification signature must be the first signature of the PDF, which it is when pdfblaze signs the
-PDF it renders. On the command line, `--sign-certify fill-forms`.
+PDF it renders. In Rust, `certify(Certification::FillForms)`.
 
 ### Visible signatures
 
 A visible signature shows on a page: a signature field with a box that viewers draw, and that
-they let the reader click to see who signed. `visibleOn()` places it in the box of an element
-of the document, found by its `id`; what the element's content paints (its text, images and the
+they let the reader click to see who signed. `--sign-element` (`visible_on` in Rust) places it
+in the box of an element of the document, found by its `id`; what the element's content paints (its text, images and the
 boxes inside it) becomes the field's appearance, while the element's own background and border
 stay on the page:
 
-```php
-$html = <<<'HTML'
-    <div id="signature" style="width: 7cm; border: 1px solid #999; padding: 4px">
-        <strong>Digitally signed</strong><br>Rechnungsstelle, Berlin<br>2026-11-19
-    </div>
-    HTML;
-
-Pdfblaze::html($html)
-    ->sign(Signature::fromPkcs12($path, $password)->visibleOn('signature'))
-    ->save('invoice.pdf');
+```html
+<div id="signature" style="width: 7cm; border: 1px solid #999; padding: 4px">
+  <strong>Digitally signed</strong><br>Rechnungsstelle, Berlin<br>2026-11-19
+</div>
 ```
 
-`visibleAt(page: 1, x: 340, y: 700, width: 200, height: 60)` places the field in an area of a
-page instead, in points from the top left corner of the page (as
-[`reportLayout()`](php.md#find-where-elements-landed) reports the boxes of elements),
+```sh
+pdfblaze render invoice.html -o invoice.pdf --sign-p12 signing.p12 --sign-element signature
+```
+
+`--sign-area 1,340,700,200,60` (`visible_at(1, 340.0, 700.0, 200.0, 60.0)` in Rust) places the
+field in an area of a page instead: the page, then x, y, width and height in points from the top
+left corner of the page (as [the layout](rust.md#the-layout) reports the boxes of elements),
 where it shows what the page has there. The field is called `Signature1` (or with the first
 number that no field of the form has); readers that do not see it get the element's
 `aria-label`, `title` or text as its description, which a PDF/UA document needs. A visible
@@ -1084,8 +1025,7 @@ Rendering fails with ``the document has no element with the id `signature` for t
 if there is no such element, and with ``the element for the signature has no box to show it in``
 if it is not rendered (`display: none`) or transformed. An element broken across pages gets a
 widget on each page, all of one field. Positioned descendants with a `z-index` of their own are
-painted with their stacking context, on the page. On the command line, `--sign-element signature`
-or `--sign-area 1,340,700,200,60`.
+painted with their stacking context, on the page.
 
 ### Long-term signatures (PAdES B-LT and B-LTA)
 
@@ -1096,41 +1036,42 @@ OCSP responses or certificate revocation lists (CRLs), in the document security 
 incremental update after the signature. Level B-LTA adds a document timestamp after that, which
 proves when the validation data was there and can be renewed before its algorithms grow weak.
 
-pdfblaze does not go to the network: `revocation()` takes a callback that gets a
-`Pdfblaze\RevocationRequest` for each certificate of the signature and of its timestamp but the
-roots, and returns what the certificate's OCSP responder or CRL distribution point answered:
+pdfblaze does not go to the network: in Rust, `revocation()` takes a callback that gets a
+`pdfblaze::RevocationRequest` for each certificate of the signature and of its timestamp but the
+roots, and returns what the certificate's OCSP responder or CRL distribution point answered; in
+the worker protocol, the caller answers `V` ([protocol.md](protocol.md#signatures)). The command
+line adds no validation data.
 
-```php
-use Pdfblaze\RevocationRequest;
-use Pdfblaze\Signature;
-use Illuminate\Support\Facades\Http;
+```rust
+use pdfblaze::{RevocationRequest, Signature};
 
-$signature = Signature::fromPkcs12($path, $password)
-    ->timestamp(fn (string $digest): string => Http::withBody(Signature::timestampRequest($digest), 'application/timestamp-query')
-        ->post('https://freetsa.org/tsr')->throw()->body())
-    ->revocation(function (RevocationRequest $request): array {
-        foreach ($request->ocspUrls as $url) {
-            $response = Http::withBody($request->ocspRequest, 'application/ocsp-request')->post($url);
-            if ($response->successful()) {
-                return [$response->body()];
+// `post` and `get` stand for the HTTP client of your choice; they return the body of the answer.
+let signature = Signature::pkcs12(&p12, &password)?
+    .timestamp(|digest: &[u8]| {
+        let digest: &[u8; 32] = digest.try_into().map_err(|_| "not a SHA-256 digest")?;
+        post("https://freetsa.org/tsr", "application/timestamp-query", pdfblaze::timestamp_request(digest))
+    })
+    .revocation(|request: &RevocationRequest| {
+        for url in &request.ocsp_urls {
+            if let Ok(response) = post(url, "application/ocsp-request", request.ocsp_request.clone()) {
+                return Ok(vec![response]);
             }
         }
-        foreach ($request->crlUrls as $url) {
-            return [Http::get($url)->throw()->body()];
+        match request.crl_urls.first() {
+            Some(url) => Ok(vec![get(url)?]),
+            None => Ok(Vec::new()),
         }
-
-        return [];
     })
-    ->archiveTimestamp();
+    .archive_timestamp();
 ```
 
 | `RevocationRequest` | |
 |---|---|
 | `certificate` | The certificate (DER) |
 | `issuer` | The certificate of its issuer (DER) |
-| `ocspUrls` | The OCSP responders the certificate names (authority information access) |
-| `crlUrls` | The CRLs the certificate names (CRL distribution points) |
-| `ocspRequest` | The OCSP request for the certificate (DER), to POST with the content type `application/ocsp-request` |
+| `ocsp_urls` | The OCSP responders the certificate names (authority information access) |
+| `crl_urls` | The CRLs the certificate names (CRL distribution points) |
+| `ocsp_request` | The OCSP request for the certificate (DER), to POST with the content type `application/ocsp-request` |
 
 The callback returns a list of OCSP responses and CRLs (DER), any number of each, and may add
 certificates the check needs, such as that of an OCSP responder that its response does not
@@ -1139,7 +1080,7 @@ revocation data is neither an OCSP response nor a CRL`` for anything else, and w
 responder did not answer the request`` for an OCSP response that says so; it does not check the
 answers further. B-LT needs a timestamp too (`timestamp()`): without one, the validation data is
 added all the same, which Acrobat calls *LTV enabled*, but the signature is not of a PAdES level.
-`archiveTimestamp()` uses the callback of `timestamp()` once more, for a timestamp of the whole
+`archive_timestamp()` uses the callback of `timestamp()` once more, for a timestamp of the whole
 file, and needs `timestamp()` and `revocation()`. Its authority's certificates get no validation
 data of their own; they are usually those of the signature's timestamp, whose data is there.
 
@@ -1147,78 +1088,59 @@ data of their own; they are usually those of the signature's timestamp, whose da
 
 The same document, key and time give the same file: RSA signatures (PKCS#1 v1.5) are the same
 for the same data, ECDSA signatures are made deterministic as RFC 6979 describes, and the time
-of signing is the document's creation date or the time you give. Fix `created()` and the signed
-file is byte for byte the same on every run. Timestamps, revocation data and encrypted files are
+of signing is the document's creation date or the time you give. Fix the creation date
+(`--created`) and the signed file is byte for byte the same on every run. Timestamps, revocation data and encrypted files are
 not: they carry the authority's time, the responder's, and random initialization vectors.
 
 ### Keys in a hardware security module or key management service
 
 Keys that must not leave a hardware security module (HSM) or a key management service (AWS KMS,
-Azure Key Vault, Google Cloud KMS) sign through a callback. pdfblaze computes the SHA-256 digest of
-what is signed (the signed attributes of the signature), the callback signs it and returns the
-signature; you give the certificates:
+Azure Key Vault, Google Cloud KMS) sign through a callback, in Rust (`Signature::with_signer`) and
+in the worker protocol (`certificates` instead of `pkcs12`, answered with `S`; see
+[protocol.md](protocol.md#signatures)); the command line signs only with a PKCS#12 file. pdfblaze
+computes the SHA-256 digest of what is signed (the signed attributes of the signature), the
+callback signs it and returns the signature; you give the certificates:
 
-```php
-use Pdfblaze\Signature;
+```rust
+use pdfblaze::{Algorithm, Signature};
 
-$signature = Signature::withSigner(
-    certificates: [file_get_contents('signer.pem'), file_get_contents('intermediate.pem')],
-    signer: fn (string $digest, string $algorithm): string => $kms->signDigest($keyId, $digest),
+// `kms.sign_digest` stands for the client of your key management service.
+let signature = Signature::with_signer(
+    vec![std::fs::read("signer.pem")?, std::fs::read("intermediate.pem")?],
+    move |digest: &[u8], _: Algorithm| kms.sign_digest(&key_id, digest),
 );
 ```
 
-`$certificates` are the signer's certificate first, then those of its chain, each PEM or DER. The
+The certificates are the signer's certificate first, then those of its chain, each PEM or DER. The
 callback gets the 32 bytes of the digest and the algorithm, which follows from the certificate:
-`Signature::RSA_SHA256` (`'RSA-SHA256'`) or `Signature::ECDSA_P256_SHA256`
-(`'ECDSA-P256-SHA256'`). It returns the signature of the digest as it is, without hashing it
+`Algorithm::RsaSha256` (`RSA-SHA256` in the worker protocol) or `Algorithm::EcdsaP256Sha256`
+(`ECDSA-P256-SHA256`). It returns the signature of the digest as it is, without hashing it
 again: for RSA the PKCS#1 v1.5 signature, for ECDSA the DER-encoded signature or the 64 bytes of
 r and s. Key management services call this signing a digest (AWS KMS: `MessageType` `DIGEST`).
 pdfblaze checks the signature against the certificate and fails with ``the signer's RSA-SHA256
 signature does not match the certificate`` if it does not fit, for example because the digest was
 hashed once more.
 
-With an RSA key in a PEM file, PHP's OpenSSL extension signs a digest like this (the prefix is
-the `DigestInfo` of SHA-256, which PKCS#1 v1.5 signs):
-
-```php
-$key = openssl_pkey_get_private(file_get_contents('signer.key'));
-$signer = function (string $digest) use ($key): string {
-    openssl_private_encrypt(hex2bin('3031300d060960864801650304020105000420').$digest, $signature, $key);
-
-    return $signature;
-};
-```
+A signer that holds a raw RSA key signs, with PKCS#1 v1.5 padding, the `DigestInfo` of SHA-256:
+the bytes `3031300d060960864801650304020105000420` (hexadecimal) followed by the digest.
 
 ### Timestamps (PAdES B-T)
 
 A timestamp from a time-stamping authority (TSA) proves that the signature existed at that time,
 which keeps it valid after the signer's certificate has expired. pdfblaze does not go to the
 network, so a callback asks the authority: it gets the SHA-256 digest of the signature and
-returns the authority's answer (RFC 3161), the timestamp token or the whole response.
-`Signature::timestampRequest()` makes the request to send:
+returns the authority's answer (RFC 3161), the timestamp token or the whole response. In Rust,
+`pdfblaze::timestamp_request()` makes the request to send; in the worker protocol, the caller
+answers `T` ([protocol.md](protocol.md#signatures)). The command line does not timestamp.
 
-```php
-use Pdfblaze\Signature;
-use Illuminate\Support\Facades\Http;
+```rust
+use pdfblaze::Signature;
 
-$signature = Signature::fromPkcs12($path, $password)->timestamp(
-    fn (string $digest): string => Http::withBody(Signature::timestampRequest($digest), 'application/timestamp-query')
-        ->post('https://freetsa.org/tsr')
-        ->throw()
-        ->body(),
-);
-```
-
-With Guzzle:
-
-```php
-$client = new GuzzleHttp\Client();
-$signature = Signature::fromPkcs12($path, $password)->timestamp(
-    fn (string $digest): string => (string) $client->post('https://freetsa.org/tsr', [
-        'headers' => ['Content-Type' => 'application/timestamp-query'],
-        'body' => Signature::timestampRequest($digest),
-    ])->getBody(),
-);
+// `post` stands for the HTTP client of your choice; it returns the body of the answer.
+let signature = Signature::pkcs12(&p12, &password)?.timestamp(|digest: &[u8]| {
+    let digest: &[u8; 32] = digest.try_into().map_err(|_| "not a SHA-256 digest")?;
+    post("https://freetsa.org/tsr", "application/timestamp-query", pdfblaze::timestamp_request(digest))
+});
 ```
 
 FreeTSA is a free public authority, good for trying it out; qualified timestamps (eIDAS) come
@@ -1229,24 +1151,20 @@ room for it, so the callbacks may be called twice for one document.
 
 ### Sign a finished PDF
 
-`Pdfblaze::sign()` signs a PDF that is finished already, made by pdfblaze earlier or by any other
+`pdfblaze sign` signs a PDF that is finished already, made by pdfblaze earlier or by any other
 program: an invoice stored when it was issued and signed later, once the key is at hand, or a PDF
 from another system that must leave signed. The PDF is signed as it is, as an incremental update:
 its bytes stay the start of the signed file, so a hash or an archive copy of it still matches what
 the signature covers.
 
-```php
-use Pdfblaze\Pdfblaze;
-use Pdfblaze\Signature;
-
-$signature = Signature::fromPkcs12('/run/secrets/signing.p12', $password)->reason('Rechnung');
-
-Pdfblaze::sign($storedPdf, $signature)->save('invoice-signed.pdf');       // PDF bytes or a Pdf
-Pdfblaze::signFile('storage/invoice.pdf', $signature)->save('signed.pdf'); // a file, read now
+```sh
+PDFBLAZE_SIGN_PASSWORD="$(cat /run/secrets/signing-password)" \
+  pdfblaze sign invoice.pdf -o invoice-signed.pdf \
+  --sign-p12 /run/secrets/signing.p12 --sign-reason Rechnung
 ```
 
 Everything of [Sign the PDF](#sign-the-pdf) applies: PAdES B-B to B-LTA, a key in a PKCS#12 file
-or one the caller holds (`withSigner()`), timestamps, validation data and certification. What
+or one the caller holds (`with_signer()` in Rust), timestamps, validation data and certification. What
 differs:
 
 - **The PDF stays as it is.** Its pages, links, form fields, tags, attachments (the invoice XML
@@ -1255,21 +1173,21 @@ differs:
   as PDF/UA requires of form fields (ISO 14289-1, 7.18): a `Form` element at the end of the
   document's structure holds it, and readers that do not see it get the description
   "Signature".
-- **A visible signature shows in an area of a page.** `visibleAt($page, $x, $y, $width, $height)`
+- **A visible signature shows in an area of a page.** `--sign-area` (`visible_at` in Rust)
   places it in points from the top left corner of the page as it shows, whatever the page's
-  rotation or `/UserUnit`. `visibleOn()` needs the HTML of a document to find the element in, so
-  a finished PDF refuses it. A signature without either is invisible. Either way it is a new
+  rotation or `/UserUnit`. `--sign-element` (`visible_on`) needs the HTML of a document to find
+  the element in, so a finished PDF refuses it. A signature without either is invisible. Either way it is a new
   field, `Signature1` (or with the first number that no field of the form has): an empty
   signature field the PDF has already is left as it is.
 - **A PDF signed already gets another signature** beside the ones it has, which stay valid, as for
   an invoice the issuer signed and an approver signs again. A PDF certified to allow no changes
   (`Certification::NoChanges`) is refused, as is one that a signature locks against changes
   (PDF 2.0: `/P 1` in the lock of a signed field or in the `FieldMDP` reference of its
-  signature), and `certify()` for a PDF signed or certified already: a certification must be the
+  signature), and `--sign-certify` for a PDF signed or certified already: a certification must be the
   first signature. A certification or a lock that cannot be read refuses the PDF too, rather than
   break it.
 - **An encrypted PDF needs one of its passwords**, the user or the owner password:
-  `->password($password)`, unless it opens without one (its user password is empty). The signed
+  `--password` or `--password-file` (`Sign::encryption` in Rust), unless it opens without one (its user password is empty). The signed
   PDF keeps its encryption and its permissions. A signature
   adds a form field, which the permissions of the PDF may forbid (they must allow changing it
   and adding annotations, bits 4 and 6 of `/P`): then only the owner password signs it. Only PDFs
@@ -1279,29 +1197,30 @@ differs:
 The same size and time limits apply as to a merge: the PDF, and what its streams decode to, count
 against the memory budget, and the time limit is checked as the PDF is read. Cross-reference
 tables and streams and object streams are read, compressed with Flate with or without a
-predictor; the page tree is walked, page by page. A PDF that cannot be signed throws a
-`RenderException` that says why:
+predictor; the page tree is walked, page by page. A PDF that cannot be signed fails with an
+error that says why (exit code 1 on the command line, `PdfError::Sign` in Rust):
 
 | Message | Why |
 |---|---|
 | ``the PDF's cross-reference sections could not be read`` | It is no PDF or it is damaged, or its cross-reference streams use another filter than Flate |
-| `the PDF is encrypted, and its password was not given` | `password()` is missing, and the PDF does not open without one |
-| `the PDF is encrypted, and not with AES-256 and the passwords given` | `password()` is wrong, or the PDF is encrypted with AES-128 or RC4, which pdfblaze cannot sign |
+| `the PDF is encrypted, and its password was not given` | `--password` is missing, and the PDF does not open without one |
+| `the PDF is encrypted, and not with AES-256 and the passwords given` | The password is wrong, or the PDF is encrypted with AES-128 or RC4, which pdfblaze cannot sign |
 | `the permissions of the encrypted PDF do not allow adding a signature field: it needs its owner password` | The user password opened it, and its permissions forbid changing it or adding annotations |
 | `the PDF is certified to allow no changes, so it cannot be signed again` | A certification of `NoChanges` |
 | `a signature of the PDF locks it against changes, so it cannot be signed again` | A signed field whose lock, or whose signature's `FieldMDP` reference, has `/P 1` |
 | `the certification of the PDF cannot be read` | Its permissions name a certification without a `DocMDP` reference or with a `/P` that is none |
-| `the PDF is certified already` | `certify()` for a PDF with a certification |
-| `a certification signature must be the first signature of the PDF` | `certify()` for a PDF signed already |
-| ``a signature can only show in an element of HTML pdfblaze renders: give an area of a page instead`` | `visibleOn()` |
-| `the area of the signature is not on a page of the PDF (page 3)` | `visibleAt()` names a page the PDF lacks |
+| `the PDF is certified already` | `--sign-certify` for a PDF with a certification |
+| `a certification signature must be the first signature of the PDF` | `--sign-certify` for a PDF signed already |
+| ``a signature can only show in an element of HTML pdfblaze renders: give an area of a page instead`` | `--sign-element` |
+| `the area of the signature is not on a page of the PDF (page 3)` | `--sign-area` names a page the PDF lacks |
 | `the boxes of the page are too large for a visible signature (beyond ±16,777,216 units)` | A media or crop box beyond 2^24 units, where numbers no longer keep whole units; pages are up to 14,400 units (ISO 32000-1, Annex C), larger ones in larger units (`/UserUnit`) |
 | `the page tree of the PDF is inconsistent: a node has 3 pages under it, but /Count 2` | Readers would not agree which page is which; a page or a node twice, or a tree nested more than 64 deep, is refused too |
 | `the structure tree of the PDF has no element to tag the visible signature in` | A tagged PDF whose structure tree a visible signature cannot be added to (its root is in the catalog and has several elements); sign it invisibly |
 
-Signing a finished PDF needs a binary of 1.4.0 or later; on the command line it is `pdfblaze sign`
-([cli.md](cli.md#sign-a-pdf-file)), in Rust `pdfblaze::sign` ([rust.md](rust.md#sign-a-finished-pdf)),
-and in Laravel `Pdfblaze::sign()` returns a `PendingSign` ([laravel.md](laravel.md#sign-a-finished-pdf)).
+Signing a finished PDF needs pdfblaze 1.4.0 or later; on the command line it is `pdfblaze sign`
+([cli.md](cli.md#sign-a-pdf-file)), in Rust `pdfblaze::sign` and `Sign`
+([rust.md](rust.md#sign-a-finished-pdf)), in the worker protocol `G`
+([protocol.md](protocol.md#signing-a-finished-pdf)).
 
 ### On the command line and in Rust
 
@@ -1329,69 +1248,57 @@ validation data in the file alone.
 
 ## Merge PDFs
 
-`Pdfblaze::merge()` puts the pages of finished PDFs one after another into a new PDF: the invoices of
+`pdfblaze merge` puts the pages of finished PDFs one after another into a new PDF: the invoices of
 a batch for printing, the letters of a dunning run, an invoice with its terms. The PDFs can come
-from pdfblaze or from any other program. The pdfblaze binary merges them in the worker, as it renders,
-so no other library is needed.
+from pdfblaze or from any other program. pdfblaze merges them itself, so no other library is
+needed.
 
-```php
-use Pdfblaze\Pdfblaze;
+```sh
+# every page of three invoices
+pdfblaze merge 2026-0041.pdf 2026-0042.pdf 2026-0043.pdf -o batch.pdf
 
-// Every page of each PDF: rendered Pdf objects or the bytes of PDF files.
-Pdfblaze::merge([$invoice1, $invoice2, $invoice3])->save('batch.pdf');
-
-Pdfblaze::merge()
-    ->add($invoice)                                  // a Pdf from render(), or PDF bytes
-    ->addFile('storage/terms.pdf', pages: '1-2')     // a file, read now
-    ->title('Invoice 2026-0042')
-    ->save('invoice-with-terms.pdf');
+# an invoice with the first two pages of the terms
+pdfblaze merge invoice.pdf terms.pdf --pages 1-2 --title "Invoice 2026-0042" -o invoice-with-terms.pdf
 ```
 
-`add()` takes the data of a PDF, never a path, and `addFile()` a path, so that a file name is never
-taken for the content of a file or the other way round. Both take the pages to use, counted from 1
-and in the order given:
+`--pages` after a file takes only those pages of it, counted from 1 and in the order given:
 
-| `pages` | Pages taken |
+| `--pages` | Pages taken |
 |---|---|
-| `null` | every page |
-| `2` or `'2'` | page 2 |
-| `'1-3'` | pages 1, 2 and 3 |
-| `'4-'` | page 4 to the last page |
-| `'1-3,5,8-'` | pages 1 to 3, 5, and 8 to the last |
-| `'2,1'` | page 2, then page 1 |
+| (none) | every page |
+| `2` | page 2 |
+| `1-3` | pages 1, 2 and 3 |
+| `4-` | page 4 to the last page |
+| `1-3,5,8-` | pages 1 to 3, 5, and 8 to the last |
+| `2,1` | page 2, then page 1 |
 
 A page may be taken more than once, and the same PDF may be added more than once, such as the same
-terms after each invoice: it is sent to the worker and read once. `title()`, `author()`,
-`language()` and `created()` set the metadata of the merged PDF; nothing is taken from the PDFs
-merged. The result is a `Pdf`, as from `render()`, with `bytes()`, `pages()`, `save()`,
-`inline()` and `download()`. In Laravel, `Pdfblaze::merge()` also takes `PendingPdf`s and returns a
-`PendingMerge` with responses and storage ([laravel.md](laravel.md#merge-pdfs)); on the command
-line, `pdfblaze merge` merges files ([cli.md](cli.md#merge-pdf-files)).
+terms after each invoice. `--title`, `--author`, `--language` and `--created` set the metadata of
+the merged PDF; nothing is taken from the PDFs merged. [cli.md](cli.md#merge-pdf-files) describes
+the command; in Rust, `pdfblaze::merge` and `Merge` merge ([rust.md](rust.md#merge-pdfs)), in the
+worker protocol `M` ([protocol.md](protocol.md#merging)).
 
 ### Keep the links and the tags
 
 A merge leaves out the links and the tags of the PDFs unless it is asked to keep them (since
 1.3.0):
 
-```php
-Pdfblaze::merge([$letter, $report, $terms])
-    ->keepLinks()   // the links of the pages
-    ->keepTags()    // the tags: the merged PDF of PDF/UA-1 files is PDF/UA-1
-    ->title('Letters 2026-11')
-    ->save('letters.pdf');
+```sh
+# the links of the pages, and the tags: the merged PDF of PDF/UA-1 files is PDF/UA-1
+pdfblaze merge letter.pdf report.pdf terms.pdf --keep-links --keep-tags --title "Letters 2026-11" -o letters.pdf
 ```
 
-`keepLinks()` keeps the link annotations of the pages, where they were on the page, with their
+`--keep-links` (`keep_links` in Rust, `keepLinks` in the worker protocol) keeps the link annotations of the pages, where they were on the page, with their
 alternative text (`/Contents`):
 
 - Links to web addresses (`<a href="https://…">`, `mailto:` and other URIs) stay as they are.
 - Links within a PDF (`<a href="#section">`, and named destinations of other programs) lead to the
   page of the merged PDF that the target became. Where a merge takes a page more than once, or
   adds a PDF more than once, a link leads to the first page that is its target from the same
-  `add()`. A link whose target page the merge leaves out is left out.
+  input. A link whose target page the merge leaves out is left out.
 - Links to other files, and those that run scripts or other actions, are left out.
 
-`keepTags()` keeps the tags, the logical structure that screen readers read ([Tagged
+`--keep-tags` keeps the tags, the logical structure that screen readers read ([Tagged
 PDF](#tagged-pdf)). The structure tree of each PDF becomes a `Part` of the merged PDF's
 `Document` (the `Document` of a PDF pdfblaze rendered becomes the `Part`), with the language of the
 PDF, so that a letter in German and one in English are each read in their language. A part holds
@@ -1399,20 +1306,20 @@ the elements of the pages the merge takes; an element whose content is all on pa
 is left out, but for what the rest needs: the headings stay, empty, so that their levels go on in
 order, and a table broken across pages keeps the rows of the pages taken, with empty cells where
 a row's content is on another page, and the rows before them that a cell spans from. Where an
-`add()` takes a page again (`'1-3,2'`), the pages from there on get a part of
-their own. With `keepLinks()` too, the link elements keep their link annotations; without it, they
+input takes a page again (`--pages 1-3,2`), the pages from there on get a part of
+their own. With `--keep-links` too, the link elements keep their link annotations; without it, they
 keep their text.
 
 If every PDF is PDF/UA-1 ([Make an accessible PDF](#make-an-accessible-pdf-pdfua-1)), the merged
-PDF of `keepTags()` is PDF/UA-1 as well and says so. PDF/UA-1 then needs a `title()`, and a
-`language()` unless the PDFs share one; without them, the merge throws a `RenderException`.
-It also throws one where the tags of a page it takes cannot be kept whole, rather than declare
+PDF of `--keep-tags` is PDF/UA-1 as well and says so. PDF/UA-1 then needs `--title`, and
+`--language` unless the PDFs share one; without them, the merge fails.
+It also fails where the tags of a page it takes cannot be kept whole, rather than declare
 PDF/UA-1 for a PDF that is not: marked content without an element that keeps it (in a form
 XObject, under an element without a type, deeper than 256 levels), a kept link without a tag,
 or PDF/UA-1 files without a structure tree. PDFs pdfblaze rendered as PDF/UA-1 never have those.
 Keep the links too, so that links stay links:
 
-| PDFs | `keepTags()` gives |
+| PDFs | `--keep-tags` gives |
 |---|---|
 | All PDF/UA-1 | A tagged PDF/UA-1 file, checked with veraPDF |
 | Tagged, not all PDF/UA-1 | A tagged PDF, not declared PDF/UA |
@@ -1433,14 +1340,14 @@ crop box and its rotation (`/Rotate`). The merged PDF is PDF 1.7, or PDF 2.0 if 
 
 Left out is everything that is not the drawn content of a page:
 
-- **Links**, unless `keepLinks()` keeps them. The areas of links no longer link.
+- **Links**, unless `--keep-links` keeps them. The areas of links no longer link.
 - **Form fields, comments and other annotations.** A filled-in form field no longer shows its
   value, which viewers draw from the field.
 - **Signatures.** The merged PDF is not signed, and a visible signature no longer shows: it is an
   annotation too. Sign the merged PDF again if it must be signed.
-- **Tags**, unless `keepTags()` keeps them. Without it, the merged PDF is not tagged, and so not
+- **Tags**, unless `--keep-tags` keeps them. Without it, the merged PDF is not tagged, and so not
   PDF/UA, even if every PDF was.
-- **PDF/A.** The merged PDF is not PDF/A, and PDF/UA only with `keepTags()`. Merging is for
+- **PDF/A.** The merged PDF is not PDF/A, and PDF/UA only with `--keep-tags`. Merging is for
   printing and sending a batch, not for archiving: archive the PDFs themselves.
 - **Attachments**, also the invoice XML of a ZUGFeRD or Factur-X invoice. The merged PDF is no
   electronic invoice; send each invoice PDF on its own where the XML matters.
@@ -1448,7 +1355,8 @@ Left out is everything that is not the drawn content of a page:
 - **Layers** ([extensions.md](extensions.md#layers-that-show-on-screen-or-in-print)): their content
   shows everywhere, so a stamp only for print shows on screen too, and a note only for the screen
   is printed.
-- **The metadata of the PDFs** (title, author, XMP) and how they open (`initialView()`).
+- **The metadata of the PDFs** (title, author, XMP) and how they open
+  ([Choose how the PDF opens](#choose-how-the-pdf-opens)).
 - **The trim and bleed boxes** of pages and their `/UserUnit`.
 
 Encrypted PDFs cannot be merged, neither those that need a password to open nor those that open
@@ -1458,22 +1366,23 @@ redact them.
 
 ### When a PDF cannot be merged
 
-`render()` throws a `RenderException` that names the PDF by its index among those added, from 0,
-and says why:
+The merge fails with an error that says why. In Rust and in the worker protocol it names the PDF
+by its index among those added, from 0; the command line names the file
+([cli.md](cli.md#merge-pdf-files)):
 
 | Message | Why |
 |---|---|
 | ``the PDF at index 1 cannot be read: it is not a PDF file (it has no `%PDF-` header)`` | The data is no PDF; with another reason, the PDF is damaged beyond repair, has no pages, or a page refers to objects that do not exist |
 | `the PDF at index 0 is encrypted; only PDFs without encryption can be merged` | The PDF is encrypted |
-| `the PDF at index 2 has 3 pages, not page 5` | `pages` names a page the PDF does not have |
-| `the document does not meet PDF/UA-1: the merged PDF of PDF/UA-1 files that keeps their tags needs a title` | `keepTags()` of PDF/UA-1 files without `title()`; with `… needs a language, as the files do not share one`, without `language()` |
-| `the document does not meet PDF/UA-1: the tags of page 3 of the merged PDF could not all be kept` | `keepTags()` of PDF/UA-1 files whose tags cannot be kept whole; also `… a link on page 3 of the merged PDF has no tag` and `… the PDF/UA-1 files have no tags on the pages the merge takes` |
+| `the PDF at index 2 has 3 pages, not page 5` | `--pages` names a page the PDF does not have |
+| `the document does not meet PDF/UA-1: the merged PDF of PDF/UA-1 files that keeps their tags needs a title` | `--keep-tags` of PDF/UA-1 files without `--title`; with `… needs a language, as the files do not share one`, without `--language` |
+| `the document does not meet PDF/UA-1: the tags of page 3 of the merged PDF could not all be kept` | `--keep-tags` of PDF/UA-1 files whose tags cannot be kept whole; also `… a link on page 3 of the merged PDF has no tag` and `… the PDF/UA-1 files have no tags on the pages the merge takes` |
 
-A merge without PDFs, and `pages` that are no page numbers, throw an `InvalidArgumentException`
-before anything is sent. The [memory budget and time limit](php.md#limits) of the engine apply:
-the PDFs, and the content of their pages decoded, count against the budget.
+A merge without PDFs, and pages that are no page numbers (`--pages 0`), fail as well. The
+[memory budget and time limit](cli.md#limits) apply: the PDFs, and the content of their pages
+decoded, count against the budget.
 
-Without `created()`, a merged PDF has no creation date, and the same PDFs give the same bytes on
+Without `--created`, a merged PDF has no creation date, and the same PDFs give the same bytes on
 every platform.
 
 ## Make the output reproducible
@@ -1481,19 +1390,17 @@ every platform.
 A PDF contains its creation date, by default the current time, so two renderings of the same
 document differ. With a fixed date, the same input gives a byte-identical file:
 
-```php
-Pdfblaze::html($html)
-    ->created(new DateTimeImmutable('2026-11-01 09:00', new DateTimeZone('Europe/Berlin')))
-    ->save('invoice.pdf');
+```sh
+pdfblaze render invoice.html -o invoice.pdf --created 2026-11-01T08:00:00Z
 ```
 
-`created()` takes any `DateTimeInterface`; the PHP package converts it to UTC. On the command line,
 `--created` takes a date in UTC (`2026-11-01T08:00:00Z`) or with an offset
-(`2026-11-01T09:00:00+01:00`), which is converted to UTC (see [cli.md](cli.md)). The PDF holds the
-date in UTC.
+(`2026-11-01T09:00:00+01:00`), which is converted to UTC (see [cli.md](cli.md#render-an-html-file)).
+In Rust, `Document::created` takes a `Date` in UTC; in the worker protocol, it is `created`. The
+PDF holds the date in UTC.
 
 The output is the same for the same HTML, resources, fonts, options and version of pdfblaze, on
-every platform. Fonts installed on the machine (`systemFonts: true`) make it depend on the
+every platform. Fonts installed on the machine (`--system-fonts`) make it depend on the
 machine, and an encrypted PDF differs every time: its keys are random (see
 [Protect the PDF with a password](#protect-the-pdf-with-a-password)). A [merged PDF](#merge-pdfs)
 has no creation date unless you give it one.
@@ -1510,12 +1417,12 @@ pdfblaze keeps files small without options to set:
 - JPEG images are embedded as they are, without decoding and compressing them again.
 
 The pixels of other images are compressed without loss, which keeps every pixel and makes a
-photo large: `imageQuality()` writes them as JPEGs instead (see
+photo large: `--image-quality` writes them as JPEGs instead (see
 [Make photos smaller](#make-photos-smaller)).
 
 The invoice above is 16 KB as a tagged PDF, 15 KB without tags and 23 KB as PDF/A-3 with its XML
 (which also carries an ICC profile). The tags grow with the number of elements, most with large
-tables; `tagged(false)` leaves them out where accessibility is not needed.
+tables; `--untagged` leaves them out where accessibility is not needed.
 
 The binary compresses on two threads of its own while it draws the pages; the environment variable
 `RAYON_NUM_THREADS` sets how many.
@@ -1524,11 +1431,11 @@ The binary compresses on two threads of its own while it draws the pages; the en
 
 A PDF keeps the pixels of a PNG, WebP, GIF, AVIF, BMP or TIFF image without loss. That is right
 for logos, charts and screenshots, but a photo then takes many times the room of its file: a
-WebP photo of 18 KB (480 × 320 pixels) becomes 200 KB in the PDF. `imageQuality()` writes such images as JPEGs,
+WebP photo of 18 KB (480 × 320 pixels) becomes 200 KB in the PDF. `--image-quality` writes such images as JPEGs,
 which PDF stores as they are:
 
-```php
-Pdfblaze::html($html)->imageQuality(80)->save('catalog.pdf');
+```sh
+pdfblaze render catalog.html -o catalog.pdf --image-quality 80
 ```
 
 The quality goes from 1 (the smallest file) to 100 (the best picture); 80 is a good value for
@@ -1549,7 +1456,7 @@ loss: that page renders in about half the time.
 
 What becomes a JPEG, and what does not:
 
-| Image | With `imageQuality()` |
+| Image | With `--image-quality` |
 |---|---|
 | PNG, GIF, WebP, AVIF, BMP and TIFF images whose pixels are all opaque | A JPEG of the quality |
 | The same with transparent pixels | As without it: pixels without loss and a soft mask. A JPEG has no transparency, and its artifacts show at soft edges |
@@ -1571,15 +1478,14 @@ A screenshot with text can be smaller as a JPEG and still look worse: the rule a
 at the size. Choose a quality of 90 or more for documents with screenshots, or leave the option
 off for them.
 
-JPEG is allowed in every PDF/A level and in PDF/UA, so `imageQuality()` goes with `pdfA()` and
-`accessible()`. In PDF/A-1b, which has no transparency, an image with transparent pixels is
+JPEG is allowed in every PDF/A level and in PDF/UA, so `--image-quality` goes with `--pdfa` and
+`--accessible`. In PDF/A-1b, which has no transparency, an image with transparent pixels is
 refused with or without it.
 
 The option does not scale images down: a photo of 12 megapixels stays one of 12 megapixels.
 Scale large photos to the size they are printed at before you hand them to the document.
 
-On the command line the option is `--image-quality 80`, in Rust `Document::image_quality(80)`,
-and in Laravel the `image_quality` key of `config/pdfblaze.php` sets it for every document. The
+In Rust the option is `Document::image_quality(80)`, in the worker protocol `imageQuality`. The
 JPEG encoder is the crate [jpeg-encoder](https://github.com/vstroebel/jpeg-encoder); this
 software is based in part on the work of the Independent JPEG Group.
 
@@ -1594,7 +1500,7 @@ How images go into the PDF:
 
 - JPEG as it is, compressed as JPEG. A CMYK JPEG without an ICC profile is converted to sRGB as
   Chrome draws it, instead of leaving the conversion to the viewer.
-- PNG, GIF and WebP as their pixels, compressed without loss (or as JPEGs with `imageQuality()`,
+- PNG, GIF and WebP as their pixels, compressed without loss (or as JPEGs with `--image-quality`,
   see [Make photos smaller](#make-photos-smaller)); transparency becomes a soft mask.
   A PNG whose `gAMA` chunk Chrome corrects for is corrected the same way. An animated GIF shows
   its first frame.
@@ -1609,7 +1515,7 @@ How images go into the PDF:
   XObject, with its text, vector graphics, fonts and images as they are in the file, as large as
   its crop box (see [Use a PDF as page template](paged-media.md#use-a-pdf-as-page-template)).
   Its links, annotations and tags are left out, and filters (`filter`, shadows) do not change it.
-- At their full resolution: pdfblaze does not scale images down, with `imageQuality()` either.
+- At their full resolution: pdfblaze does not scale images down, with `--image-quality` either.
   Scale large photos before you hand them to the document.
 - Without interpolation (`/Interpolate`), as Chrome writes them: viewers decide how to smooth.
 

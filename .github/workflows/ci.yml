@@ -177,27 +177,6 @@ jobs:
       - run: cargo +nightly check --locked --bins
         working-directory: fuzz
 
-  # The experimental C library (crates/pdfblaze-ffi, docs/ffi.md) called from PHP through FFI. Its
-  # Rust tests, which also build a C program against its header, run in `check`.
-  ffi:
-    name: C library from PHP
-    runs-on: ubuntu-latest
-    env:
-      PDFBLAZE_REQUIRE_FFI: "1"
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
-        with:
-          toolchain: 1.99.1
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-      - run: cargo build -p pdfblaze-ffi
-      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
-        with:
-          php-version: '8.5'
-          coverage: none
-          extensions: ffi
-      - run: php tools/ffi.php
-
   deny:
     name: cargo-deny
     runs-on: ubuntu-latest
@@ -215,46 +194,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
-        with:
-          php-version: '8.5'
-          coverage: none
-      - run: php tools/check-docs.php
-
-  # The packages start the binary, talk to it through pipes and install it on every platform the
-  # release builds for.
-  php:
-    name: PHP ${{ matrix.php }} (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { os: ubuntu-latest, php: '8.3' }
-          - { os: ubuntu-latest, php: '8.5' }
-          - { os: macos-latest, php: '8.5' }
-          - { os: windows-latest, php: '8.5' }
-    defaults:
-      run:
-        shell: bash
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
         with:
           toolchain: 1.99.1
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-      - run: cargo build --release -p pdfblaze-cli
-      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
-        with:
-          php-version: ${{ matrix.php }}
-          tools: composer
-          # league/flysystem-local (through Laravel) needs it; Windows builds lack it.
-          extensions: fileinfo
-      - name: sundarshahi/pdfblaze
-        run: |
-          composer install --no-interaction --no-progress
-          php vendor/bin/phpunit
-      # The code style of pint.json, checked once: the result is the same on every runner.
-      - name: Code style (Pint)
-        if: matrix.os == 'ubuntu-latest' && matrix.php == '8.5'
-        run: php vendor/bin/pint --test
+      - run: cargo xtask check-docs

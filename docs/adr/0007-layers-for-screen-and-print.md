@@ -46,9 +46,8 @@ way to reach the result.
 - HTML already says what a field is: `<input>`, `<textarea>`, `<select>`, with `name`, `value`,
   `checked`, `selected`, `readonly`, `disabled`, `required` and `maxlength`. No extension is
   needed for what a field is.
-- Whether controls become fields is an option of the document, off by default: `forms()` in PHP
-  and Laravel, `Document::forms` in Rust, `--forms` on the command line, `forms` in the worker
-  protocol. It is not a property, because the choice belongs to the PDF as a whole (a form to
+- Whether controls become fields is an option of the document, off by default: `Document::forms`
+  in Rust, `--forms` on the command line, `forms` in the worker protocol. It is not a property, because the choice belongs to the PDF as a whole (a form to
   fill in, or a printout of a filled-in form), not to the style of an element, and because CSS
   has no property for interactivity that a printout could honour.
 - Where one control in a form should stay as it looks (a sample filled in for illustration), HTML

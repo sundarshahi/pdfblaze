@@ -1,16 +1,13 @@
 # pdfblaze documentation
 
-pdfblaze turns HTML and CSS into PDF for PHP and Laravel, the way Chrome prints them, without a
-browser. Start with [Getting started](getting-started.md); the other pages are references to look
+pdfblaze turns HTML and CSS into PDF the way Chrome prints them, without a browser: one binary
+for the command line and any language, and a Rust crate. Start with [Getting started](getting-started.md); the other pages are references to look
 things up in.
 
 ## Using Pdfblaze
 
-- [Getting started](getting-started.md): requirements, installing the Composer package, the first
-  PDF in PHP and in Laravel.
-- [PHP API](php.md): documents, the PDF they render to, the engine, diagnostics and exceptions.
-- [Laravel](laravel.md): the facade, Blade views, responses, disks, queues, Octane and the
-  configuration.
+- [Getting started](getting-started.md): requirements, installing the binary, the first PDF on
+  the command line and from another language.
 - [Resources](resources.md): where images, style sheets, fonts and frames come from, and what Pdfblaze
   never loads.
 - [Deployment](deployment.md): Docker, Alpine, servers without access to GitHub, binaries of your
@@ -20,7 +17,7 @@ things up in.
 - [Coming from wkhtmltopdf](from-wkhtmltopdf.md): the flags of wkhtmltopdf and Snappy as CSS,
   headers and footers, page numbers and tables of contents.
 - [Stability and upgrades](stability.md): what the public API is, what a release may change,
-  deprecations and the supported versions of PHP, Laravel and Rust.
+  deprecations and the supported versions of Rust and the platforms.
 - [Docs for AI assistants](ai-assistants.md): `llms.txt` and an MCP server for coding assistants.
 
 ## Writing documents
@@ -40,13 +37,14 @@ things up in.
   attachments, electronic invoices (ZUGFeRD, Factur-X, XRechnung), reproducible output, merging
   finished PDFs into one.
 
-## Without PHP
+## Using it from code
 
 - [Command line](cli.md): the `pdfblaze` binary.
+- [Worker protocol](protocol.md): how a program in any language talks to the binary.
 - [Rust library](rust.md): the engine as a Rust crate.
-- [Worker protocol](protocol.md): how PHP talks to the binary.
+- [C library (experimental)](ffi.md): the engine in-process, for C and other languages.
 
 ## The project
 
-- [Releasing](releasing.md): how a release reaches GitHub and Composer.
+- [Releasing](releasing.md): how a release reaches GitHub.
 - [Architecture decision records](adr/): why pdfblaze is built the way it is.

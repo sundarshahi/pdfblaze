@@ -8,9 +8,9 @@ documents in the caller's process, for languages that call C through FFI, instea
 
 **Experimental.** The library is not part of the [stable API](stability.md): its functions and
 options may change in any release, also a minor or a patch release, and `pdfblaze_abi()` returns 0
-while that is so. The PHP package does not use it: for PHP, the package and its worker stay the
-supported way, and once the worker runs, it renders as fast as the library ([Speed](#speed)).
-Why the library is experimental, and what it leaves out, is in
+while that is so. The [command line](cli.md) and its [worker](protocol.md) stay the supported
+way to run pdfblaze from another language, and once the worker runs, the library is not faster
+([Speed](#speed)). Why the library is experimental, and what it leaves out, is in
 [ADR 8](adr/0008-c-library-experimental.md).
 
 ## Get it
@@ -119,59 +119,26 @@ effect. Resources come from the
 request's `resources`, as `data:` URLs or as files of `base` and `root`; signatures with a PKCS#12
 file work. The answer has no `rss` and `maxRss`: the memory is that of your own process.
 
-## From PHP
-
-PHP's [FFI extension](https://www.php.net/manual/en/book.ffi.php) loads the library. `FFI::cdef()`
-takes the declarations of the header without its comments and preprocessor lines;
-[`tools/ffi.php`](https://github.com/sundarshahi/pdfblaze/blob/main/tools/ffi.php) does that and calls
-every function.
-
-```php
-$ffi = FFI::cdef($declarations, '/opt/pdfblaze/libpdfblaze_ffi.so');
-$engine = $ffi->pdfblaze_engine_new(null, 0, null);
-
-$request = json_encode(['id' => 1, 'html' => 0, 'base' => '/app/templates', 'blobs' => [strlen($html)]]);
-$result = $ffi->pdfblaze_render($engine, $request, strlen($request), $html, strlen($html));
-$header = json_decode($ffi->pdfblaze_result_header($result, null), true);   // a const char * is a PHP string
-if ($ffi->pdfblaze_result_ok($result) === 1) {
-    $length = $ffi->new('size_t');
-    $pdf = FFI::string($ffi->pdfblaze_result_pdf($result, FFI::addr($length)), $length->cdata);
-}
-$ffi->pdfblaze_result_free($result);
-```
-
-- PHP's default `ffi.enable=preload` allows `FFI::cdef()` on the command line only. In PHP-FPM and
-  other web servers, the declarations must be loaded by the [preload
-  script](https://www.php.net/manual/en/opcache.preloading.php) (`opcache.preload`) with
-  `FFI::load()` and taken with `FFI::scope()` in the request, or `ffi.enable=1` allows FFI
-  everywhere, which PHP advises against. `FFI::load()` reads no `#include` or `#ifndef`: give it
-  a file of its own with `#define FFI_SCOPE "pdfblaze"`, `#define FFI_LIB "/opt/pdfblaze/libpdfblaze_ffi.so"`
-  and the declarations of `pdfblaze.h`. Docker's official PHP images build the extension only
-  with `docker-php-ext-install ffi`.
-- Make the engine in the request, or keep it in a long-running process (a queue worker, Octane),
-  never in the preload script: PHP-FPM starts its workers by forking the process that preloads,
-  and the threads of an engine do not survive that.
-
 ## Next to the worker
 
-What the [worker process](deployment.md#worker-processes) gives that a library in your process
+What the [worker process](protocol.md) gives that a library in your process
 cannot:
 
 - **A crash ends only the worker.** A bug that ends the process (a stack overflow, running out
-  of memory, a fault in a dependency's unsafe code) ends the PHP-FPM worker or your program
-  with the library, and the request with it; with the worker, PHP gets an `EngineException` and
-  the next document starts a new one. Panics are caught in both.
+  of memory, a fault in a dependency's unsafe code) ends your program with the library; with
+  the worker, the worker's output ends, and the caller starts a new one for the next document.
+  Panics are caught in both.
 - **The [sandbox](cli.md#sandbox).** On Linux, the worker gives up the network, other programs
   and files it does not need. A library cannot do that to the process that loads it.
 - **Memory back after large documents.** The worker hands freed memory back to the system after
-  each document on Linux, and the PHP package replaces a worker that has grown (`maxMemory`).
-  In-process, freed memory stays with your process's allocator until the process ends (for
-  PHP-FPM, `pm.max_requests`).
+  each document on Linux, and a caller can replace a worker that has grown, which reports its
+  memory with every answer (`rss`, `maxRss`). In-process, freed memory stays with your process's
+  allocator until the process ends.
 - **Limits of the process.** `--memory-limit` and `--cpu-limit` end a worker, not your process.
   The memory budget and the time limit of each document work in both.
-- **One binary, one version.** The PHP package checks that the worker speaks its protocol and
-  is of its release. The library is whatever file you load: compare `pdfblaze_version()` with what
-  you expect.
+- **One binary, one version.** A worker names its protocol and version in its `H` frame,
+  which a client checks ([protocol.md](protocol.md#versions)). The library is whatever file you
+  load: compare `pdfblaze_version()` with what you expect.
 
 The library starts the same threads as a worker, with the first document: one that renders (more
 while several of your threads render at once, up to one per processor) and two that compress the
@@ -179,18 +146,9 @@ PDF, unless `RAYON_NUM_THREADS` says otherwise.
 
 ## Speed
 
-Once a worker runs, the process, the pipe and the copies between PHP and the worker cost little
-beside the render. What the library saves is the start of the worker, which PHP-FPM pays in each
-request that renders. Measured from PHP on an Apple M2 Pro with the invoices of `tools/gen.py`,
-in milliseconds, medians of seven rounds on a busy machine
-([bench/README.md](https://github.com/sundarshahi/pdfblaze/blob/main/bench/README.md#the-worker-and-the-c-library)):
-
-| Invoice | Rust, in-process | PHP, worker | PHP, library | New worker and its first document | New library engine and its first document |
-|---|--:|--:|--:|--:|--:|
-| 1 page | 3.08 | 3.12 | 3.12 | 11.1 | 5.7 |
-| 10 pages | 20.6 | 21.0 | 21.6 | 32.0 | 26.3 |
-| 100 pages | 213 | 214 | 225 | 234 | 239 |
-
-In a queue worker, under Octane or in a long-running script, the worker is started once, and
-the library gains nothing. Memory is about the same: PHP and the worker together peaked at 23 MB
-for the 1-page invoice and 133 MB for the 100-page one, PHP with the library at 20 MB and 126 MB.
+Once a worker runs, the process, the pipe and the copies of the request and the PDF cost little
+beside the render: a small C program with the library rendered the 100-page invoice of
+`tools/gen.py` within the noise of `pdfblaze render`. What the library saves is the start of the
+worker, which a program pays for each new worker: on an Apple M2 Pro, `pdfblaze worker` is ready
+after about 3.3 ms ([bench/README.md](https://github.com/sundarshahi/pdfblaze/blob/main/bench/README.md#budgets)).
+Where a worker is started once and renders many documents, the library gains nothing.

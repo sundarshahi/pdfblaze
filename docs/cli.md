@@ -1,8 +1,8 @@
 # Command line
 
-The `pdfblaze` binary renders HTML files to PDF on the command line, and merges PDF files. It is the
-same binary the PHP package runs as its worker, so it renders exactly as the PHP package does. Use it to try a
-template, in shell scripts and build jobs, or from languages other than PHP.
+The `pdfblaze` binary renders HTML files to PDF on the command line, and merges and signs PDF files. Use it to try a
+template, in shell scripts and build jobs, or from any language: pipe a document through it
+([read and write](#read-and-write)), or keep it running as a [worker](#the-worker).
 
 ```sh
 pdfblaze render invoice.html -o invoice.pdf
@@ -10,9 +10,10 @@ pdfblaze render invoice.html -o invoice.pdf
 
 ## Get the binary
 
-Composer installs the binary of the package's release into the package's `bin` directory
-(`vendor/sundarshahi/pdfblaze/php/pdfblaze/bin/pdfblaze`, `pdfblaze.exe` on Windows); see
-[getting-started.md](getting-started.md). A checkout of the repository builds it with
+Each [GitHub release](https://github.com/sundarshahi/pdfblaze/releases) has the binary for every
+platform as `pdfblaze-<target>` (`pdfblaze-x86_64-pc-windows-msvc.exe` on Windows), with its
+SHA-256 in `SHA256SUMS`; see [getting-started.md](getting-started.md) and
+[deployment.md](deployment.md). A checkout of the repository builds it with
 `cargo build --release` as `target/release/pdfblaze`.
 
 ```sh
@@ -85,7 +86,7 @@ file as HTML.
 | `--cpu-limit <SECONDS>` | none | End the process after this many seconds of processor time (Linux only) |
 | `-h`, `--help` | | Print help |
 
-The options mean what the methods of the PHP package mean; [pdf.md](pdf.md) describes PDF/A,
+[pdf.md](pdf.md) describes PDF/A,
 PDF/UA, attachments, invoices, signatures and reproducible output in detail.
 
 Some details of the command line:
@@ -334,8 +335,8 @@ $ pdfblaze render invoice.html -o invoice.pdf --timings --repeat 20
 ```
 
 The phase times are those of the last run. Each `pdfblaze render` starts a new process that loads
-its fonts first; the PHP package keeps one worker running, which is faster when you render many
-documents.
+its fonts first; a [worker](#the-worker) keeps running between documents, which is faster when you
+render many.
 
 ## Threads
 
@@ -354,8 +355,8 @@ pdfblaze worker [OPTIONS]
 
 `pdfblaze worker` renders documents, and merges PDFs, for another program: it reads requests from
 standard input and writes PDFs to standard output, in the binary frames of [protocol.md](protocol.md), until its
-input closes. The PHP package starts it and talks to it; it is not meant to be used by hand. Write
-a client of your own only to use pdfblaze from another language.
+input closes. It is not meant to be used by hand: a program in any language starts it and talks
+to it.
 
 | Option | Default | Description |
 |---|---|---|
@@ -450,8 +451,8 @@ sandbox, and `--no-sandbox` changes nothing.
 `--memory-limit` and `--cpu-limit` set the resource limits of the process (`RLIMIT_AS`,
 `RLIMIT_CPU`), with or without the sandbox, and only on Linux; elsewhere they are an error. The
 memory limit counts the address space, which is larger than the memory in use: leave room, at
-least 1024 MiB. The processor time of a worker adds up over all its documents; the PHP package
+least 1024 MiB. The processor time of a worker adds up over all its documents; the caller
 starts a new worker when one has ended.
 
 To render without the sandbox, for example to debug a document that reads files through a
-symbolic link out of its root, give `--no-sandbox` (in PHP, `new Engine(sandbox: false)`).
+symbolic link out of its root, give `--no-sandbox`.

@@ -1,77 +1,46 @@
 # Getting started
 
-pdfblaze turns HTML and CSS into PDF the way Chrome prints them. It is one Composer package,
-`sundarshahi/pdfblaze`, with a native engine that Composer downloads for your platform. There is no
-browser, Node or Docker image to install.
+pdfblaze turns HTML and CSS into PDF the way Chrome prints them. It is one binary, `pdfblaze`,
+which runs on its own: there is no browser, Node, Python or Docker image to install. Use it on the
+command line, from any language through standard input and output, or as a
+[Rust crate](rust.md).
 
 ## Requirements
 
-- PHP 8.3 or newer, with `proc_open()` allowed (it is unless `disable_functions` lists it).
-- One of these platforms:
+One of these platforms:
 
-  | System | Architectures |
-  |---|---|
-  | Linux with glibc (2.17 or newer) | x64, arm64 |
-  | Linux with musl (Alpine) | x64, arm64 |
-  | macOS | x64 (Intel), arm64 (Apple silicon) |
-  | Windows | x64 |
-  | FreeBSD (14 or newer, tested on 14 and 15) | x64 |
-
-- For the Laravel integration: Laravel 13. Older versions of Laravel conflict with the package.
+| System | Architectures | Binary |
+|---|---|---|
+| Linux with glibc (2.17 or newer) | x64, arm64 | `pdfblaze-x86_64-unknown-linux-gnu`, `pdfblaze-aarch64-unknown-linux-gnu` |
+| Linux with musl (Alpine) | x64, arm64 | `pdfblaze-x86_64-unknown-linux-musl`, `pdfblaze-aarch64-unknown-linux-musl` |
+| macOS | x64 (Intel), arm64 (Apple silicon) | `pdfblaze-x86_64-apple-darwin`, `pdfblaze-aarch64-apple-darwin` |
+| Windows | x64 | `pdfblaze-x86_64-pc-windows-msvc.exe` |
+| FreeBSD (14 or newer, tested on 14 and 15) | x64 | `pdfblaze-x86_64-unknown-freebsd` |
 
 Every platform prints the same PDF from the same input.
 
-## Install the package
+## Install the binary
+
+Each [GitHub release](https://github.com/sundarshahi/pdfblaze/releases) has the binary for every
+platform, with the SHA-256 of each in `SHA256SUMS`. Download the one for your platform, check it
+and put it on the `PATH`:
 
 ```sh
-composer require sundarshahi/pdfblaze
+gh release download v1.4.0 -R sundarshahi/pdfblaze -p pdfblaze-x86_64-unknown-linux-gnu -p SHA256SUMS
+sha256sum --check --ignore-missing SHA256SUMS
+install -m 755 pdfblaze-x86_64-unknown-linux-gnu /usr/local/bin/pdfblaze
+pdfblaze --version
 ```
 
-The package contains a Composer plugin. Composer asks once whether you trust it:
+The binary needs no system libraries and no installed fonts. [deployment.md](deployment.md)
+covers Docker, Alpine, servers without access to GitHub and verifying a binary; a checkout of the
+repository builds it with `cargo build --release -p pdfblaze-cli` as `target/release/pdfblaze`.
 
-```text
-Do you trust "sundarshahi/pdfblaze" to execute code and wish to enable it now? (writes "allow-plugins" to composer.json) [y,n,d,?]
-```
+## Your first PDF
 
-Answer `y`. Composer then writes this to your `composer.json`, which you commit:
+Save this as `invoice.html`:
 
-```json
-"config": {
-    "allow-plugins": {
-        "sundarshahi/pdfblaze": true
-    }
-}
-```
-
-After every `composer install` and `composer update`, the plugin installs the `pdfblaze` binary of
-the package's release for the platform Composer runs on:
-
-1. It works out the target, such as `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-musl` or
-   `aarch64-apple-darwin`.
-2. It downloads `pdfblaze-<target>` from the GitHub release of the package's version, or takes it
-   from Composer's cache if it was downloaded before.
-3. It checks the file's SHA-256 against the sum the package lists for that release
-   (`php/pdfblaze/src/Internal/Release.php`). A file with another sum is not installed.
-4. It writes the binary into the package (`vendor/sundarshahi/pdfblaze/php/pdfblaze/bin/pdfblaze`), where the
-   engine looks for it.
-
-If the binary cannot be installed, Composer does not fail: it prints a warning that starts with
-`pdfblaze:` and goes on. Run `vendor/bin/pdfblaze-install` (in Laravel: `php artisan pdfblaze:install`)
-to try again; [troubleshooting.md](troubleshooting.md) lists the messages. With
-`PDFBLAZE_INSTALL_STRICT=1`, Composer fails instead
-([deployment.md](deployment.md#fail-the-build-without-the-binary)). Servers without access
-to GitHub, Docker builds and binaries of your own are covered in [deployment.md](deployment.md).
-
-## Your first PDF in PHP
-
-```php
-<?php
-
-require 'vendor/autoload.php';
-
-use Pdfblaze\Pdfblaze;
-
-$html = <<<'HTML'
+```html
 <!doctype html>
 <html lang="en">
 <head>
@@ -95,13 +64,16 @@ $html = <<<'HTML'
   </table>
 </body>
 </html>
-HTML;
-
-$pdf = Pdfblaze::html($html)->save('invoice.pdf');
-
-echo $pdf->pages();          // 1
-print_r($pdf->diagnostics()); // CSS that was ignored, resources that are missing
 ```
+
+and render it:
+
+```sh
+pdfblaze render invoice.html -o invoice.pdf
+```
+
+CSS that was ignored and resources that are missing are reported on standard error, one line
+each; `--strict` fails on them instead ([cli.md](cli.md#read-and-write)).
 
 The document describes itself, as in a browser: the page size and margins come from `@page`, the
 PDF's title from `<title>` and its language from `<html lang>`. Without an `@page` rule, pages are
@@ -110,87 +82,48 @@ A4 (Chrome uses the paper size of its printer settings, often Letter).
 Text is set in Inter, the font built into pdfblaze, until you add fonts of your own. pdfblaze has no
 serif font: text without a `font-family`, which a browser sets in Times, comes out in Inter too,
 and in the first font of your font directories once there are any. Put font files into a font
-directory and name the family in your CSS, or say which families `serif`, `sans-serif` and
+directory (`--font-dir fonts`) and name the family in your CSS, or say which families `serif`, `sans-serif` and
 `monospace` stand for ([fonts.md](fonts.md#set-the-generic-families)).
-
-The first document starts the engine's worker process, which takes a few milliseconds; the
-following documents of the same PHP process render on the running worker.
 
 ### Images, stylesheets and fonts from files
 
-pdfblaze reads no files unless you name a directory. Relative URLs resolve against the base
-directory, and only files inside it are read:
+Relative URLs resolve against the directory of the input file, and only files inside it are
+read. `--root` names a larger directory that contains it, against which URLs starting with `/`
+resolve:
 
-```php
-$pdf = Pdfblaze::html($html)
-    ->baseDirectory(__DIR__.'/resources/pdf')   // <img src="logo.png">, <link href="invoice.css">
-    ->render();
+```sh
+pdfblaze render resources/pdf/invoice.html -o invoice.pdf --root resources   # <link href="../css/print.css">
 ```
 
 URLs with `http:` or `https:` are never fetched. [resources.md](resources.md) describes where
 resources come from and how to hand them over.
 
-## Your first PDF in Laravel
+## From another language
 
-Laravel 13 discovers the package on its own: the `Pdfblaze` facade, Blade views, responses and
-filesystem disks work after `composer require`. Write the document as a Blade view, for example
-`resources/views/invoices/show.blade.php`:
+`-` as the input reads the HTML from standard input, and `-o -` writes the PDF to standard output,
+so any language that can start a process renders without temporary files. Relative URLs then
+resolve against the current directory of the process. In Python:
 
-```blade
-<!doctype html>
-<html lang="en">
-<head>
-  <title>Invoice {{ $invoice->number }}</title>
-  <style>
-    @page { size: A4; margin: 20mm 18mm; }
-    body { font-family: sans-serif; }
-  </style>
-</head>
-<body>
-  <img src="/images/logo.png" alt="ACME">
-  <h1>Invoice {{ $invoice->number }}</h1>
-</body>
-</html>
+```python
+import subprocess
+
+pdf = subprocess.run(
+    ["pdfblaze", "render", "-", "-o", "-"],
+    input=html.encode(), capture_output=True, check=True,
+    cwd="resources/pdf",   # <img src="logo.png">, <link href="invoice.css">
+).stdout
 ```
 
-and return it from a controller:
-
-```php
-use App\Models\Invoice;
-use Pdfblaze\Laravel\Facades\Pdfblaze;
-
-class InvoicePdfController
-{
-    public function __invoke(Invoice $invoice)
-    {
-        return Pdfblaze::view('invoices.show', ['invoice' => $invoice])
-            ->name("invoice-{$invoice->number}.pdf");   // shown in the browser
-    }
-}
-```
-
-The browser shows the PDF. `->download()` sends it as a download, and `->store()` writes it to a
-filesystem disk:
-
-```php
-Pdfblaze::view('invoices.show', ['invoice' => $invoice])->download('invoice.pdf');
-Pdfblaze::view('invoices.show', ['invoice' => $invoice])->store('invoices/2026-0042.pdf', 's3');
-```
-
-In Laravel, relative URLs resolve against `public/`, so `/images/logo.png` is
-`public/images/logo.png`. Publish the configuration to change this and the fonts:
-
-```sh
-php artisan vendor:publish --tag=pdfblaze-config
-```
-
-Use the facade `Pdfblaze\Laravel\Facades\Pdfblaze` in Laravel, not the class `Pdfblaze\Pdfblaze`: the facade
-renders with the engine and the settings of `config/pdfblaze.php`.
+Exit code 1 means the document could not be rendered, with the reason on standard error after
+`Error:` ([cli.md](cli.md#exit-codes)). Each `pdfblaze render` is a new process that loads its
+fonts first. To render many documents, keep one `pdfblaze worker` running and send it documents
+over its pipes ([protocol.md](protocol.md)); the engine is also a [Rust crate](rust.md).
 
 ## Where to go next
 
-- [php.md](php.md): every method of the PHP API.
-- [laravel.md](laravel.md): views, responses, disks, queues, Octane and the configuration.
+- [cli.md](cli.md): every option of the command line.
+- [protocol.md](protocol.md): the worker protocol, for many documents from one process.
+- [rust.md](rust.md): the engine as a Rust crate.
 - [resources.md](resources.md): images, stylesheets, fonts and frames, and what pdfblaze never reads.
 - [paged-media.md](paged-media.md): page sizes, margins, headers, footers and page numbers.
 - [css.md](css.md): the CSS that pdfblaze renders.

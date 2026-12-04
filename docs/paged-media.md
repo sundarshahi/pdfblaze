@@ -1,17 +1,15 @@
 # Paged media
 
 pdfblaze takes the page size, margins, headers, footers and page breaks from the document's CSS, as a
-browser does when it prints. There are no PHP options for them: everything on this page goes into
-the stylesheet. This keeps the layout in one place and lets you check a template in Chrome's print
+browser does when it prints. There are no command line options for them: everything on this page
+goes into the stylesheet. This keeps the layout in one place and lets you check a template in Chrome's print
 preview, which shows the same result for nearly everything here. Where pdfblaze differs from Chrome,
 this page says so.
 
 All examples are complete documents. Render one with:
 
-```php
-use Pdfblaze\Pdfblaze;
-
-Pdfblaze::html(file_get_contents('example.html'))->save('example.pdf');
+```sh
+pdfblaze render example.html -o example.pdf
 ```
 
 ## Set the page size and margins
@@ -786,7 +784,7 @@ selectable.
 - Links and other annotations of the template's page are not taken over, nor its form fields or
   tags. In a tagged PDF the template is an artifact, as every background is.
 - PDF/A and PDF/UA do not allow it: pdfblaze cannot check what the template contains (fonts that are
-  not embedded, transparency), and refuses the document (a `RenderException` that says so, see
+  not embedded, transparency), and refuses the document (with an error that says so, see
   [PDF output](pdf.md#make-an-accessible-pdf-pdfua-1)). Convert the letterhead to SVG
   (`pdftocairo -svg letterhead.pdf letterhead.svg`) and use that instead.
 - A template that needs a password to open is not shown (`image.unsupported`); one its owner only

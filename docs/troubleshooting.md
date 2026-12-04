@@ -1,240 +1,81 @@
 # Troubleshooting
 
-## Installing the binary
-
-### The plugin is blocked
-
-```text
-sundarshahi/pdfblaze contains a Composer plugin which is blocked by your allow-plugins config. You may add it to the list if you consider it safe.
-```
-
-Composer runs without asking (in CI, in Docker builds, with `--no-interaction`) and
-`composer.json` does not allow the plugin. Allow it and commit the change:
-
-```sh
-composer config allow-plugins.sundarshahi/pdfblaze true
-```
-
-If you answered `n` when Composer asked, `composer.json` has `"sundarshahi/pdfblaze": false`; the plugin
-then never runs and the engine reports that the binary was not found. Change it to `true`, or
-install the binary with `vendor/bin/pdfblaze-install`.
-
-### The binary was not found
-
-```text
-The pdfblaze binary was not found. Install it with `vendor/bin/pdfblaze-install` (in Laravel: `php artisan pdfblaze:install`), set its path in the Engine or in the PDFBLAZE_BINARY environment variable, or put it on the PATH.
-```
-
-There is no binary in the package, `PDFBLAZE_BINARY` is not set and there is no `pdfblaze` on the
-`PATH`. Usually the plugin did not run (`--no-plugins`, blocked) or could not install the binary;
-`composer install` then printed a warning that starts with `pdfblaze:`. Run the installer to see why:
-
-```sh
-vendor/bin/pdfblaze-install
-php artisan pdfblaze:install
-```
-
-Copying `vendor/` from a machine of another platform also leaves the wrong binary behind; run the
-installer on the target ([deployment.md](deployment.md#docker)).
-
-### A binary that is given does not exist
-
-```text
-The pdfblaze binary `/usr/local/bin/pdfblaze` could not be started. It does not exist or is not executable.
-```
-
-The path in `PDFBLAZE_BINARY`, in `new Engine(binary: …)` or in `config/pdfblaze.php` is wrong, or the
-file is not executable (`chmod +x`). A binary that is given is never replaced by another one.
-
-### `proc_open()` is disabled
-
-```text
-The pdfblaze binary `/app/vendor/sundarshahi/pdfblaze/php/pdfblaze/bin/pdfblaze` could not be started. PHP does not allow proc_open() (disable_functions).
-```
-
-Remove `proc_open` (and `proc_get_status`, `proc_close`, `proc_terminate`) from
-`disable_functions` in `php.ini`. pdfblaze runs the binary as a process and needs them.
-
-### A development version
-
-```text
-pdfblaze: sundarshahi/pdfblaze is installed as a development version (dev-main). The binary is the one of release 1.1.0 and may not know what the branch added. Build it from the branch with `cargo build --release` and set PDFBLAZE_BINARY to it.
-```
-
-You installed a branch (such as `dev-main`) rather than a release. A branch lists the binaries of
-the last release, so the plugin installs that release's binary and Composer succeeds, also with
-`PDFBLAZE_INSTALL_STRICT`. The binary is older than the PHP code and ignores options the branch
-added. Require a release, or build the binary from the branch and set `PDFBLAZE_BINARY`
-([deployment.md](deployment.md#use-a-binary-of-your-own)).
-
-```text
-This version of sundarshahi/pdfblaze (0.0.1) is a development version without built binaries. Build the binary with `cargo build --release` and set PDFBLAZE_BINARY to it.
-```
-
-This copy of the package lists no binaries at all, as a fork can that builds its own. The plugin
-installs nothing, and `vendor/bin/pdfblaze-install` and `php artisan pdfblaze:install` fail with this
-message. Build the binary and set `PDFBLAZE_BINARY`; where `PDFBLAZE_INSTALL_STRICT` is set, turn it off
-with `PDFBLAZE_INSTALL_STRICT=0` for that installation.
+## The binary
 
 ### An unsupported platform
 
-```text
-There is no pdfblaze binary for Linux on armv7l. Build it from source with `cargo build --release` and set PDFBLAZE_BINARY to it.
-```
-
 Releases have binaries for Linux (x64, arm64, glibc and musl), macOS (x64, arm64), Windows (x64)
 and FreeBSD (x64). Other platforms, such as OpenBSD, NetBSD or FreeBSD on arm64, need a binary
-built from source.
-
-### The download failed
-
-```text
-The pdfblaze binary could not be downloaded from https://github.com/sundarshahi/pdfblaze/releases/download/v0.2.0/pdfblaze-x86_64-unknown-linux-gnu. The server answered 404.
-```
-
-- **From a private fork**, downloads without a token fail with 404. Give Composer a token
-  (`composer config --global github-oauth.github.com <token>`) or set `PDFBLAZE_GITHUB_TOKEN`.
-- **Without access to GitHub**, point `PDFBLAZE_DOWNLOAD_URL` at a directory or URL with the files
-  of the release ([deployment.md](deployment.md#servers-without-access-to-github)).
-- With `PDFBLAZE_DOWNLOAD_URL` set to a directory, the message ends in "The file cannot be read."
-  when the file `pdfblaze-<target>` is not there.
-
-### The checksum does not match
-
-```text
-The downloaded pdfblaze-x86_64-unknown-linux-gnu is not the binary of this release: its SHA-256 is 3f1c…, expected 9a07…. It was not installed.
-```
-
-The file is not the binary of the package's release: a file of another release in
-`PDFBLAZE_DOWNLOAD_URL`, a proxy that changed the download, or a broken download. Nothing was
-installed. Put the files of the matching release into `PDFBLAZE_DOWNLOAD_URL`, or use
-`PDFBLAZE_BINARY` for a binary of your own.
-
-### The binary cannot be written
-
-```text
-The pdfblaze binary could not be written to `/app/vendor/sundarshahi/pdfblaze/php/pdfblaze/bin/pdfblaze`. Check that the directory is writable; on Windows, also stop the processes that run the binary (queue workers, Octane), which keep it locked.
-```
-
-The user that runs Composer cannot write into `vendor/`, or, on Windows, a running worker locks
-the old binary.
+built from source: `cargo build --release -p pdfblaze-cli` writes it to `target/release/pdfblaze`.
 
 ### Another protocol
 
-```text
-The pdfblaze binary `/usr/local/bin/pdfblaze` (version 2.0.0) speaks protocol 2; this package, sundarshahi/pdfblaze 0.2.0, needs protocol 1. Install the binary of the package's release with `vendor/bin/pdfblaze-install` (in Laravel: `php artisan pdfblaze:install`), or point PDFBLAZE_BINARY at the binary of version 0.2.0.
-```
-
-`PDFBLAZE_BINARY` or the `PATH` points to a binary of another major release. Use the binary of the
-package's release.
+The worker names the protocol it speaks in its `H` frame. A client written for protocol 1 that
+gets another protocol has a binary of another major release; it should stop and say so
+([protocol.md](protocol.md#versions)). Use the binary of the release the client was written for.
 
 ### Another release
 
-A warning in the error log (in Laravel, in Laravel's log), once per process:
+A binary of another release that speaks the same protocol renders, but ignores fields of a
+request that came after its release (such as the Factur-X `version` before 0.2.0) without an
+error, and may lay out differently. Compare the `version` of `H` with the release your client was
+written for, and warn when they differ; [protocol.md](protocol.md#versions) lists the release that
+added each field.
 
-```text
-The pdfblaze binary `/usr/local/bin/pdfblaze` is version 0.1.0, this package sundarshahi/pdfblaze 0.2.0. Both speak protocol 1, so documents render, but a binary of another release ignores options newer than itself and may lay out differently. Install the binary of the package's release with `vendor/bin/pdfblaze-install` (in Laravel: `php artisan pdfblaze:install`), or point PDFBLAZE_BINARY at the binary of version 0.2.0.
-```
-
-The binary works, but an option that came after its release (such as the Factur-X `version`
-before 0.2.0) is ignored without an error. Install the binary of the package's release, or
-update the binary that `PDFBLAZE_BINARY` names when you update the package.
-
-### A binary that cannot encrypt
-
-```text
-The pdfblaze binary cannot encrypt PDFs and wrote the PDF without a password. Install the binary of the same release.
-```
-
-`encrypt()` was called, but the binary is older than encryption and left the passwords out. The
-PDF is not handed out. Use the binary of the package's release.
-
-### A binary that cannot merge
-
-```text
-The pdfblaze binary `/usr/local/bin/pdfblaze` (version 1.1.1) cannot merge PDFs, which needs version 1.2.0 or later. Install the binary of the package's release with `vendor/bin/pdfblaze-install` (in Laravel: `php artisan pdfblaze:install`), or point PDFBLAZE_BINARY at the binary of version 1.2.0.
-```
-
-`Pdfblaze::merge()` was rendered with a binary older than merging ([pdf.md](pdf.md#merge-pdfs)).
-Nothing is sent to it, and it goes on rendering documents. Use the binary of the package's
-release.
-
-### A binary that cannot keep links or tags
-
-```text
-The pdfblaze binary `/usr/local/bin/pdfblaze` (version 1.2.1) cannot keep the links and tags of merged PDFs, which needs version 1.3.0 or later. Install the binary of the package's release with `vendor/bin/pdfblaze-install` (in Laravel: `php artisan pdfblaze:install`), or point PDFBLAZE_BINARY at the binary of version 1.3.0.
-```
-
-`keepLinks()` or `keepTags()` of `Pdfblaze::merge()` with a binary that merges but would leave the
-links and tags out ([pdf.md](pdf.md#keep-the-links-and-the-tags)). Nothing is sent to it. Use the
-binary of the package's release.
+What the answer says shows whether an option took effect: a worker older than encryption answers
+without `encrypted: true`, and a caller that asked for a password must not use that PDF. A binary
+older than merging (1.2.0) or signing finished PDFs (1.4.0) answers `M` or `G` with an `E` without
+`id`, and goes on rendering documents. Use the binary of the same release.
 
 ## Rendering
-
-### The worker did not answer in time
-
-```text
-The pdfblaze worker did not answer within 60 seconds and was stopped.
-```
-
-A document took longer than the engine's `timeout` (60 seconds by default) between two answers.
-The worker was stopped; the next document starts a new one. Raise the timeout
-(`new Engine(timeout: 120.0)`, `'timeout'` in `config/pdfblaze.php`), render the document in a
-queue, or find what makes it slow with `$pdf->timings()` on a smaller version of it. Windows
-has no timeout.
 
 ### The document exceeded its limits
 
 ```text
 the document needs more memory than its budget of 2.0 GiB (table cells 1.8 GiB, styles 156 MiB, document tree 15 MiB)
-the document took longer than its time limit of 54.0 s
+the document took longer than its time limit of 10.0 s
 ```
 
-The document needed more memory or time than one document may take ([php.md](php.md#limits),
-[cli.md](cli.md#limits)), so it was not rendered: the engine throws a `RenderException` whose
-diagnostics hold `limit.memory` or `limit.time`, and the worker goes on with the next document.
-The message names what held most of the memory. Large images count with four bytes a pixel
-whatever their file size: scale them down before they go into the document. If the document is
-expected to be this large or slow, raise `memoryBudget` or `timeLimit` (`memory_budget`,
-`time_limit` in Laravel, `--memory-budget` and `--time-limit` on the command line).
+The document needed more memory or time than one document may take ([cli.md](cli.md#limits)),
+so it was not rendered: the command line ends with exit code 1, the worker answers with an `E`
+whose diagnostics hold `limit.memory` or `limit.time` and goes on with the next document, and the
+Rust crate returns `Error::MemoryBudget` or `Error::TimeLimit`. The message names what held most
+of the memory. Large images count with four bytes a pixel whatever their file size: scale them
+down before they go into the document. If the document is expected to be this large or slow,
+raise `--memory-budget` or `--time-limit` (`memoryBudget` and `timeLimit` in a worker request,
+`Limits` in Rust).
 
-### A font directory does not exist
+### A font directory cannot be read
 
 ```text
-The font directory `/app/resources/fonts` does not exist. Create it or remove it from the engine's font directories.
+Error: reading fonts in /app/resources/fonts
 ```
 
-A directory in the `fontDirectories` of `new Engine(…)` does not exist. The engine checks them
-before it starts the worker. Create the directory (in a container image too) or leave it out.
-Laravel skips the directories of its `fonts` configuration that do not exist, so this does not
-happen there.
+A directory given with `--font-dir` does not exist or cannot be read (its permissions). Create
+the directory (in a container image too) or leave it out.
 
 ### The worker stopped
 
-```text
-The pdfblaze worker stopped. It exited with code 1. Error: reading fonts in /app/resources/fonts
-```
+The worker process ended before it answered. Its error output says why. Common causes:
 
-The worker process ended. The message carries its exit code and the end of what it wrote to its
-error output. Common causes:
+- A frame that breaks the protocol, which ends the worker with exit code 1
+  ([protocol.md](protocol.md#frames)).
+- A limit of the process: `--memory-limit` or `--cpu-limit` ([cli.md](cli.md#sandbox)), or the
+  kernel's out-of-memory killer. A process ended by a signal has no exit code.
 
-- A font directory cannot be read (its permissions), as in the message above.
-- The process was killed from outside, for example by the kernel's out-of-memory killer. A
-  process ended by a signal has no exit code in the message.
-
-The engine stops the worker; the next document starts a new one. If a document makes the worker
-stop every time, please report it with the document.
+Start a new worker for the next document. If a document makes the worker stop every time, please
+report it with the document.
 
 ### Strict mode
 
 ```text
-2 diagnostics in strict mode:
 <style> 1:3:5: warning[css.unknown-property]: unknown property `colr`; the declaration is ignored
 resources: warning[resource.not-loaded]: image `logo.png` could not be loaded
+Error: 2 diagnostics in strict mode
 ```
 
-`strict()` turns every diagnostic into a `RenderException`, whose `diagnostics()` lists them.
-Fix them, or drop `strict()` for documents whose diagnostics you accept.
+`--strict` fails on every diagnostic, without writing the PDF; the diagnostics are printed before
+the error. Fix them, or drop `--strict` for documents whose diagnostics you accept.
 
 ### PDF/UA requirements
 
@@ -242,9 +83,10 @@ Fix them, or drop `strict()` for documents whose diagnostics you accept.
 the document does not meet PDF/UA-1: the document has no title (add a <title>); the document has no language (add `lang` to <html>); the image `logo.png` in line 12 has no alternative text (add `alt`, empty if it is decoration); the first heading, an <h2> in line 14, is not an <h1> (headings start at h1)
 ```
 
-`accessible()` checks what PDF/UA-1 requires of the document and throws a `RenderException` that
-lists everything missing. Its `diagnostics()` hold what was found before, such as an image that
-could not be loaded:
+`--accessible` (`accessible` in a worker request, `accessible()` in Rust) checks what PDF/UA-1
+requires of the document and fails with an error that lists everything missing. The diagnostics
+found before, such as an image that could not be loaded, come with it: on standard error ahead
+of the error, in the `diagnostics` of `E`, in a `Failure` in Rust:
 
 | Problem | Fix |
 |---|---|
@@ -263,8 +105,8 @@ the document does not meet PDF/A-2b: PDF/A-2 allows only PDF/A files as attachme
 ```
 
 The PDF cannot meet the PDF/A level that was asked for. PDF/A-2 allows only PDF/A files as
-attachments; use PDF/A-3 (`pdfA('3b')`) for other files. See [pdf.md](pdf.md). The exception's
-`diagnostics()` hold what was found before the PDF was refused.
+attachments; use PDF/A-3 (`--pdfa 3b`) for other files. See [pdf.md](pdf.md). The diagnostics
+found before the PDF was refused come with the error, as for PDF/UA.
 
 ```text
 the document does not meet PDF/A-1b: PDF/A-1 forbids transparency, which the document uses for `opacity` and translucent colors, first on page 1; PDF/A-2b and later allow it
@@ -277,19 +119,19 @@ or write PDF/A-2b, which keeps it (see [pdf.md](pdf.md#pdfa-1b)).
 the document does not meet PDF/A-3b: the PDF cannot be encrypted (PDF/A forbids encryption)
 ```
 
-`encrypt()` goes with neither `pdfA()` nor `facturX()` (the message then names Factur-X). Leave
-out one of them; see [pdf.md](pdf.md#protect-the-pdf-with-a-password). `accessible()` goes with
-`encrypt()`.
+A password goes with neither `--pdfa` nor `--factur-x` (the message then names Factur-X). Leave
+out one of them; see [pdf.md](pdf.md#protect-the-pdf-with-a-password). `--accessible` goes with a
+password.
 
 ### Encryption without a password
 
 ```text
-Encryption needs a user password or an owner password.
+Error: --permissions needs --user-password or --owner-password
 ```
 
-`encrypt()` got neither password, or only empty ones. It throws a
-`Pdfblaze\Exception\InvalidArgumentException` when it is called. An unknown permission, such as
-`'everything'`, throws one too, with the list of permissions.
+`--permissions` was given without a password, or only with empty ones: an empty password counts
+as none ([cli.md](cli.md#protect-the-pdf-with-a-password)). The worker answers an `encryption`
+without a password, or with an unknown permission, with an `E`.
 
 ### A password that cannot be used
 
@@ -304,22 +146,9 @@ shows it. See [pdf.md](pdf.md#protect-the-pdf-with-a-password).
 
 ### An unknown PDF/A level
 
-```text
-Unknown PDF/A level '4z'. The levels are '1b', '2b', '2u', '2a', '3b', '3u', '3a', '4', '4e', '4f'.
-```
-
-`pdfA()` got a string that is not a level. It throws a `Pdfblaze\Exception\InvalidArgumentException`
-when it is called, before anything is rendered. Pass one of the levels, or a `Conformance` case.
-
-### A binary that cannot sign finished PDFs
-
-```text
-The pdfblaze binary `/usr/local/bin/pdfblaze` (version 1.3.0) cannot sign finished PDFs, which needs version 1.4.0 or later. Install the binary of the package's release with `vendor/bin/pdfblaze-install` (in Laravel: `php artisan pdfblaze:install`), or point PDFBLAZE_BINARY at the binary of version 1.4.0.
-```
-
-`Pdfblaze::sign()` was rendered with a binary older than signing finished PDFs
-([pdf.md](pdf.md#sign-a-finished-pdf)). Nothing is sent to it, and it goes on rendering
-documents. Use the binary of the package's release.
+`--pdfa` takes `1b`, `2b`, `2u`, `2a`, `3b`, `3u`, `3a`, `4`, `4e` or `4f`; another value makes
+the command line wrong, with exit code 2 ([cli.md](cli.md#exit-codes)). In Rust,
+`Conformance::from_level` returns `None` for a name that is not a level.
 
 ### A finished PDF cannot be signed
 
@@ -327,9 +156,10 @@ documents. Use the binary of the package's release.
 the PDF's cross-reference sections could not be read
 ```
 
-A `RenderException` from `Pdfblaze::sign()`: the PDF is no PDF or damaged, or its cross-reference
-streams use another filter than Flate. `qpdf in.pdf out.pdf` writes it anew, which pdfblaze then
-reads, but only for a PDF that is not signed yet: writing a file anew breaks its signatures.
+`pdfblaze sign` (a `G` request, `pdfblaze::sign` in Rust) fails like this when the PDF is no PDF
+or damaged, or its cross-reference streams use another filter than Flate. `qpdf in.pdf out.pdf`
+writes it anew, which pdfblaze then reads, but only for a PDF that is not signed yet: writing a
+file anew breaks its signatures.
 
 ```text
 the PDF is encrypted, and not with AES-256 and the passwords given
@@ -352,28 +182,25 @@ are wrong, a page the area of a visible signature names that the PDF lacks
 ### A PDF cannot be merged
 
 ```text
-the PDF at index 1 is encrypted; only PDFs without encryption can be merged
+Error: terms.pdf has 4 pages, not page 5
 ```
 
-A `RenderException` from `Pdfblaze::merge()`: the PDF at that index among those added (from 0) is
-encrypted, is no PDF or damaged beyond repair (``the PDF at index 0 cannot be read: …``), or
-lacks a page that `pages` names (`the PDF at index 2 has 3 pages, not page 5`). See
-[pdf.md](pdf.md#when-a-pdf-cannot-be-merged). With `keepTags()`, PDF/UA-1 files need a `title()`
-for the merged PDF, and a `language()` where they have different ones (`the document does not
-meet PDF/UA-1: the merged PDF of PDF/UA-1 files that keeps their tags needs a title`). Pages that
-are no page numbers throw an `InvalidArgumentException` when they are added:
-
-```text
-Invalid pages `3-1`: a range ends before it begins.
-```
+`pdfblaze merge` names the file that cannot be merged: it is encrypted, is no PDF or damaged
+beyond repair, or lacks a page that `--pages` names. The worker and the Rust crate name the PDF
+by its index among those given, from 0 (`the PDF at index 1 is encrypted; only PDFs without
+encryption can be merged`). See [pdf.md](pdf.md#when-a-pdf-cannot-be-merged). With `--keep-tags`,
+PDF/UA-1 files need a `--title` for the merged PDF, and a `--language` where they have different
+ones (`the document does not meet PDF/UA-1: the merged PDF of PDF/UA-1 files that keeps their
+tags needs a title`). Pages that are no page numbers (`--pages 0`) end the command with exit
+code 1 as well ([cli.md](cli.md#exit-codes)).
 
 ### The PDF cannot be saved
 
 ```text
-The PDF could not be written to `/var/www/storage/invoices/2026-0042.pdf`.
+Error: writing /var/www/storage/invoices/2026-0042.pdf
 ```
 
-The directory does not exist or is not writable. `save()` does not create directories.
+The directory does not exist or is not writable. `pdfblaze render` does not create directories.
 
 ### An internal error
 
@@ -385,26 +212,21 @@ pdfblaze stopped where it should not. This is a bug; please report it with the d
 
 ## Read diagnostics
 
-Every `Pdf` carries the diagnostics of its document: what pdfblaze ignored or could not load, with
-the position in the source.
-
-```php
-$pdf = Pdfblaze::html($html)->baseDirectory(__DIR__.'/assets')->render();
-
-foreach ($pdf->diagnostics() as $diagnostic) {
-    echo $diagnostic, "\n";
-}
-```
+Every render reports the diagnostics of its document: what pdfblaze ignored or could not load,
+with the position in the source. The command line prints them on standard error, the worker sends
+them in the `diagnostics` of `P` and `E` ([protocol.md](protocol.md#rendering)), and the Rust crate
+returns them in `Output::diagnostics` ([rust.md](rust.md#the-output)).
 
 ```text
+$ pdfblaze render assets/invoice.html -o invoice.pdf
 html:4: warning[resource.not-loaded]: stylesheet `css/missing.css` could not be loaded
 <style> 1:1:34: warning[css.unknown-property]: unknown property `colr`; the declaration is ignored
 resources: warning[resource.not-loaded]: image `https://example.com/a.png` could not be loaded
 ```
 
 Each line reads `source:line:column: severity[code]: message`. The source is `<style> 1` for the
-first `<style>` element, the URL of a linked or imported stylesheet, the name given to
-`stylesheet()`, `html` for the markup, `resources` for loaded files and `pdf` for the output.
+first `<style>` element, the URL of a linked or imported stylesheet, the name of a stylesheet
+handed over with the document, `html` for the markup, `resources` for loaded files and `pdf` for the output.
 
 | Code | Meaning |
 |---|---|
@@ -443,7 +265,7 @@ pdfblaze aims to print like Chrome on Linux. When a PDF differs from Chrome's, c
   built-in Inter, and so does text without a `font-family`, which Chrome sets in a serif font
   ([Why is my text in Inter, or in the wrong font?](#why-is-my-text-in-inter-or-in-the-wrong-font)).
   Load the fonts with `@font-face`, put them in a font directory, or turn on
-  `systemFonts` ([fonts.md](fonts.md)). Look for `resource.not-loaded` diagnostics of fonts.
+  `--system-fonts` ([fonts.md](fonts.md)). Look for `resource.not-loaded` diagnostics of fonts.
 - **Paper size.** Without `@page { size }`, pdfblaze prints A4; Chrome uses the paper size of its
   print settings, which is Letter in the United States. Set the size in the document:
   `@page { size: A4 }` or `@page { size: letter }`.
@@ -496,11 +318,9 @@ files' paths), which may not be the one you expect. Name the family in your CSS
 (`body { font-family: "Source Serif 4" }`), or set the generic families on the engine
 ([fonts.md](fonts.md#set-the-generic-families)):
 
-```php
-new Engine(fontDirectories: [...], serif: 'Source Serif 4', sansSerif: 'Inter');
+```sh
+pdfblaze render invoice.html -o invoice.pdf --font-dir fonts --serif "Source Serif 4" --sans-serif Inter
 ```
-
-In Laravel, set `families` in `config/pdfblaze.php`.
 
 ### How do I force a page break?
 
@@ -511,44 +331,40 @@ In Laravel, set `families` in `config/pdfblaze.php`.
 ### Why is the PDF so large?
 
 Mostly because of photos. A PDF keeps the pixels of PNG, WebP and AVIF images without loss,
-which takes many times the room of a WebP or AVIF photo. `imageQuality(80)` (`--image-quality 80`,
-`image_quality` in Laravel's configuration) writes opaque images as JPEGs instead; images with
+which takes many times the room of a WebP or AVIF photo. `--image-quality 80` (`imageQuality` in a
+worker request) writes opaque images as JPEGs instead; images with
 transparent pixels stay as they are, so save photos without an alpha channel
 ([pdf.md](pdf.md#make-photos-smaller)). JPEG files are embedded as they are either way. Pdfblaze
 does not scale images down: a photo straight from a camera has far more pixels than a page
-shows, so scale it first. Without images, `tagged(false)` saves the tags of large tables
+shows, so scale it first. Without images, `--untagged` saves the tags of large tables
 ([pdf.md](pdf.md#file-size-and-compression)).
 
 ### Can I fetch images from a URL?
 
-Not through pdfblaze. Hand them over with `resource()`, or answer the URLs with a `resolver()` that
-fetches what you allow
-([resources.md](resources.md#remote-images-through-the-resolver-with-a-host-allowlist)); for many
-images, [fetch them before the render](resources.md#fetch-remote-images-before-the-render) or
-[many at once with `resolveMany()`](resources.md#answer-many-requests-at-once-with-resolvemany).
+Not through pdfblaze. Hand them over with the document, or answer the worker's questions for
+them with what you fetch from the hosts you allow ([resources.md](resources.md)); for many
+images, fetch them before the render or answer
+[many at once](protocol.md#many-resources-at-once).
 
 ### Can pdfblaze render a page of my running site?
 
-No. pdfblaze renders HTML that you give it. Render the view on the server (in Laravel,
-`Pdfblaze::view()`), and make its files available through the base directory.
+No. pdfblaze renders HTML that you give it. Render the page's HTML on the server, and make its
+files available through the base directory or `--root`.
 
 ### Migrating from Dompdf
 
 Dompdf supports CSS 2.1 with some additions, without flex or grid. With pdfblaze, layouts with flex,
 grid, `calc()` and custom properties work as in Chrome, so the table-based workarounds can go.
+Where Dompdf renders inside your program, pdfblaze runs as the `pdfblaze` command or a worker
+process ([cli.md](cli.md)); the templates move like this:
 
 | Dompdf | pdfblaze |
 |---|---|
-| `$dompdf->loadHtml($html); $dompdf->render(); $dompdf->output()` | `Pdfblaze::html($html)->render()->bytes()` |
 | `$dompdf->setPaper('A4', 'landscape')` | `@page { size: A4 landscape }` |
-| `$dompdf->stream('invoice.pdf')` | `Pdfblaze::html($html)->name('invoice.pdf')->inline()` (Laravel), or send `bytes()` |
-| `chroot` | `baseDirectory()` and `root()` |
-| `isRemoteEnabled` | not available; `resource()` or `resolver()` |
+| `chroot` | the input's directory, or `--root` |
+| `isRemoteEnabled` | not available; hand the resources over with the document |
 | `<script type="text/php">` for page numbers | `counter(page)` and `counter(pages)` in `@page` margin boxes |
 | `isPhpEnabled`, `isJavascriptEnabled` | not available |
-| barryvdh/laravel-dompdf: `Pdf::loadView('invoice', $data)->download('invoice.pdf')` | `Pdfblaze::view('invoice', $data)->download('invoice.pdf')` |
-| `->stream()` | `->inline()`, or return the `PendingPdf` |
-| `->save($path)` | `->save($path)`, or `->store($path, $disk)` |
 
 Fonts that Dompdf loaded from `@font-face` load the same way; fonts registered in its font
 cache go into a font directory.
@@ -561,14 +377,12 @@ placeholders. pdfblaze uses standard CSS for them.
 | mPDF | pdfblaze |
 |---|---|
 | `new Mpdf(['format' => 'A4', 'margin_left' => 20, …])` | `@page { size: A4; margin: 20mm }` |
-| `$mpdf->WriteHTML($html); $mpdf->Output('invoice.pdf', 'F')` | `Pdfblaze::html($html)->save('invoice.pdf')` |
-| `$mpdf->Output('', 'S')` | `Pdfblaze::html($html)->render()->bytes()` |
 | `SetHTMLHeader()`, `SetHTMLFooter()`, `<htmlpageheader>` | `@page` margin boxes with running elements |
 | `{PAGENO}`, `{nbpg}` | `counter(page)`, `counter(pages)` |
 | `<pagebreak>` | `break-before: page` |
-| `PDFA`, `PDFAauto` | `pdfA('3b')` |
-| `SetAssociatedFiles()` | `attach()` or `facturX()` |
-| `fontDir`, `fontdata` | `@font-face`, or `fontDirectories` on the engine |
+| `PDFA`, `PDFAauto` | `--pdfa 3b` |
+| `SetAssociatedFiles()` | `--attach` or `--factur-x` |
+| `fontDir`, `fontdata` | `@font-face`, or `--font-dir` |
 | `SetTitle()`, `SetAuthor()`, `SetCreator()` | `<title>`, `<meta name="author">`, `<meta name="generator">` |
 | `SetWatermarkText()` | a positioned element or a background in the document |
 | `SetDocTemplate('letterhead.pdf')` | `@page { background: url(letterhead.pdf) no-repeat }`, positioned by minus the margins ([page templates](paged-media.md#use-a-pdf-as-page-template)) |
@@ -577,25 +391,20 @@ placeholders. pdfblaze uses standard CSS for them.
 
 ### Migrating from Browsershot, Snappy or other browser-based tools
 
-Browsershot (and spatie/laravel-pdf on top of it) runs Chrome through Puppeteer and Node;
+Browsershot runs Chrome through Puppeteer and Node;
 Snappy runs wkhtmltopdf, an old WebKit. pdfblaze needs neither. HTML and CSS that print well in
 Chrome print the same in pdfblaze; what changes is everything around them:
 
-| Browsershot / laravel-pdf / Snappy | pdfblaze |
+| Browsershot / Snappy | pdfblaze |
 |---|---|
-| `Browsershot::html($html)->format('A4')->margins(…)->save('x.pdf')` | `@page { size: A4; margin: … }` and `Pdfblaze::html($html)->save('x.pdf')` |
-| `Pdf::view('invoice', $data)->format('a4')->name('invoice.pdf')` | `Pdfblaze::view('invoice', $data)->name('invoice.pdf')` |
+| `Browsershot::html($html)->format('A4')->margins(…)->save('x.pdf')` | `@page { size: A4; margin: … }` and `pdfblaze render x.html -o x.pdf` |
 | `->showBackground()` | not needed: backgrounds always print |
 | `->headerHtml()`, `->footerHtml()`, `--header-html` with `pageNumber` and `totalPages` | `@page` margin boxes with `counter(page)` and `counter(pages)` |
 | `->emulateMedia('screen')` | not available: pdfblaze applies print styles; move rules out of `@media screen` |
 | `->waitUntilNetworkIdle()`, `->setDelay()`, JavaScript | not available: no network, no scripts |
-| `Browsershot::url('https://…')`, `$snappy->generate($url, …)` | render the HTML yourself and pass it to `Pdfblaze::html()` |
-| `$snappy->getOutputFromHtml($html)` | `Pdfblaze::html($html)->render()->bytes()` |
-| Assets loaded from the running site | files through `baseDirectory()`, or `resource()` and `resolver()` |
+| `Browsershot::url('https://…')`, `$snappy->generate($url, …)` | render the HTML yourself and pipe it into `pdfblaze render - -o -` |
+| Assets loaded from the running site | files inside the input's directory or `--root`, or resources handed over with the document |
 
-With spatie/laravel-pdf, you can also keep the code as it is and switch to its `pdfblaze` driver
-(see [laravel.md](laravel.md#use-pdfblaze-with-spatielaravel-pdf)).
-
-For Snappy and wkhtmltopdf, [Coming from wkhtmltopdf](from-wkhtmltopdf.md) maps its flags to CSS and to the PHP API.
+For Snappy and wkhtmltopdf, [Coming from wkhtmltopdf](from-wkhtmltopdf.md) maps its flags to CSS and to the options of the command line.
 
 Remove Chrome, Node, Puppeteer or wkhtmltopdf from the servers once nothing else needs them.

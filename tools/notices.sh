@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Writes THIRD-PARTY-NOTICES: the code and data of others that the pdfblaze binary contains, with
 # their licenses. Run it before a release (docs/releasing.md) and commit the result; the release
-# attaches the file, and the Composer package ships it. Needs cargo-about
+# attaches the file. Needs cargo-about
 # (cargo install --locked cargo-about --features cli).
 set -euo pipefail
 cd "$(dirname "$0")/.."

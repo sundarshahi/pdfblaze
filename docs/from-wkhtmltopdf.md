@@ -4,8 +4,7 @@ wkhtmltopdf prints HTML with an old WebKit (Qt WebKit, from about 2012) and take
 from command line flags: the paper size, the margins, HTML files for the header and the footer,
 a generated table of contents. pdfblaze prints like a current Chrome and takes all of this from the
 document's CSS instead. This page shows how the flags of wkhtmltopdf and the habits of its
-templates map to pdfblaze. The same applies to knplabs/snappy and barryvdh/laravel-snappy, which run
-wkhtmltopdf.
+templates map to pdfblaze. The same applies to Snappy and the other wrappers that run wkhtmltopdf.
 
 A template moves in three steps:
 
@@ -30,24 +29,10 @@ stylesheet (below). It reads files only from the input's directory, or from `--r
 from `--font-dir` ([cli.md](cli.md)). It reads no URLs: render the page on the server and pass
 the HTML.
 
-In PHP and Laravel:
-
-| knplabs/snappy, barryvdh/laravel-snappy | pdfblaze |
-|---|---|
-| `new Knp\Snappy\Pdf('/usr/local/bin/wkhtmltopdf')` | nothing: Composer installs the binary ([getting-started.md](getting-started.md)) |
-| `$snappy->getOutputFromHtml($html)` | `Pdfblaze::html($html)->render()->bytes()` |
-| `$snappy->generateFromHtml($html, 'invoice.pdf')` | `Pdfblaze::html($html)->save('invoice.pdf')` |
-| `$snappy->getOutput('https://…')`, `generate($url, …)` | render the HTML yourself and pass it to `Pdfblaze::html()` |
-| `$snappy->setOption('page-size', 'A4')` and the other page options | `@page` in the template (below) |
-| `SnappyPdf::loadView('invoice', $data)` | `Pdfblaze::view('invoice', $data)` |
-| `SnappyPdf::loadHTML($html)` | `Pdfblaze::html($html)` |
-| `->setPaper('a4')->setOrientation('landscape')` | `@page { size: A4 landscape }` |
-| `->setOption('margin-top', 20)` | `@page { margin-top: 20mm }` |
-| `->download('invoice.pdf')`, `->inline('invoice.pdf')` | `->download('invoice.pdf')`, `->inline('invoice.pdf')` |
-| `->save($path)` | `->save($path)`, or `->store($path, $disk)` |
-| `->output()` | `->render()->bytes()` |
-
-[php.md](php.md) and [laravel.md](laravel.md) describe the methods.
+Snappy and other wrappers run the wkhtmltopdf binary with flags; run `pdfblaze render` in its
+place. `-` as the input and `-o -` pipe the HTML in and the PDF out without temporary files
+([cli.md](cli.md#read-and-write)), and a program that renders many documents keeps one
+`pdfblaze worker` running instead ([protocol.md](protocol.md)).
 
 ## Page size, orientation and margins
 
@@ -281,7 +266,7 @@ that. pdfblaze lays out at CSS sizes, as Chrome prints: 1px is 1/96 inch, 12pt i
 | `--disable-smart-shrinking` | the default: there is no smart shrinking. Content wider than the page area is scaled down by at most 1.5 times, as Chrome's print does. |
 | `--zoom 0.8` | `html { zoom: 0.8 }` |
 | `--dpi 300` | not needed: text and shapes stay vectors; CSS pixels are 1/96 inch |
-| `--image-quality` | `--image-quality`, `imageQuality()`: opaque images as JPEGs of that quality; off by default, where wkhtmltopdf's is 94 ([pdf.md](pdf.md#make-photos-smaller)) |
+| `--image-quality` | `--image-quality`: opaque images as JPEGs of that quality; off by default, where wkhtmltopdf's is 94 ([pdf.md](pdf.md#make-photos-smaller)) |
 | `--image-dpi`, `--lowquality` | not available: images are embedded at full resolution ([pdf.md](pdf.md#images-in-the-pdf)) |
 | `--minimum-font-size` | not available: set the sizes in CSS |
 
@@ -306,25 +291,25 @@ wkhtmltopdf moves to the server:
 - **Page numbers in header and footer files**, read from the URL by a script: `counter(page)` and
   `counter(pages)` (above).
 - **Charts** drawn by Chart.js or similar: draw them on the server as SVG and put the SVG into the
-  template or hand it over with `resource()`. SVG stays vector graphics in the PDF.
-- **Values computed in the browser** (totals, dates, formatting): compute them in PHP or Blade.
+  template or hand it over with the document as a resource. SVG stays vector graphics in the PDF.
+- **Values computed in the browser** (totals, dates, formatting): compute them in the program that writes the HTML.
 - **Content loaded by scripts**: load it on the server before you render.
 
 ## Files, the network and fonts
 
 | wkhtmltopdf | pdfblaze |
 |---|---|
-| `--enable-local-file-access`, `--allow <dir>` | `baseDirectory()` and `root()`; `--root` on the command line. Without a base directory, pdfblaze reads no files ([resources.md](resources.md#read-files-from-a-base-directory)) |
+| `--enable-local-file-access`, `--allow <dir>` | `--root` on the command line, `base` and `root` in the worker protocol. Without a base directory, pdfblaze reads no files ([resources.md](resources.md#read-files-from-a-base-directory)) |
 | `--disable-local-file-access` | the default without a base directory |
-| `--cookie`, `--custom-header`, `--username`, `--password`, `--proxy` | not available: pdfblaze loads nothing from the network. A `resolver()` of yours may, with the cookies and headers you choose ([resources.md](resources.md#answer-requests-with-resolver)) |
-| `--load-error-handling ignore` | the default: a missing resource is left out and reported as a diagnostic; `strict()` or `--strict` fails instead |
-| `--user-style-sheet print.css` | `stylesheet($css)` in PHP, or a `<link>` in the template |
-| `--encoding windows-1252` | not available: HTML and stylesheets are UTF-8. Convert other encodings first, such as with `mb_convert_encoding()` |
+| `--cookie`, `--custom-header`, `--username`, `--password`, `--proxy` | not available: pdfblaze loads nothing from the network. A loader of yours may, with the cookies and headers you choose ([resources.md](resources.md)) |
+| `--load-error-handling ignore` | the default: a missing resource is left out and reported as a diagnostic; `--strict` fails instead |
+| `--user-style-sheet print.css` | a stylesheet handed over with the document (`stylesheets` in the worker protocol), or a `<link>` in the template |
+| `--encoding windows-1252` | not available: HTML and stylesheets are UTF-8. Convert other encodings first, such as with `iconv` |
 
 Fonts that wkhtmltopdf found installed on the server are not used by default: load them with
-`@font-face`, put them in a font directory (`fontDirectories`, `--font-dir`) or turn on system
+`@font-face`, put them in a font directory (`--font-dir`) or turn on system
 fonts ([fonts.md](fonts.md)). Web fonts from Google Fonts or a similar service load through a
-resolver ([resources.md](resources.md#load-web-fonts-through-the-resolver)).
+loader of yours ([resources.md](resources.md)).
 
 wkhtmltopdf set text without a `font-family` in the system's serif font. pdfblaze has none: such text
 comes out in the built-in Inter, or in the first font of your font directories. Set `font-family`

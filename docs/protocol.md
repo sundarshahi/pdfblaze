@@ -2,8 +2,8 @@
 
 `pdfblaze worker` renders documents, and merges PDFs, for a caller over standard input and output. One process serves
 any number of documents one after another, with fonts loaded and caches warm, so a document costs
-the time it takes to render it and nothing more. The PHP package uses this protocol; any other
-language can too.
+the time it takes to render it and nothing more. Any language that can start a process and
+write to its pipes can speak it.
 
 ## Frames
 
@@ -236,8 +236,8 @@ corner of each page box, rounded to a hundredth of a point:
 `rss` and `maxRss` are the worker's resident memory after the document, in bytes: now and the
 largest it has been since the worker started. On Linux the worker sends both (from
 `/proc/self/status`), on macOS and FreeBSD only `maxRss` (from `getrusage`), on Windows neither. A caller can
-replace a worker that has grown by closing its input and starting a new one, as the PHP package
-does with `maxMemory` ([deployment.md](deployment.md#restart-workers)).
+replace a worker that has grown by closing its input and starting a new one
+([deployment.md](deployment.md#restart-workers)).
 
 The header of `E` for a render request has the same `rss` and `maxRss`, the `message` and a
 `diagnostics` array of the same form. For a document that exceeded its memory budget or time
@@ -399,9 +399,7 @@ with `E` as well.
 `M` was added in 1.2.0. A worker of an older release answers it as a message of an unknown type,
 with an `E` without `id`, and goes on with the next request. A caller should therefore look at
 the `version` of `H` before it sends `M`, and take an `E` without `id` as the answer of a worker
-that cannot merge. The PHP package refuses to merge with a binary older than 1.2.0 with an
-`EngineException`, before it sends anything, and to keep links or tags with a binary older than
-1.3.0.
+that cannot merge. Keeping links or tags needs a binary of 1.3.0 or newer.
 
 ### Signing a finished PDF
 
@@ -449,8 +447,7 @@ be read``.
 
 `G` was added in 1.4.0. A worker of an older release answers it as a message of an unknown type,
 with an `E` without `id`, and goes on with the next request. A caller should look at the
-`version` of `H` before it sends `G`. The PHP package refuses to sign with a binary older than
-1.4.0 with an `EngineException`, before it sends anything.
+`version` of `H` before it sends `G`.
 
 ### Fonts
 
@@ -479,11 +476,6 @@ A caller should therefore:
 
 - stop when `protocol` is not the one it speaks, and say so;
 - compare `version` with the release it was written for, and warn when they differ.
-
-The PHP package does both: a binary of another protocol is refused with an `EngineException`
-that names the binary, both versions and how to install the binary of the package's release; a
-binary of another release with the same protocol renders, and the engine warns once per process,
-through its `onWarning` callback or to PHP's error log ([PHP API](php.md#constructor)).
 
 The fields and messages that came after protocol 1 began, with the release that added them; a
 binary older than that ignores the fields and answers the messages with an `E` without `id`:

@@ -1,6 +1,6 @@
 # Rust library
 
-The crate `pdfblaze` is the engine the PHP package and the command line tool are built on. Use it to
+The crate `pdfblaze` is the engine the command line tool is built on. Use it to
 render PDFs inside a Rust program, without a separate process.
 
 ```rust
@@ -55,8 +55,8 @@ documents. Create one and render many documents with it.
 | `render(&self, &Document) -> Result<Output, Error>` | Renders a document to PDF |
 | `render_with_diagnostics(&self, &Document) -> Result<Output, Failure>` | The same; a `Failure` has the `error` and the `diagnostics` found before it |
 
-Fonts, locale and generic families are described in [fonts.md](fonts.md) and
-[php.md](php.md); the Rust methods behave as the PHP options of the same name.
+Fonts, locale and generic families are described in [fonts.md](fonts.md); the Rust methods
+behave as the matching command line options ([cli.md](cli.md#render-an-html-file)).
 
 `Limits` bounds one document as a whole ([cli.md](cli.md#limits) says what it counts):
 `Limits::new()` (also `Default`) has a memory budget of `Limits::DEFAULT_MEMORY` (2 GiB) and no
@@ -287,9 +287,7 @@ for row in layout.element("items").map_or(&[][..], |table| &table.rows) {
   `section` a `RowSection` (`Header`, `Body`, `Footer`) and `index` its place among the rows of
   that section; its box on a page is the area of its cells there.
 
-The types are `#[non_exhaustive]`, so that fields can be added ([stability](#stability));
-[php.md](php.md#find-where-elements-landed) shows how to render twice to adjust a document to
-its layout.
+The types are `#[non_exhaustive]`, so that fields can be added ([stability](#stability)).
 
 ## Errors
 

@@ -14,22 +14,18 @@ specification says.
 
 A declaration that pdfblaze cannot use is dropped and reported as a diagnostic with its position in
 the stylesheet, like the console of a browser. Declarations in `style` attributes are reported too,
-with the line of the element in the HTML, once for each different attribute:
+with the line of the element in the HTML, once for each different attribute. The command line
+prints them on standard error:
 
-```php
-use Pdfblaze\Pdfblaze;
-
-$pdf = Pdfblaze::html($html)->render();
-
-foreach ($pdf->diagnostics() as $diagnostic) {
-    echo $diagnostic, "\n";
-    // <style> 1:12:3: warning[css.unknown-property]: unknown property `paint-order`; the declaration is ignored
-    // html:40: warning[css.unknown-property]: `style` attribute of <p>: unknown property `colr`; the declaration is ignored
-}
+```text
+$ pdfblaze render invoice.html -o invoice.pdf
+<style> 1:12:3: warning[css.unknown-property]: unknown property `paint-order`; the declaration is ignored
+html:40: warning[css.unknown-property]: `style` attribute of <p>: unknown property `colr`; the declaration is ignored
 ```
 
-`->strict()` turns these warnings into a `RenderException`, which is useful in tests. The codes you
-will see for CSS:
+The worker sends them in the `diagnostics` of its answer ([protocol.md](protocol.md#rendering)),
+the Rust crate in `Output::diagnostics` ([rust.md](rust.md#the-output)). `--strict` fails on any
+diagnostic without writing the PDF, which is useful in tests. The codes you will see for CSS:
 
 | Code | Meaning |
 |---|---|
@@ -53,10 +49,11 @@ this page.
 - `@import`, also with media queries, `supports()` conditions and `layer()`, up to eight levels
   deep. A stylesheet that cannot be loaded is reported.
 - Relative URLs in a linked or imported stylesheet resolve against that stylesheet, as in browsers.
-- Stylesheets passed with `->stylesheet($css)` in PHP apply after the document's own styles.
+- Stylesheets handed over with the request (`stylesheets` in the worker protocol, `stylesheet()`
+  in Rust) apply after the document's own styles.
 
 Stylesheets, fonts and images come only from the places a document may read: `data:` URLs,
-resources handed over with `->resource()`, the `->resolver()` callback, and files inside the base
+resources handed over with the document, the caller's loader, and files inside the base
 directory or root. pdfblaze never loads anything from the network (see [Resources](resources.md)).
 
 ### HTML and its presentational attributes
@@ -64,7 +61,8 @@ directory or root. pdfblaze never loads anything from the network (see [Resource
 Documents are parsed as HTML5, as browsers parse them. A document without a doctype is rendered in
 quirks mode, with the quirks Chrome applies (line height quirk, table and form rules, full-height
 `html` and `body`, hashless colors and unitless lengths where Chrome takes them). XHTML is parsed as
-XML with `Pdfblaze::xhtml()` (or a `.xhtml` file on the command line).
+XML from a `.xhtml` file on the command line, `xhtml` in the worker protocol or
+`Document::xhtml()` in Rust.
 
 The presentational attributes of older templates work as in Chrome and lose against any CSS:
 `width`, `height`, `align`, `valign`, `bgcolor` and `nowrap` on tables and their parts;

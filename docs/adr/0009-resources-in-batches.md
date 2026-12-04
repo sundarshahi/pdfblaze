@@ -1,6 +1,6 @@
 # 9. Resources in batches, fetching stays with the caller
 
-- Status: accepted
+- Status: accepted; amended 2026-12-04: the PHP package was removed, so its parts (`resolveMany()`, `resolver()`, `cache()` and the PHP callbacks to copy) no longer apply; the engine's batches, `load_many` and `askMany` in the protocol stay
 - Date: 2026-11-25
 
 ## Context

@@ -684,176 +684,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "pdfblaze"
-version = "1.3.0"
-dependencies = [
- "pdfblaze-css",
- "pdfblaze-dom",
- "pdfblaze-layout",
- "pdfblaze-paint",
- "pdfblaze-pdf",
- "pdfblaze-style",
- "pdfblaze-text",
- "libm",
- "rustc-hash",
- "thiserror",
-]
-
-[[package]]
-name = "pdfblaze-css"
-version = "1.3.0"
-dependencies = [
- "cssparser",
- "pdfblaze-dom",
- "lightningcss",
- "parcel_selectors",
- "rustc-hash",
- "smallvec",
- "unicode-bidi",
-]
-
-[[package]]
-name = "pdfblaze-dom"
-version = "1.3.0"
-dependencies = [
- "html5ever",
- "markup5ever",
- "rustc-hash",
- "xml5ever",
-]
-
-[[package]]
-name = "pdfblaze-fuzz"
-version = "0.0.0"
-dependencies = [
- "arbitrary",
- "pdfblaze",
- "pdfblaze-css",
- "pdfblaze-dom",
- "pdfblaze-invariants",
- "pdfblaze-style",
- "pdfblaze-text",
- "libc",
- "libfuzzer-sys",
- "nix",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "pdfblaze-invariants"
-version = "1.3.0"
-dependencies = [
- "pdfblaze",
- "pdfblaze-dom",
- "pdfblaze-layout",
-]
-
-[[package]]
-name = "pdfblaze-layout"
-version = "1.3.0"
-dependencies = [
- "pdfblaze-css",
- "pdfblaze-dom",
- "pdfblaze-style",
- "pdfblaze-text",
- "imagesize",
- "libm",
- "rustc-hash",
- "smallvec",
- "unicode-bidi",
- "unicode-properties",
-]
-
-[[package]]
-name = "pdfblaze-paint"
-version = "1.3.0"
-dependencies = [
- "pdfblaze-dom",
- "pdfblaze-layout",
- "pdfblaze-style",
- "pdfblaze-text",
- "libm",
- "rustc-hash",
-]
-
-[[package]]
-name = "pdfblaze-pdf"
-version = "1.3.0"
-dependencies = [
- "aes",
- "cbc",
- "cms",
- "der",
- "pdfblaze-css",
- "pdfblaze-dom",
- "pdfblaze-layout",
- "pdfblaze-paint",
- "pdfblaze-style",
- "pdfblaze-text",
- "flate2",
- "getrandom 0.3.4",
- "gif",
- "hayro-syntax",
- "hayro-write",
- "image-webp",
- "jpeg-encoder",
- "krilla",
- "krilla-svg",
- "libm",
- "p12-keystore",
- "p256",
- "pdf-writer",
- "png",
- "re_rav1d",
- "resvg",
- "rsa",
- "rustc-hash",
- "sha1",
- "sha2",
- "skrifa 0.49.0",
- "stringprep",
- "thiserror",
- "tiff",
- "tiny-skia",
- "unicode-normalization",
- "usvg",
- "x509-cert",
- "zune-jpeg",
-]
-
-[[package]]
-name = "pdfblaze-style"
-version = "1.3.0"
-dependencies = [
- "pdfblaze-css",
- "pdfblaze-dom",
- "libm",
- "lightningcss",
- "rustc-hash",
- "smallvec",
-]
-
-[[package]]
-name = "pdfblaze-text"
-version = "1.3.0"
-dependencies = [
- "brotli-decompressor 5.0.3",
- "fontconfig-parser",
- "fontdb",
- "harfrust",
- "icu_segmenter",
- "libm",
- "rustc-hash",
- "skrifa 0.49.0",
- "smallvec",
- "thiserror",
- "unicode-linebreak",
- "unicode-properties",
- "wuff",
-]
-
-[[package]]
 name = "fastrand"
 version = "2.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1727,6 +1557,176 @@ dependencies = [
  "itoa",
  "memchr",
  "ryu",
+]
+
+[[package]]
+name = "pdfblaze"
+version = "1.4.0"
+dependencies = [
+ "libm",
+ "pdfblaze-css",
+ "pdfblaze-dom",
+ "pdfblaze-layout",
+ "pdfblaze-paint",
+ "pdfblaze-pdf",
+ "pdfblaze-style",
+ "pdfblaze-text",
+ "rustc-hash",
+ "thiserror",
+]
+
+[[package]]
+name = "pdfblaze-css"
+version = "1.4.0"
+dependencies = [
+ "cssparser",
+ "lightningcss",
+ "parcel_selectors",
+ "pdfblaze-dom",
+ "rustc-hash",
+ "smallvec",
+ "unicode-bidi",
+]
+
+[[package]]
+name = "pdfblaze-dom"
+version = "1.4.0"
+dependencies = [
+ "html5ever",
+ "markup5ever",
+ "rustc-hash",
+ "xml5ever",
+]
+
+[[package]]
+name = "pdfblaze-fuzz"
+version = "0.0.0"
+dependencies = [
+ "arbitrary",
+ "libc",
+ "libfuzzer-sys",
+ "nix",
+ "pdfblaze",
+ "pdfblaze-css",
+ "pdfblaze-dom",
+ "pdfblaze-invariants",
+ "pdfblaze-style",
+ "pdfblaze-text",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "pdfblaze-invariants"
+version = "1.4.0"
+dependencies = [
+ "pdfblaze",
+ "pdfblaze-dom",
+ "pdfblaze-layout",
+]
+
+[[package]]
+name = "pdfblaze-layout"
+version = "1.4.0"
+dependencies = [
+ "imagesize",
+ "libm",
+ "pdfblaze-css",
+ "pdfblaze-dom",
+ "pdfblaze-style",
+ "pdfblaze-text",
+ "rustc-hash",
+ "smallvec",
+ "unicode-bidi",
+ "unicode-properties",
+]
+
+[[package]]
+name = "pdfblaze-paint"
+version = "1.4.0"
+dependencies = [
+ "libm",
+ "pdfblaze-dom",
+ "pdfblaze-layout",
+ "pdfblaze-style",
+ "pdfblaze-text",
+ "rustc-hash",
+]
+
+[[package]]
+name = "pdfblaze-pdf"
+version = "1.4.0"
+dependencies = [
+ "aes",
+ "cbc",
+ "cms",
+ "der",
+ "flate2",
+ "getrandom 0.3.4",
+ "gif",
+ "hayro-syntax",
+ "hayro-write",
+ "image-webp",
+ "jpeg-encoder",
+ "krilla",
+ "krilla-svg",
+ "libm",
+ "p12-keystore",
+ "p256",
+ "pdf-writer",
+ "pdfblaze-css",
+ "pdfblaze-dom",
+ "pdfblaze-layout",
+ "pdfblaze-paint",
+ "pdfblaze-style",
+ "pdfblaze-text",
+ "png",
+ "re_rav1d",
+ "resvg",
+ "rsa",
+ "rustc-hash",
+ "sha1",
+ "sha2",
+ "skrifa 0.49.0",
+ "stringprep",
+ "thiserror",
+ "tiff",
+ "tiny-skia",
+ "unicode-normalization",
+ "usvg",
+ "x509-cert",
+ "zune-jpeg",
+]
+
+[[package]]
+name = "pdfblaze-style"
+version = "1.4.0"
+dependencies = [
+ "libm",
+ "lightningcss",
+ "pdfblaze-css",
+ "pdfblaze-dom",
+ "rustc-hash",
+ "smallvec",
+]
+
+[[package]]
+name = "pdfblaze-text"
+version = "1.4.0"
+dependencies = [
+ "brotli-decompressor 5.0.3",
+ "fontconfig-parser",
+ "fontdb",
+ "harfrust",
+ "icu_segmenter",
+ "libm",
+ "rustc-hash",
+ "skrifa 0.49.0",
+ "smallvec",
+ "thiserror",
+ "unicode-linebreak",
+ "unicode-properties",
+ "wuff",
 ]
 
 [[package]]

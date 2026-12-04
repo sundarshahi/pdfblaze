@@ -5,8 +5,3 @@
 !tests/corpus/**/*.pdf
 !fuzz/seeds/**/*.pdf
 .DS_Store
-/vendor/
-/composer.lock
-/.phpunit.cache/
-/php/pdfblaze/bin/pdfblaze
-/php/pdfblaze/bin/pdfblaze.exe

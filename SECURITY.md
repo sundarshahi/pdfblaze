@@ -77,7 +77,7 @@ still cannot open sockets, start programs, write files or (with `pdfblaze render
 | Fonts | 64 MiB unpacked from WOFF or WOFF2 (the sizes the font declares are checked before unpacking); 256 MiB of document fonts kept per engine |
 | Worker frames | 1 GiB |
 | Memory of a document | 2 GiB by default ([`--memory-budget`, `memoryBudget`](docs/cli.md#limits)), an estimate of what its large parts hold at once: the document tree, computed styles, layout boxes and fragments, table cells with the rows they span, display lists, decoded images (4 bytes a pixel, held or needed at once), pixels rasterized for filters, shadows and masks, `@font-face` fonts unpacked, and resource bytes. A file larger than what is left is not read |
-| Time of a document | none by default for the binary and Rust, a tenth less than `timeout` in PHP ([`--time-limit`, `timeLimit`](docs/cli.md#limits)); wall-clock time, checked for each element, box, line, page, image and resource |
+| Time of a document | none by default ([`--time-limit`, `timeLimit`](docs/cli.md#limits)); wall-clock time, checked for each element, box, line, page, image and resource |
 | Resources | each content once per document, however many URLs name it; each file read once |
 
 ### Remaining risks
@@ -89,8 +89,8 @@ These are known and not fixed in the engine; deploy accordingly:
   allocator keeps come on top, and a few steps run to their end before the clock is looked at
   again (parsing the markup, writing and compressing the PDF). Set the budget to what the
   process can spare, and still give the process limits of its own: `--memory-limit` and
-  `--cpu-limit` on Linux, a container's memory limit, the PHP engine's `timeout`. A worker that
-  runs out of memory is ended by the system; the PHP package starts a new one for the next
+  `--cpu-limit` on Linux, a container's memory limit, a timeout in the caller. A worker that
+  runs out of memory is ended by the system; the caller starts a new one for the next
   document.
 - **Everything inside the root can be read.** A document may show any file in its root in the PDF
   (as text with `<object type="text/plain">`, as an image, as a font). Make the root a directory
@@ -122,6 +122,3 @@ gh attestation verify pdfblaze-x86_64-unknown-linux-gnu --repo sundarshahi/pdfbl
   --signer-workflow sundarshahi/pdfblaze/.github/workflows/release.yml
 ```
 
-The Composer package goes further: it installs only the binary of its own release whose SHA-256
-it lists (`php/pdfblaze/src/Internal/Release.php`), and those sums are written after the
-attestations were checked ([releasing.md](docs/releasing.md)).

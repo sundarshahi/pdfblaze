@@ -8,7 +8,7 @@ PDF.
 Fonts come from four places, in this order:
 
 1. `@font-face` rules of the document.
-2. Fonts you configure: font directories and fonts added with `addFont()`.
+2. Fonts you configure: font directories and fonts added from memory.
 3. The fonts installed on the system, only if you turn them on.
 4. Inter, built into pdfblaze, for anything no other font covers.
 
@@ -27,7 +27,7 @@ Inter covers Latin, Greek and Cyrillic. Characters it lacks (Chinese, Japanese, 
 show as a "no glyph" box unless you add a font that has them. A normal PDF gets no warning for this;
 PDF/A refuses such a document ("Inter has no glyph for `日`, and no other font has one").
 
-A font of the family Inter that you add (in a font directory, with `addFont()` or `@font-face`)
+A font of the family Inter that you add (in a font directory, from memory or with `@font-face`)
 replaces the built-in faces.
 
 ## Add font directories
@@ -35,13 +35,11 @@ replaces the built-in faces.
 A font directory makes its fonts available to every document by their family names, as installed
 fonts are in a browser.
 
-```php
-use Pdfblaze\Engine;
-use Pdfblaze\Pdfblaze;
+On the command line, `--font-dir` adds a directory and can be repeated; `pdfblaze worker` takes
+it too:
 
-Pdfblaze::useEngine(new Engine(
-    fontDirectories: [__DIR__.'/resources/fonts'],
-));
+```sh
+pdfblaze render invoice.html -o invoice.pdf --font-dir resources/fonts
 ```
 
 ```html
@@ -50,22 +48,11 @@ Pdfblaze::useEngine(new Engine(
 </style>
 ```
 
-In Laravel, list the directories under `fonts` in `config/pdfblaze.php`. The default is
-`resources/fonts`, so fonts you put there work without configuration. Directories that do not exist
-are skipped.
+In Rust, `Engine::add_font_dir` adds a directory ([rust.md](rust.md#the-engine)):
 
-```php
-// config/pdfblaze.php
-'fonts' => [
-    resource_path('fonts'),
-    storage_path('app/fonts'),
-],
-```
-
-On the command line, `--font-dir` adds a directory and can be repeated:
-
-```sh
-pdfblaze render invoice.html -o invoice.pdf --font-dir resources/fonts
+```rust
+let mut engine = pdfblaze::Engine::new();
+engine.add_font_dir("resources/fonts")?;
 ```
 
 Details:
@@ -76,33 +63,30 @@ Details:
   shows), not the file name. All weights and styles of a family can be in one directory; CSS font
   matching picks the right face.
 - The worker reads the directories when it starts. Fonts added to a directory later are seen by the
-  next worker (after `close()`, a deploy, or a restart of the queue worker).
-- In PHP, every directory in `fontDirectories` must exist: before it starts the worker, the engine
-  throws an `EngineException` that names a missing one ("The font directory `…` does not exist.").
-  The Laravel integration skips directories of its `fonts` configuration that do not exist, since
-  its default, `resources/fonts`, is optional.
+  next worker.
+- A directory that cannot be read is an error: `pdfblaze render` and `pdfblaze worker` end with
+  exit code 1 ("reading fonts in …"), and `add_font_dir` returns an `Error`.
 
 ## Add a font from memory
 
-`addFont()` adds a font from its bytes, for all later documents of the engine. It returns the number
-of faces in the file (a collection has several).
+A font can also be added from its bytes, for all later documents of the engine. The answer is the
+number of faces in the file (a collection has several).
 
-```php
-use Pdfblaze\Pdfblaze;
-
-$faces = Pdfblaze::engine()->addFont(file_get_contents(__DIR__.'/resources/fonts/HouseFont.otf'));
+```rust
+let faces = engine.add_font_data(std::fs::read("resources/fonts/HouseFont.otf")?)?;
 ```
 
-In Laravel, use the facade's engine: `Pdfblaze::engine()->addFont($bytes)`. The engine keeps the font
-and hands it to a new worker whenever one starts. Prefer font directories for fonts you always need:
-`addFont()` sends the font through the pipe to the worker each time a worker starts.
+Over the worker protocol, the caller sends the file in an `F` frame and the worker answers with
+`K` and the number of faces ([protocol.md](protocol.md#fonts)). A new worker does not know the
+fonts of the one before, so a caller that restarts workers sends them again. Prefer font
+directories for fonts you always need.
 
 ## Load fonts with @font-face
 
 A document can bring its own fonts. The URLs resolve like those of images: against the base
-directory, from resources handed over, or through the resolver (see [Resources](resources.md)).
+directory, from resources handed over, or through the loader (see [Resources](resources.md)).
 pdfblaze never loads fonts from the network, so a `<link>` to Google Fonts works only through a
-resolver that fetches it ([Resources](resources.md#load-web-fonts-through-the-resolver)); for
+loader that fetches it ([Resources](resources.md#load-web-fonts-through-the-loader)); for
 output that stays the same, download the font files and serve them locally.
 
 ```html
@@ -121,10 +105,9 @@ output that stays the same, download the font files and serve them locally.
 </style>
 ```
 
-```php
-Pdfblaze::html($html)
-    ->baseDirectory(__DIR__.'/resources/pdf')   // fonts/Brand-Regular.woff2 is read from here
-    ->save('invoice.pdf');
+```sh
+# fonts/Brand-Regular.woff2 is read from resources/pdf
+pdfblaze render resources/pdf/invoice.html -o invoice.pdf
 ```
 
 What works, as in Chrome:
@@ -169,7 +152,7 @@ that headers and footers look as they do in Chrome.
 ```
 
 Here the running head is not set in Brand Italic. To fix it, either use the face somewhere in the
-document's content, or load the font from a font directory or with `addFont()` instead of
+document's content, or load the font from a font directory or from memory instead of
 `@font-face`: those fonts are always available, also in margin boxes. Running elements
 (`position: running()`) are part of the content and are not affected.
 
@@ -178,28 +161,20 @@ document's content, or load the font from a font directory or with `addFont()` i
 The generic families `serif`, `sans-serif` and `monospace` have no fonts of their own in pdfblaze.
 Tell pdfblaze which families they stand for:
 
-```php
-use Pdfblaze\Engine;
-use Pdfblaze\Pdfblaze;
-
-Pdfblaze::useEngine(new Engine(
-    fontDirectories: [__DIR__.'/resources/fonts'],
-    sansSerif: 'Inter',
-    serif: 'Source Serif 4',
-    monospace: 'JetBrains Mono',
-));
+```sh
+pdfblaze render invoice.html -o invoice.pdf --font-dir resources/fonts \
+  --sans-serif Inter --serif "Source Serif 4" --monospace "JetBrains Mono"
 ```
 
-```php
-// config/pdfblaze.php (Laravel)
-'families' => [
-    'sans-serif' => 'Inter',
-    'serif' => 'Source Serif 4',
-    'monospace' => 'JetBrains Mono',
-],
-```
+`pdfblaze worker` takes the same options. In Rust, `Engine::set_generic_families` sets them:
 
-On the command line, `pdfblaze render` and the worker take `--sans-serif`, `--serif` and `--monospace`.
+```rust
+engine.set_generic_families(
+    Some("Inter".into()),
+    Some("Source Serif 4".into()),
+    Some("JetBrains Mono".into()),
+);
+```
 
 Where a family is not set, pdfblaze chooses:
 
@@ -214,9 +189,9 @@ Where a family is not set, pdfblaze chooses:
 | a family no font has | the `sans-serif` family, else the first family added, else Inter |
 
 "The first family added" is the family of the first font file read from the font directories (in
-alphabetical order of their paths), else of the first `addFont()`. Two consequences:
+alphabetical order of their paths), else of the first font added from memory. Two consequences:
 
-- Text without `font-family` is set in the `serif` family. If you set only `sansSerif`, give your
+- Text without `font-family` is set in the `serif` family. If you set only `--sans-serif`, give your
   `body` a `font-family` too.
 - With several fonts in your directories, name the family in your CSS or set the generic families,
   rather than relying on the first family added.
@@ -228,18 +203,11 @@ every browser.
 
 With system fonts on, the fonts installed on the machine serve too, as in Chrome:
 
-```php
-new Engine(systemFonts: true);
-```
-
-```php
-// config/pdfblaze.php, or PDFBLAZE_SYSTEM_FONTS=true in .env
-'system_fonts' => true,
-```
-
 ```sh
 pdfblaze render page.html -o page.pdf --system-fonts
 ```
+
+`pdfblaze worker` takes `--system-fonts` too; in Rust it is `Engine::add_system_fonts`.
 
 pdfblaze then finds fonts where Chrome finds them:
 
@@ -380,18 +348,11 @@ Chrome writes these in the language of its user interface. pdfblaze writes them 
 language of the control instead: its `lang` (inherited, as from `<html lang="de">`), else the
 engine's `locale`, else American English.
 
-```php
-new Engine(locale: 'de-DE');
-```
-
-```php
-// config/pdfblaze.php, or PDFBLAZE_LOCALE=de-DE in .env
-'locale' => env('PDFBLAZE_LOCALE'),
-```
-
 ```sh
 pdfblaze render form.html -o form.pdf --locale de-DE
 ```
+
+`pdfblaze worker` takes `--locale` too; in Rust it is `Engine::set_locale`.
 
 pdfblaze has Chrome's texts and formats for English (`en-US`, `en-GB`, `en-AU`, `en-IN`), German,
 French (`fr`, `fr-CA`), Spanish (`es`, `es-419` and `es-MX`), Italian, Dutch, Portuguese (`pt-BR`,
@@ -420,14 +381,14 @@ Embedded subsets are also what PDF/A requires, so PDF/A needs no extra font sett
 ## Make output reproducible
 
 With system fonts off (the default), the fonts of a document are exactly the built-in Inter, your
-font directories, the fonts added with `addFont()` and the document's `@font-face` rules. Hyphenation
+font directories, the fonts added from memory and the document's `@font-face` rules. Hyphenation
 dictionaries and line breaking rules are built into pdfblaze. A document therefore renders the same PDF
 on Linux, macOS, Windows and FreeBSD, as long as the fonts and the document are the same.
 
 For byte-identical files, also fix the creation date:
 
-```php
-Pdfblaze::html($html)->created(new DateTimeImmutable('2026-11-02 12:00'))->save('invoice.pdf');
+```sh
+pdfblaze render invoice.html -o invoice.pdf --created 2026-11-02T12:00:00Z
 ```
 
 Commit your fonts with the application (for example in `resources/fonts`) rather than relying on
