@@ -2,7 +2,8 @@
 
 pdfblaze needs its `pdfblaze` binary on every machine that renders PDFs. It is one file without
 dependencies; this page covers builds, servers and processes where installing and running it
-needs a thought.
+needs a thought. [Use it on a server](server.md) is the guide from download to a web
+application; this page is the reference behind it.
 
 ## Install the binary in CI and Docker builds
 
@@ -21,19 +22,9 @@ files in the build's cache if it runs often.
 
 ### Docker
 
-Install the binary in the image that runs it. The binary must match that image's platform: its
-architecture, and glibc or musl ([Alpine](#alpine-and-other-musl-systems)).
-
-```dockerfile
-FROM debian:bookworm-slim
-
-ARG PDFBLAZE=https://github.com/sundarshahi/pdfblaze/releases/download/v1.4.0
-ADD $PDFBLAZE/pdfblaze-x86_64-unknown-linux-gnu $PDFBLAZE/SHA256SUMS /tmp/pdfblaze/
-RUN cd /tmp/pdfblaze \
- && sha256sum --check --ignore-missing SHA256SUMS \
- && install -m 755 pdfblaze-x86_64-unknown-linux-gnu /usr/local/bin/pdfblaze \
- && rm -r /tmp/pdfblaze
-```
+Install the binary in the image that runs it, for that image's architecture, and glibc or musl
+([Alpine](#alpine-and-other-musl-systems)). [Use it on a server](server.md#in-a-docker-image) has
+a Dockerfile for `linux/amd64` and `linux/arm64`.
 
 ## Alpine and other musl systems
 

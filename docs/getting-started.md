@@ -32,9 +32,9 @@ install -m 755 pdfblaze-x86_64-unknown-linux-gnu /usr/local/bin/pdfblaze
 pdfblaze --version
 ```
 
-The binary needs no system libraries and no installed fonts. [deployment.md](deployment.md)
-covers Docker, Alpine, servers without access to GitHub and verifying a binary; a checkout of the
-repository builds it with `cargo build --release -p pdfblaze-cli` as `target/release/pdfblaze`.
+The binary needs no system libraries and no installed fonts. [server.md](server.md) covers
+servers and Docker images; [deployment.md](deployment.md) covers Alpine, servers without access to
+GitHub and verifying a binary. A checkout of the repository builds it with `cargo build --release -p pdfblaze-cli` as `target/release/pdfblaze`.
 
 ## Your first PDF
 
@@ -121,6 +121,7 @@ over its pipes ([protocol.md](protocol.md)); the engine is also a [Rust crate](r
 
 ## Where to go next
 
+- [server.md](server.md): print PDFs from your web application on a server.
 - [cli.md](cli.md): every option of the command line.
 - [protocol.md](protocol.md): the worker protocol, for many documents from one process.
 - [rust.md](rust.md): the engine as a Rust crate.

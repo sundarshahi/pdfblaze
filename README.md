@@ -1,99 +1,123 @@
+<h1 align="center">pdfblaze</h1>
+
+<p align="center">
+  <strong>HTML and CSS to PDF, the way Chrome prints it, without Chrome.</strong><br>
+  Invoices, quotes, receipts and reports from one small Rust binary: no browser, no Node, no network.
+</p>
+
 <p align="center">
   <a href="https://github.com/sundarshahi/pdfblaze/actions/workflows/ci.yml"><img src="https://github.com/sundarshahi/pdfblaze/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
+  <a href="https://github.com/sundarshahi/pdfblaze/releases/latest"><img src="https://img.shields.io/github/v/release/sundarshahi/pdfblaze?label=release" alt="Latest release"></a>
+  <a href="#license"><img src="https://img.shields.io/badge/license-MIT%20or%20Apache--2.0-blue" alt="License: MIT or Apache-2.0"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/sundarshahi/pdfblaze/tree/main/docs"><strong>Documentation</strong></a>
+  <a href="https://github.com/sundarshahi/pdfblaze/blob/main/docs/getting-started.md"><strong>Getting started</strong></a> ·
+  <a href="https://github.com/sundarshahi/pdfblaze/blob/main/docs/server.md"><strong>Use it on a server</strong></a> ·
+  <a href="https://github.com/sundarshahi/pdfblaze/tree/main/docs">Documentation</a> ·
+  <a href="https://github.com/sundarshahi/pdfblaze/blob/main/docs/css.md">CSS reference</a> ·
+  <a href="https://github.com/sundarshahi/pdfblaze/releases">Download</a>
 </p>
-
-# pdfblaze
-
-HTML and CSS to PDF, without a browser. One small native binary: Rust, no Chrome, no Python, no
-network.
 
 ```sh
 pdfblaze render invoice.html -o invoice.pdf
-# or as a pipe, from any language:
-cat invoice.html | pdfblaze render - -o - --root ./assets > invoice.pdf
 ```
 
-On real quote and invoice templates (English, Arabic right to left, Hindi), a one-page document
-takes 19–24 ms and 26–27 MiB, where WeasyPrint takes 0.8–1.3 s and 78–83 MiB; a quote of 500
-rows (31 pages) takes 0.09 s and 42 MiB, where WeasyPrint takes 6.5–7.9 s and 141 MiB, and one of
-2,000 rows (119 pages) 0.3 s and 86 MiB (Apple silicon, a new process per document, peak
-resident memory).
+## Why pdfblaze
 
-> **Status:** stable since 1.0. It renders real invoices and reports (Quittio's invoice template,
-> Tailwind-style pages) like Chrome prints them, and the CSS coverage keeps growing. Only a major
-> release changes the API; [Stability](https://github.com/sundarshahi/pdfblaze/blob/main/docs/stability.md) says what is
-> covered and how deprecations work. Design decisions are recorded in [docs/adr](https://github.com/sundarshahi/pdfblaze/tree/main/docs/adr).
+Printing PDFs usually means running a headless Chrome next to your application, or an engine
+that stops at CSS 2, without flex or grid. pdfblaze is a native engine written in Rust that lays out modern
+CSS the way Chrome prints it, in one file you copy onto the server.
 
-pdfblaze turns HTML and CSS into PDF the way Chrome prints them. There is no Chrome, Puppeteer or
-Node to install, no Docker image and no system library: the rendering happens in a native engine
-written in Rust, one binary for each platform. Use it on the command line, from any language
-through standard input and output or as a worker process, or as a Rust crate.
+| Quote template | pdfblaze | WeasyPrint |
+|---|---|---|
+| One page | **19–24 ms**, 26–27 MiB | 0.8–1.3 s, 78–83 MiB |
+| 500 rows, 31 pages | **0.09 s**, 42 MiB | 6.5–7.9 s, 141 MiB |
+| 2,000 rows, 119 pages | **0.3 s**, 84 MiB | – |
 
-- **Simple:** one binary to download, for Linux (x64 and arm64, glibc or musl, so Alpine too),
-  macOS (Intel and Apple silicon), Windows x64 and FreeBSD x64. Every platform prints the same
-  PDF.
-- **Fast:** a one-page invoice in about 1.5 ms once the worker runs, ten pages in about 12 ms
-  (Apple M3, tagged PDF); the first document of a new process takes about 8 ms.
-- **Faithful:** modern CSS (flex, grid, Tailwind v4 included) renders the way it does in Chrome;
-  page breaks, running headers, page counters and repeated table headers work the way print CSS
+<sub>Real quote and invoice templates in English, Arabic (right to left) and Hindi; a new process
+per document, peak resident memory, Apple silicon. A running worker prints a one-page invoice in
+about 1.5 ms.</sub>
+
+- **Simple:** one binary for Linux (x64 and arm64, glibc or musl, so Alpine too), macOS (Intel
+  and Apple silicon), Windows x64 and FreeBSD x64. Every platform prints the same PDF, byte for
+  byte.
+- **Faithful:** flex, grid, Tailwind v4, custom properties and `:has()` render as in Chrome; page
+  breaks, running headers, "page 2 of 5" and repeated table headers work the way print CSS
   specifies them.
-- **Standards:** PDF/A-3 with ZUGFeRD/Factur-X attachments and accessible PDF (PDF/UA) built in.
-- **Safe:** no network access, no files outside the directory you allow, no scripts; the engine has
-  no `unsafe` code of its own (the command line has one call of glibc's `malloc_trim`).
+- **Standards:** PDF/A-1b to PDF/A-4, ZUGFeRD/Factur-X e-invoices, accessible PDF (PDF/UA),
+  passwords and digital signatures, built in.
+- **Safe:** no network access, no files outside the directory you allow, no scripts, and a sandbox
+  on Linux; the engine has no `unsafe` code of its own (the command line has one call of glibc's
+  `malloc_trim`).
 
-Dompdf and mPDF stop at CSS 2 with some extensions, without flex or grid; Browsershot, Snappy and
-Gotenberg need a browser or a service. pdfblaze sits in between: one small binary with the CSS of
-a browser. The [comparison](#compared-with-other-renderers) below shows their features side by
-side.
+> **Status:** stable since 1.0. Only a major release changes the API;
+> [Stability](https://github.com/sundarshahi/pdfblaze/blob/main/docs/stability.md) says what is
+> covered and how deprecations work. Design decisions are recorded in
+> [docs/adr](https://github.com/sundarshahi/pdfblaze/tree/main/docs/adr).
 
-## Installation
+## Quick start
 
-Download the binary for your platform from the
-[releases](https://github.com/sundarshahi/pdfblaze/releases), check it against `SHA256SUMS` and
-put it on the `PATH`:
+**1. Install** the binary for your platform from the
+[releases](https://github.com/sundarshahi/pdfblaze/releases), checked against `SHA256SUMS`:
 
 ```sh
 gh release download v1.4.0 -R sundarshahi/pdfblaze -p pdfblaze-x86_64-unknown-linux-gnu -p SHA256SUMS
 sha256sum --check --ignore-missing SHA256SUMS
-install -m 755 pdfblaze-x86_64-unknown-linux-gnu /usr/local/bin/pdfblaze
+sudo install -m 755 pdfblaze-x86_64-unknown-linux-gnu /usr/local/bin/pdfblaze
 ```
 
-[Getting started](https://github.com/sundarshahi/pdfblaze/blob/main/docs/getting-started.md) walks through the first PDF;
-[Deployment](https://github.com/sundarshahi/pdfblaze/blob/main/docs/deployment.md) covers Docker, Alpine, servers without access to GitHub and
-binaries of your own.
+**2. Write** the document as HTML and CSS, with the page set up in CSS:
 
-## Usage
+```html
+<!doctype html>
+<html lang="en">
+<title>Invoice 2026-0042</title>
+<style>
+  @page { size: A4; margin: 20mm; @bottom-right { content: "Page " counter(page) " of " counter(pages) } }
+</style>
+<h1>Invoice 2026-0042</h1>
+```
+
+**3. Render** it:
 
 ```sh
-pdfblaze render resources/pdf/invoice.html -o invoice.pdf \
-  --root resources \
-  --font-dir resources/fonts \
-  --pdfa 3b --factur-x invoice.xml   # ZUGFeRD / Factur-X
+pdfblaze render invoice.html -o invoice.pdf
+```
+
+[Getting started](https://github.com/sundarshahi/pdfblaze/blob/main/docs/getting-started.md) walks
+through images, fonts and the first PDF from code.
+
+## Use it from your application
+
+pdfblaze is a program your application starts, not a service to run: HTML goes in on standard
+input, the PDF comes out on standard output. From Ruby:
+
+```ruby
+pdf, errors, status = Open3.capture3("pdfblaze", "render", "-", "-o", "-",
+                                     stdin_data: html, binmode: true, chdir: "app/pdf")
+```
+
+For a web application, keep a few `pdfblaze worker` processes running and send them documents
+through their pipes; ready clients for [Ruby](examples/worker.rb) and
+[Python](examples/worker.py) are one file each.
+[Use it on a server](https://github.com/sundarshahi/pdfblaze/blob/main/docs/server.md) covers
+installing on Linux and in Docker, Rails, Django, Node and Go, a pool of workers, limits and a
+checklist before going live.
+
+More of the command line:
+
+```sh
+pdfblaze render invoice.html -o invoice.pdf --root resources --font-dir resources/fonts \
+  --pdfa 3b --factur-x invoice.xml                      # ZUGFeRD / Factur-X e-invoice
 pdfblaze render letter.html -o letter.pdf --accessible   # PDF/UA-1
 pdfblaze merge invoice.pdf terms.pdf -o batch.pdf
 ```
 
 CSS that was ignored and resources that are missing are reported on standard error with their
-position; `--strict` fails on them. From any other language, pipe the HTML in and the PDF out, as
-in Python:
-
-```python
-import subprocess
-
-pdf = subprocess.run(["pdfblaze", "render", "-", "-o", "-"], input=html.encode(),
-                     capture_output=True, check=True, cwd="resources/pdf").stdout
-```
-
-To render many documents, keep a `pdfblaze worker` running and send it documents through its
-pipes ([worker protocol](https://github.com/sundarshahi/pdfblaze/blob/main/docs/protocol.md)).
-
-The page size, margins, headers and footers come from `@page` rules in the document, the PDF's
-title from `<title>` and its language from `<html lang>`, as in a browser. Everything else is in
-the [documentation](https://github.com/sundarshahi/pdfblaze/tree/main/docs).
+position; `--strict` fails on them. Page size, margins, headers and footers come from `@page`
+rules in the document, the PDF's title from `<title>` and its language from `<html lang>`, as in
+a browser.
 
 ## Compared with other renderers
 
@@ -216,6 +240,7 @@ with a C FFI.
 | `docs/adr` | Architecture decision records |
 | `docs/protocol.md` | The worker protocol between the binary and its callers |
 | `docs/releasing.md` | How a release reaches GitHub |
+| `examples` | Clients of the worker for Ruby and Python, one file each |
 | `tests/corpus` | Test documents |
 | `bench` | Benchmarks against other engines |
 | `tools` | Scripts for references and comparisons |
