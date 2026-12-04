@@ -160,6 +160,8 @@ impl TreeSink for Sink {
     fn finish(self) -> Document {
         let mut nodes = self.nodes.into_inner();
         limit_depth(&mut nodes);
+        // The nodes are pushed one by one, which leaves up to as many again to spare.
+        nodes.shrink_to_fit();
         Document {
             nodes,
             quirks_mode: self.quirks_mode.get() == QuirksMode::Quirks,
@@ -203,7 +205,7 @@ impl TreeSink for Sink {
             line: self.line.get(),
         };
         element.cache_id_and_classes();
-        self.push(NodeKind::Element(element))
+        self.push(NodeKind::Element(Box::new(element)))
     }
 
     fn create_comment(&self, _text: StrTendril) -> NodeId {
@@ -242,12 +244,10 @@ impl TreeSink for Sink {
 
     fn get_template_contents(&self, target: &NodeId) -> NodeId {
         match &self.nodes.borrow()[target.index()].kind {
-            NodeKind::Element(ElementData {
-                template_contents: Some(contents),
-                ..
-            }) => *contents,
-            _ => panic!("get_template_contents called on a node that is not a template"),
+            NodeKind::Element(element) => element.template_contents,
+            _ => None,
         }
+        .expect("get_template_contents called on a node that is not a template")
     }
 
     fn same_node(&self, x: &NodeId, y: &NodeId) -> bool {

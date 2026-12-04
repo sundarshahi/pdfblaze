@@ -108,7 +108,8 @@ impl ElementData {
 pub enum NodeKind {
     Document,
     Doctype,
-    Element(ElementData),
+    /// Boxed, so that the many text nodes do not take an element's room in the node array.
+    Element(Box<ElementData>),
     Text(String),
     Comment,
     ProcessingInstruction,
@@ -166,7 +167,14 @@ impl Document {
         budget::check_time_now();
         budget::charge(
             budget::Kind::Document,
-            (self.nodes.len() * size_of::<Node>() + markup) as u64,
+            (self.nodes.len() * size_of::<Node>()
+                + self
+                    .nodes
+                    .iter()
+                    .filter(|node| matches!(node.kind, NodeKind::Element(_)))
+                    .count()
+                    * size_of::<ElementData>()
+                + markup) as u64,
         );
         self
     }
@@ -344,6 +352,19 @@ impl Iterator for Descendants<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The node array is held through layout: a node is as small as a text node needs (the data
+    /// of elements is boxed), and the array has no room to spare.
+    #[test]
+    fn holds_the_nodes_compactly() {
+        assert!(
+            size_of::<Node>() <= 72,
+            "a node takes {} bytes",
+            size_of::<Node>()
+        );
+        let document = Document::parse_html(&"<p>row <b>x</b></p>\n".repeat(1_000));
+        assert_eq!(document.nodes.capacity(), document.nodes.len());
+    }
 
     #[test]
     fn parses_a_document_like_a_browser() {
