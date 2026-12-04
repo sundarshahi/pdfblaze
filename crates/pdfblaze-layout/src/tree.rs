@@ -803,6 +803,7 @@ impl BoxTree {
                 pending_marker: RefCell::default(),
                 pending_first_letter: RefCell::default(),
                 pending_first_line: RefCell::default(),
+                anonymous: RefCell::default(),
                 targets: &targets,
                 counter_styles: &counter_styles,
                 snapshots: snapshots.then(RefCell::default),
@@ -1207,6 +1208,9 @@ struct Builder<'a> {
     pending_first_letter: RefCell<Option<Arc<ComputedStyle>>>,
     /// The same for `::first-line`.
     pending_first_line: RefCell<Option<Arc<ComputedStyle>>>,
+    /// The style of the anonymous blocks around inline content, by the values of their parent
+    /// (kept alive with it): a table of 2,000 rows has 2,000 such blocks, all alike.
+    anonymous: RefCell<FxHashMap<usize, (ComputedStyle, ComputedStyle)>>,
     /// What the `target-*()` functions refer to, from a first layout.
     targets: &'a Targets,
     counter_styles: &'a CounterStyles,
@@ -1808,15 +1812,25 @@ impl Builder<'_> {
         }
         if has_content(&items) {
             tree.link_ruby_columns(&items);
-            let mut style = anonymous_style(parent);
-            // An anonymous item of a `-webkit-box` is sized like its other items.
-            pdfblaze_style::webkit_box::finish_item(&mut style, parent);
+            let mut style = self
+                .anonymous
+                .borrow_mut()
+                .entry(parent.values_address())
+                .or_insert_with(|| (ComputedStyle::clone(parent), anonymous_style(parent)))
+                .1
+                .clone();
+            // An anonymous item of a `-webkit-box` is sized like its other items. (Only then are
+            // the shared values written to, which copies them.)
+            if pdfblaze_style::webkit_box::is_flex_box(parent) {
+                pdfblaze_style::webkit_box::finish_item(&mut style, parent);
+            }
             // Only the first line of the element is indented: that of an anonymous block after
             // a block in the flow is not (CSS 2.1, §16.1; as in Chrome).
             if children.iter().any(|&child| {
                 let child = &tree.get(child).style;
                 !child.is_out_of_flow() && !child.is_floating()
-            }) {
+            }) && style.text_indent != LengthPercentage::ZERO
+            {
                 style.text_indent = LengthPercentage::ZERO;
             }
             let style = Arc::new(style);

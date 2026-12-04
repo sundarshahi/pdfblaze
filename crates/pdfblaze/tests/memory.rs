@@ -30,8 +30,8 @@ unsafe impl GlobalAlloc for Counting {
 
     unsafe fn realloc(&self, ptr: *mut u8, layout: Layout, new_size: usize) -> *mut u8 {
         if new_size > layout.size() {
-            let held = HELD.fetch_add(new_size - layout.size(), Ordering::Relaxed)
-                + (new_size - layout.size());
+            let held =
+                HELD.fetch_add(new_size - layout.size(), Ordering::Relaxed) + (new_size - layout.size());
             PEAK.fetch_max(held, Ordering::Relaxed);
         } else {
             HELD.fetch_sub(layout.size() - new_size, Ordering::Relaxed);
@@ -72,6 +72,14 @@ fn a_long_collapsed_table_peaks_within_its_bound() {
     PEAK.store(before, Ordering::Relaxed);
     let output = engine.render(&document).unwrap();
     let peak = PEAK.load(Ordering::Relaxed) - before;
-    eprintln!("{} pages, heap peak {:.1} MiB", output.pages, peak as f64 / MIB as f64);
-    assert!(peak < 27 * MIB / 2, "heap peak {:.1} MiB", peak as f64 / MIB as f64);
+    eprintln!(
+        "{} pages, heap peak {:.1} MiB",
+        output.pages,
+        peak as f64 / MIB as f64
+    );
+    assert!(
+        peak < 27 * MIB / 2,
+        "heap peak {:.1} MiB",
+        peak as f64 / MIB as f64
+    );
 }

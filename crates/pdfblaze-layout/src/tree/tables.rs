@@ -848,6 +848,28 @@ mod tests {
 
     const CELL: &str = "display: table-cell";
 
+    /// The anonymous blocks around the text of cells alike share one set of values (each a style
+    /// of its own still, which layout tells boxes apart by), rather than a copy per row.
+    #[test]
+    fn shares_the_values_of_anonymous_blocks_in_cells_alike() {
+        let tree = build(&format!(
+            "<table>{}</table>",
+            "<tr><td>a<div>b</div></td></tr>".repeat(100)
+        ));
+        let anonymous: Vec<&std::sync::Arc<pdfblaze_style::ComputedStyle>> = (0..tree.boxes.len())
+            .map(|index| tree.get(BoxId(index as u32)))
+            .filter(|layout_box| {
+                layout_box.node.is_none()
+                    && !layout_box.generated
+                    && matches!(layout_box.kind, BoxKind::Inline { .. })
+            })
+            .map(|layout_box| &layout_box.style)
+            .collect();
+        assert_eq!(anonymous.len(), 100);
+        assert!(anonymous.iter().all(|style| style.shares_values(anonymous[0])));
+        assert!(!std::sync::Arc::ptr_eq(anonymous[0], anonymous[1]));
+    }
+
     #[test]
     fn keeps_the_backgrounds_of_columns_and_column_groups() {
         let tree = build(

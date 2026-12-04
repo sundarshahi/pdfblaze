@@ -63,6 +63,11 @@ impl ComputedStyle {
     pub fn shares_values(&self, other: &Self) -> bool {
         Arc::ptr_eq(&self.0, &other.0)
     }
+
+    /// The address of the values, the same for styles that share them: a key while `self` lives.
+    pub fn values_address(&self) -> usize {
+        Arc::as_ptr(&self.0) as usize
+    }
 }
 
 impl From<ComputedValues> for ComputedStyle {

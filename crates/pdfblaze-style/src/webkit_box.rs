@@ -59,7 +59,7 @@ impl Default for LegacyBox {
 }
 
 /// Whether a style is that of a `-webkit-box` laid out as a flex container.
-fn is_flex_box(style: &ComputedValues) -> bool {
+pub fn is_flex_box(style: &ComputedValues) -> bool {
     style.legacy_box.is_box
         && matches!(
             style.display,
