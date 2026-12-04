@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Runs the reftests of web-platform-tests with Fagus: checks out the tests (tools/wpt/fetch.sh),
-# builds the harness and runs it. Tests and references are both rendered by Fagus, drawn by
+# Runs the reftests of web-platform-tests with Pdfblaze: checks out the tests (tools/wpt/fetch.sh),
+# builds the harness and runs it. Tests and references are both rendered by Pdfblaze, drawn by
 # Poppler's pdftoppm at 96 dpi and compared with the fuzziness each test allows. Tests without
 # a reference run against ours in tools/wpt/references where there is one (the test's path with
 # -ref). It needs git and pdftoppm (poppler-utils).
@@ -15,17 +15,17 @@
 # to target/wpt/results/expectations.txt. It fails if a test fails that tools/wpt/expectations.txt
 # does not expect to fail; tests that pass although they are expected to fail are listed.
 #
-# FAGUS_CONFORMANCE names a harness binary built before (otherwise cargo builds it), JOBS the
-# number of tests at once, PDFTOPPM another pdftoppm. More options: fagus-conformance wpt --help.
+# PDFBLAZE_CONFORMANCE names a harness binary built before (otherwise cargo builds it), JOBS the
+# number of tests at once, PDFTOPPM another pdftoppm. More options: pdfblaze-conformance wpt --help.
 set -euo pipefail
 
 root=$(cd "$(dirname "$0")/../.." && pwd)
 cd "$root"
 tools/wpt/fetch.sh target/wpt/checkout
-harness=${FAGUS_CONFORMANCE:-}
+harness=${PDFBLAZE_CONFORMANCE:-}
 if [[ -z $harness ]]; then
-  cargo build --release --locked -p fagus-testkit
-  harness=target/release/fagus-conformance
+  cargo build --release --locked -p pdfblaze-testkit
+  harness=target/release/pdfblaze-conformance
 fi
 jobs=()
 [[ -z ${JOBS:-} ]] || jobs=(--jobs "$JOBS")

@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """Renders the benchmark invoice of tools/gen.py at 0, 3, 150 and 1,700 lines (1, 1, 10 and about
-100 pages) with `fagus render --repeat` and fails if a median exceeds its budget times FACTOR.
+100 pages) with `pdfblaze render --repeat` and fails if a median exceeds its budget times FACTOR.
 
 Usage: tools/bench-smoke.py [OUT_DIR]
 
-The budgets are those Fagus is built to (bench/README.md measures it): 2.5 ms for the invoice
+The budgets are those Pdfblaze is built to (bench/README.md measures it): 2.5 ms for the invoice
 without lines, 5 / 35 / 300 ms for 1 / 10 / 100 pages, and 10 ms for one page with the start of a
 new process. FACTOR (default 3) leaves room for slow and noisy machines such as CI runners, so the
 check only catches gross regressions; a median over its limit is measured again before it fails.
-FAGUS names the binary (default target/release/fagus). The results are printed and, on GitHub
+PDFBLAZE names the binary (default target/release/pdfblaze). The results are printed and, on GitHub
 Actions, added to the job summary.
 """
 
@@ -23,7 +23,7 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-FAGUS = os.environ.get("FAGUS", str(ROOT / "target" / "release" / "fagus"))
+PDFBLAZE = os.environ.get("PDFBLAZE", str(ROOT / "target" / "release" / "pdfblaze"))
 FACTOR = float(os.environ.get("FACTOR", "3"))
 
 # Name, invoice lines, renders in one engine, budget in milliseconds.
@@ -41,19 +41,19 @@ ATTEMPTS = 3
 def render(document: Path, repeat: int) -> tuple[int, float]:
     """Renders a document `repeat` times in one engine; returns the pages and the median."""
     result = subprocess.run(
-        [FAGUS, "render", str(document), "-o", str(document.with_suffix(".pdf")), "--timings", "--repeat", str(repeat)],
+        [PDFBLAZE, "render", str(document), "-o", str(document.with_suffix(".pdf")), "--timings", "--repeat", str(repeat)],
         capture_output=True,
         text=True,
         check=True,
     )
     match = re.search(r"^(\d+) pages?, median ([\d.]+) ms", result.stderr, re.MULTILINE)
     if not match:
-        sys.exit(f"no timings in the output of fagus:\n{result.stderr}")
+        sys.exit(f"no timings in the output of pdfblaze:\n{result.stderr}")
     return int(match.group(1)), float(match.group(2))
 
 
 def main() -> int:
-    out = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(tempfile.mkdtemp(prefix="fagus-bench-"))
+    out = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(tempfile.mkdtemp(prefix="pdfblaze-bench-"))
     (out / "fonts").mkdir(parents=True, exist_ok=True)
     for font in ("Inter-Regular.ttf", "Inter-Bold.ttf"):
         shutil.copy(ROOT / "tests" / "fonts" / font, out / "fonts" / font)
@@ -84,7 +84,7 @@ def main() -> int:
 
     # A new process per PDF, as PHP-FPM starts one: the time from the start of the process to its
     # end, with the 1-page invoice.
-    command = [FAGUS, "render", str(documents[3]), "-o", str(out / "process.pdf")]
+    command = [PDFBLAZE, "render", str(documents[3]), "-o", str(out / "process.pdf")]
     subprocess.run(command, check=True)
     median = float("inf")
     for _ in range(ATTEMPTS):

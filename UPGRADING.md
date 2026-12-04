@@ -21,10 +21,10 @@ every change.
   Media 3 specifies; the declaration is ignored with a `css.invalid-value` diagnostic. Before, the
   box showed the first running element only. Put the pieces into one running element (the page
   number with `counter(page)` in `::after`), or use the neighbouring margin boxes. *(1.0.0)*
-- **`Output::layout` in Rust.** `fagus::Output` has a new field, `layout` (`None` unless the
+- **`Output::layout` in Rust.** `pdfblaze::Output` has a new field, `layout` (`None` unless the
   document asked with `report_layout(true)`). *(1.0.0)*
 - **`#[non_exhaustive]` types in Rust.** The public enums and the structs with public fields of
-  the crate `fagus` that may grow are `#[non_exhaustive]`, so that later minor releases can add to
+  the crate `pdfblaze` that may grow are `#[non_exhaustive]`, so that later minor releases can add to
   them ([Rust library](docs/rust.md#stability)). Struct literals of them no longer compile outside
   the crate:
   - `Attachment { name, mime_type, description, relationship, data }` becomes

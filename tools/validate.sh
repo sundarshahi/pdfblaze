@@ -2,7 +2,7 @@
 # Renders the corpus plain, encrypted, as PDF/A (1b, 2a, 2b, 2u, 3a, 3b, 3u, 4, 4e, 4f), as PDF/UA-1
 # (also encrypted, once without and once with a user password) and as Factur-X invoices, the
 # invoices also signed (with the test keys of tests/signing): when rendered, and afterwards by
-# `fagus sign`, as a PDF stored and signed later (Factur-X unsigned and signed already, PDF/A-1b,
+# `pdfblaze sign`, as a PDF stored and signed later (Factur-X unsigned and signed already, PDF/A-1b,
 # PDF/UA-1 with an invisible signature, and with a visible one placed by `--sign-area`: Factur-X
 # as PDF/A-3a and PDF/UA-1, PDF/A-1b and 2b); the pages with raster images
 # also with their images as JPEGs (--image-quality 80: plain, as PDF/A-1b, 2b and 3u and as
@@ -21,14 +21,14 @@
 #   --subset   only tests/corpus/*.html, the invoices and the Quittio documents (about 20 pages
 #              instead of 240), for a quick check
 #
-# The tools are downloaded at the versions below into FAGUS_TOOLS (default target/validate-tools)
+# The tools are downloaded at the versions below into PDFBLAZE_TOOLS (default target/validate-tools)
 # and checked against their SHA-256, unless VERAPDF (the verapdf script), MUSTANG (the Mustang CLI
 # jar) or QPDF (the qpdf binary) name others. veraPDF and Mustang need Java 11 or later.
-# FAGUS names the binary (default target/release/fagus), JOBS the number of renders at once.
-# FAGUS_OPTIONS holds further options for every render, separated by spaces, such as
+# PDFBLAZE names the binary (default target/release/pdfblaze), JOBS the number of renders at once.
+# PDFBLAZE_OPTIONS holds further options for every render, separated by spaces, such as
 # "--page-mode attachments --zoom fit-width" to check the files with an initial view.
 #
-# Pages that Fagus refuses for a level (images without alternative text, headings that do not
+# Pages that Pdfblaze refuses for a level (images without alternative text, headings that do not
 # start at h1, characters that the fonts in tests/fonts lack) are left out; the message says why.
 # Any other failure to write a file fails the check. OUT_DIR/pdf is emptied first.
 set -euo pipefail
@@ -46,8 +46,8 @@ if [[ ${1:-} == --subset ]]; then
   shift
 fi
 out=${1:?usage: tools/validate.sh [--subset] OUT_DIR}
-fagus=${FAGUS:-$root/target/release/fagus}
-tools=${FAGUS_TOOLS:-$root/target/validate-tools}
+pdfblaze=${PDFBLAZE:-$root/target/release/pdfblaze}
+tools=${PDFBLAZE_TOOLS:-$root/target/validate-tools}
 jobs=${JOBS:-$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 2)}
 fonts=$root/tests/fonts
 xml=$root/tests/corpus/invoice/factur-x.xml
@@ -184,7 +184,7 @@ render() { # variant name page
     factur-x-signed) options=(--pdfa 3b --factur-x "$xml" --sign-p12 "$root/tests/signing/rsa.p12" --sign-reason Rechnung) ;;
     factur-x-ua-signed) options=(--pdfa 3a --accessible --factur-x "$xml" --sign-p12 "$root/tests/signing/ecdsa.p12") ;;
     1b-signed) options=(--pdfa 1b --sign-p12 "$root/tests/signing/rsa.p12") ;;
-    # Signed afterwards with `fagus sign`, as a PDF stored first.
+    # Signed afterwards with `pdfblaze sign`, as a PDF stored first.
     factur-x-sign-existing)
       options=(--pdfa 3b --factur-x "$xml")
       signing=(--sign-p12 "$root/tests/signing/rsa.p12" --sign-reason Rechnung) ;;
@@ -207,18 +207,18 @@ render() { # variant name page
     *) options=(--pdfa "$1") ;;
   esac
   # The root is tests/, so that pages may use the fonts and images next to the corpus.
-  # shellcheck disable=SC2086 # FAGUS_OPTIONS is split into its options
-  FAGUS_SIGN_PASSWORD=fagus-test-only "$fagus" render "$3" -o "$pdfs/$2.$1.pdf" --font-dir "$fonts" \
-    --root "$root/tests" ${options[@]+"${options[@]}"} ${FAGUS_OPTIONS:-} 2> "$pdfs/$2.$1.log" || true
+  # shellcheck disable=SC2086 # PDFBLAZE_OPTIONS is split into its options
+  PDFBLAZE_SIGN_PASSWORD=fagus-test-only "$pdfblaze" render "$3" -o "$pdfs/$2.$1.pdf" --font-dir "$fonts" \
+    --root "$root/tests" ${options[@]+"${options[@]}"} ${PDFBLAZE_OPTIONS:-} 2> "$pdfs/$2.$1.log" || true
   if [[ ${#signing[@]} -gt 0 && -f $pdfs/$2.$1.pdf ]]; then
     mv "$pdfs/$2.$1.pdf" "$pdfs/$2.$1.unsigned"
-    FAGUS_SIGN_PASSWORD=fagus-test-only "$fagus" sign "$pdfs/$2.$1.unsigned" -o "$pdfs/$2.$1.pdf" \
+    PDFBLAZE_SIGN_PASSWORD=fagus-test-only "$pdfblaze" sign "$pdfs/$2.$1.unsigned" -o "$pdfs/$2.$1.pdf" \
       "${signing[@]}" 2>> "$pdfs/$2.$1.log" || true
     rm -f "$pdfs/$2.$1.unsigned"
   fi
 }
 export -f render
-export fagus fonts root xml pdfs FAGUS_OPTIONS=${FAGUS_OPTIONS:-}
+export pdfblaze fonts root xml pdfs PDFBLAZE_OPTIONS=${PDFBLAZE_OPTIONS:-}
 xargs -P "$jobs" -L 1 bash -c 'render "$@"' _ < "$out/renders.txt"
 
 # The PDF/UA-1 files merged with their links and tags, which makes PDF/UA-1 files too.
@@ -239,7 +239,7 @@ for variant in all repeated later; do
     repeated) files=(${repeated[@]+"${repeated[@]}"}) ;;
     later) files=(${later[@]+"${later[@]}"}) ;;
   esac
-  "$fagus" merge ${files[@]+"${files[@]}"} --keep-links --keep-tags --title "Merged corpus" --language en \
+  "$pdfblaze" merge ${files[@]+"${files[@]}"} --keep-links --keep-tags --title "Merged corpus" --language en \
     -o "$pdfs/merged-$variant.ua-merge.pdf" 2> "$pdfs/merged-$variant.ua-merge.log" || true
   echo "ua-merge merged-$variant -" >> "$out/renders.txt"
 done
@@ -299,8 +299,8 @@ while read -r variant name _; do
   esac
 done < "$out/renders.txt"
 refused=$(wc -l < "$out/refused.txt" | tr -d ' ')
-echo "$refused renders refused by Fagus as not conforming, see $out/refused.txt"
-summary+=("| Refused by Fagus as not conforming | $refused | | |")
+echo "$refused renders refused by Pdfblaze as not conforming, see $out/refused.txt"
+summary+=("| Refused by Pdfblaze as not conforming | $refused | | |")
 
 # qpdf: the structure of every file (cross-reference table, streams, object streams), decrypted
 # with the user password where it is encrypted (the owner password where there is no user

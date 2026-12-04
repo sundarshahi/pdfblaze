@@ -2,7 +2,7 @@
 //! which takes different ways through the engine.
 #![no_main]
 
-use fagus::Document;
+use pdfblaze::Document;
 use libfuzzer_sys::fuzz_target;
 
 const HTML: &str = "<img src=s.svg><img src=s.svg style='width: 20px; filter: blur(1px)'>\
@@ -10,7 +10,7 @@ const HTML: &str = "<img src=s.svg><img src=s.svg style='width: 20px; filter: bl
     <svg width=20 height=20><use href='s.svg#a'/></svg>";
 
 fuzz_target!(|data: &[u8]| {
-    fagus_fuzz::render(&Document::html(HTML).resource("s.svg", data.to_vec()));
-    let svg = fagus_fuzz::text(data);
-    fagus_fuzz::render(&Document::html(format!("<p>x</p>{svg}<p>y</p>")));
+    pdfblaze_fuzz::render(&Document::html(HTML).resource("s.svg", data.to_vec()));
+    let svg = pdfblaze_fuzz::text(data);
+    pdfblaze_fuzz::render(&Document::html(format!("<p>x</p>{svg}<p>y</p>")));
 });

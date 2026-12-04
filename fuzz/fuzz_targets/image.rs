@@ -4,7 +4,7 @@
 //! length), so that the JPEG encoder sees the decoded pixels too.
 #![no_main]
 
-use fagus::Document;
+use pdfblaze::Document;
 use libfuzzer_sys::fuzz_target;
 
 const HTML: &str = "<img src=i><img src=i style='width: 30px; image-orientation: none'>\
@@ -18,5 +18,5 @@ fuzz_target!(|data: &[u8]| {
     if data.len() % 2 == 1 {
         document = document.image_quality((data.len() / 2 % 100 + 1) as u8);
     }
-    fagus_fuzz::render(&document);
+    pdfblaze_fuzz::render(&document);
 });

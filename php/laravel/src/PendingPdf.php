@@ -2,21 +2,21 @@
 
 declare(strict_types=1);
 
-namespace Fagus\Laravel;
+namespace Pdfblaze\Laravel;
 
 use DateInterval;
 use DateTimeInterface;
-use Fagus\Conformance;
-use Fagus\Document;
-use Fagus\Engine;
-use Fagus\InvoiceProfile;
-use Fagus\PageLayout;
-use Fagus\PageMode;
-use Fagus\Pdf;
-use Fagus\Permission;
-use Fagus\Relationship;
-use Fagus\Signature;
-use Fagus\Zoom;
+use Pdfblaze\Conformance;
+use Pdfblaze\Document;
+use Pdfblaze\Engine;
+use Pdfblaze\InvoiceProfile;
+use Pdfblaze\PageLayout;
+use Pdfblaze\PageMode;
+use Pdfblaze\Pdf;
+use Pdfblaze\Permission;
+use Pdfblaze\Relationship;
+use Pdfblaze\Signature;
+use Pdfblaze\Zoom;
 use Illuminate\Contracts\Support\Responsable;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Storage;
@@ -73,7 +73,7 @@ final class PendingPdf implements Responsable
         return $this->with($this->document->resolveMany($resolver));
     }
 
-    public function cache(CacheInterface $cache, DateInterval|int|null $ttl = null, string $prefix = 'fagus.resource.'): self
+    public function cache(CacheInterface $cache, DateInterval|int|null $ttl = null, string $prefix = 'pdfblaze.resource.'): self
     {
         return $this->with($this->document->cache($cache, $ttl, $prefix));
     }

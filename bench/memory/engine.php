@@ -5,7 +5,7 @@
 // bench.php of ../compare with phase markers for driver.py: renders once, prints "@@cold", waits
 // for a line on its input, renders <repeats> times, prints "@@warm", waits again, then prints JSON
 // with the times in milliseconds. "free" does not wait (for several processes at once). The PDF is
-// written to out/<engine>-<document>.pdf. Engines: fagus, dompdf, mpdf, browsershot.
+// written to out/<engine>-<document>.pdf. Engines: pdfblaze, dompdf, mpdf, browsershot.
 
 [, $engine, $file, $repeats] = $argv;
 $marked = ($argv[4] ?? 'marked') === 'marked';

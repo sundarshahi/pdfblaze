@@ -3,7 +3,7 @@
 //! into the PDF.
 #![no_main]
 
-use fagus::Document;
+use pdfblaze::Document;
 use libfuzzer_sys::fuzz_target;
 
 const TEXT: &str = "Hallo Welt! fi ffl 0123 €ÄÖÜß Ωλ Привет مرحبا שלום नमस्ते 漢字 🙂\u{301}";
@@ -19,7 +19,7 @@ const HTML: &str = "<style>@font-face { font-family: F; src: url(f) } \
     <div class=vt>縦書き abc</div><math><mi>x</mi><mo>∑</mo></math>";
 
 fuzz_target!(|data: &[u8]| {
-    let mut fonts = fagus_text::FontDb::new();
+    let mut fonts = pdfblaze_text::FontDb::new();
     if let Ok(faces) = fonts.add_font_data(data.to_vec()) {
         for face in faces {
             let shaped = fonts.shape(face, TEXT);
@@ -28,5 +28,5 @@ fuzz_target!(|data: &[u8]| {
             }
         }
     }
-    fagus_fuzz::render(&Document::html(HTML).resource("f", data.to_vec()));
+    pdfblaze_fuzz::render(&Document::html(HTML).resource("f", data.to_vec()));
 });

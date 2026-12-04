@@ -1,6 +1,6 @@
 # Deployment
 
-Fagus needs its `fagus` binary next to PHP on every server that renders PDFs. The Composer plugin
+pdfblaze needs its `pdfblaze` binary next to PHP on every server that renders PDFs. The Composer plugin
 installs it with `composer install`; this page covers builds, servers and processes where that
 needs a thought.
 
@@ -14,48 +14,48 @@ Builds run Composer without asking, so two things must be in place:
    build it fails instead:
 
    ```text
-   nforst/fagus contains a Composer plugin which is blocked by your allow-plugins config. You may add it to the list if you consider it safe.
+   sundarshahi/pdfblaze contains a Composer plugin which is blocked by your allow-plugins config. You may add it to the list if you consider it safe.
    ```
 
    Commit the entry that answering `y` writes, or add it yourself:
 
    ```sh
-   composer config allow-plugins.nforst/fagus true
+   composer config allow-plugins.sundarshahi/pdfblaze true
    ```
 
 2. **The build can reach GitHub**, where the binaries are attached to the release. Installing
    from a private fork also needs a token that can read it: Composer's
-   (`github-oauth.github.com` in `auth.json` or `COMPOSER_AUTH`), else `FAGUS_GITHUB_TOKEN` or
+   (`github-oauth.github.com` in `auth.json` or `COMPOSER_AUTH`), else `PDFBLAZE_GITHUB_TOKEN` or
    `GITHUB_TOKEN`.
 
 `--no-scripts` does not stop the plugin; `--no-plugins` does. After `--no-plugins`, run
-`vendor/bin/fagus-install`.
+`vendor/bin/pdfblaze-install`.
 
 ### Fail the build without the binary
 
 If the binary cannot be installed, the plugin prints a warning and Composer succeeds; the engine
 then fails at the first PDF. To let a build or deployment fail at `composer install` instead,
-set `FAGUS_INSTALL_STRICT=1` in Composer's environment:
+set `PDFBLAZE_INSTALL_STRICT=1` in Composer's environment:
 
 ```sh
-FAGUS_INSTALL_STRICT=1 composer install --no-dev --no-interaction
+PDFBLAZE_INSTALL_STRICT=1 composer install --no-dev --no-interaction
 ```
 
 ```text
-fagus: There is no fagus binary for OpenBSD on amd64. Build it from source with `cargo build --release` and set FAGUS_BINARY to it.
-fagus: Composer fails because FAGUS_INSTALL_STRICT is set. `vendor/bin/fagus-install` tries again.
+pdfblaze: There is no pdfblaze binary for OpenBSD on amd64. Build it from source with `cargo build --release` and set PDFBLAZE_BINARY to it.
+pdfblaze: Composer fails because PDFBLAZE_INSTALL_STRICT is set. `vendor/bin/pdfblaze-install` tries again.
 ```
 
 Composer then exits with status 1. A branch such as `dev-main` does not fail: it gets the binary
 of the last release, with a warning that the binary may not know what the branch added
 ([troubleshooting.md](troubleshooting.md#a-development-version)). Only a copy of the package that
 lists no binaries fails. To make strict installation the rule for a project, put it into the root
-`composer.json`; `FAGUS_INSTALL_STRICT=0` turns it off again, for example on a machine that uses a
+`composer.json`; `PDFBLAZE_INSTALL_STRICT=0` turns it off again, for example on a machine that uses a
 binary of its own:
 
 ```json
 "extra": {
-    "fagus": {
+    "pdfblaze": {
         "install-strict": true
     }
 }
@@ -64,7 +64,7 @@ binary of its own:
 The variable belongs to the environment that runs Composer (the build or deployment script), not
 to Laravel's `.env`, which Composer does not read.
 
-The plugin keeps downloaded binaries in Composer's cache directory (`<cache-dir>/fagus/<version>/`),
+The plugin keeps downloaded binaries in Composer's cache directory (`<cache-dir>/pdfblaze/<version>/`),
 so a build with a cached Composer directory downloads each binary once.
 
 ### Docker
@@ -96,10 +96,10 @@ FROM php:8.4-fpm-alpine
 WORKDIR /app
 COPY --from=vendor /app/vendor ./vendor
 COPY . .
-RUN vendor/bin/fagus-install
+RUN vendor/bin/pdfblaze-install
 ```
 
-`vendor/bin/fagus-install` keeps a binary that is already there with the right SHA-256 and
+`vendor/bin/pdfblaze-install` keeps a binary that is already there with the right SHA-256 and
 replaces one of another platform.
 
 ## Alpine and other musl systems
@@ -116,61 +116,61 @@ the font directories that fontconfig's configuration lists, else `/usr/share/fon
 
 ## Servers without access to GitHub
 
-Put the files of the release somewhere the server can reach and point `FAGUS_DOWNLOAD_URL` at it:
-a directory or a URL that holds the files under their names in the release, `fagus-<target>`:
+Put the files of the release somewhere the server can reach and point `PDFBLAZE_DOWNLOAD_URL` at it:
+a directory or a URL that holds the files under their names in the release, `pdfblaze-<target>`:
 
 ```text
-fagus-x86_64-unknown-linux-gnu
-fagus-aarch64-unknown-linux-gnu
-fagus-x86_64-unknown-linux-musl
-fagus-aarch64-unknown-linux-musl
-fagus-x86_64-apple-darwin
-fagus-aarch64-apple-darwin
-fagus-x86_64-pc-windows-msvc.exe
-fagus-x86_64-unknown-freebsd
+pdfblaze-x86_64-unknown-linux-gnu
+pdfblaze-aarch64-unknown-linux-gnu
+pdfblaze-x86_64-unknown-linux-musl
+pdfblaze-aarch64-unknown-linux-musl
+pdfblaze-x86_64-apple-darwin
+pdfblaze-aarch64-apple-darwin
+pdfblaze-x86_64-pc-windows-msvc.exe
+pdfblaze-x86_64-unknown-freebsd
 ```
 
 ```sh
-FAGUS_DOWNLOAD_URL=https://artifacts.example.com/fagus/1.0.0 composer install
-FAGUS_DOWNLOAD_URL=/mnt/artifacts/fagus/1.0.0 vendor/bin/fagus-install
+PDFBLAZE_DOWNLOAD_URL=https://artifacts.example.com/pdfblaze/1.0.0 composer install
+PDFBLAZE_DOWNLOAD_URL=/mnt/artifacts/pdfblaze/1.0.0 vendor/bin/pdfblaze-install
 ```
 
 The binary is installed only if its SHA-256 is the one the package lists for its release,
-whatever its source. `FAGUS_DOWNLOAD_URL` applies to the plugin, `vendor/bin/fagus-install` and
-`php artisan fagus:install`.
+whatever its source. `PDFBLAZE_DOWNLOAD_URL` applies to the plugin, `vendor/bin/pdfblaze-install` and
+`php artisan pdfblaze:install`.
 
-`vendor/bin/fagus-install` takes a directory as its argument to install somewhere else than into
-the package; name that path in `FAGUS_BINARY` then:
+`vendor/bin/pdfblaze-install` takes a directory as its argument to install somewhere else than into
+the package; name that path in `PDFBLAZE_BINARY` then:
 
 ```sh
-vendor/bin/fagus-install /opt/fagus
-# The fagus binary is installed at /opt/fagus/fagus.
+vendor/bin/pdfblaze-install /opt/pdfblaze
+# The pdfblaze binary is installed at /opt/pdfblaze/pdfblaze.
 ```
 
 ## Use a binary of your own
 
-`FAGUS_BINARY` names a binary that the engine uses instead of the installed one, for example one
+`PDFBLAZE_BINARY` names a binary that the engine uses instead of the installed one, for example one
 built from source:
 
 ```sh
-cargo build --release -p fagus-cli
-export FAGUS_BINARY=/path/to/fagus/target/release/fagus
+cargo build --release -p pdfblaze-cli
+export PDFBLAZE_BINARY=/path/to/pdfblaze/target/release/pdfblaze
 ```
 
 The engine looks for the binary in this order:
 
-1. The `binary` argument of `Engine` (in Laravel, the `binary` key of `config/fagus.php`).
-2. `FAGUS_BINARY`.
-3. The binary the installer put into the package (now `vendor/nforst/fagus/php/fagus/bin/fagus`,
-   `fagus.exe` on Windows; the place is not API and may change in a minor release, so ask
-   `Installer::install()` for it or set `FAGUS_BINARY`).
-4. `fagus` (`fagus.exe`) on the `PATH`.
+1. The `binary` argument of `Engine` (in Laravel, the `binary` key of `config/pdfblaze.php`).
+2. `PDFBLAZE_BINARY`.
+3. The binary the installer put into the package (now `vendor/sundarshahi/pdfblaze/php/pdfblaze/bin/pdfblaze`,
+   `pdfblaze.exe` on Windows; the place is not API and may change in a minor release, so ask
+   `Installer::install()` for it or set `PDFBLAZE_BINARY`).
+4. `pdfblaze` (`pdfblaze.exe`) on the `PATH`.
 
 A binary named in the first two must exist and be executable, otherwise the engine does not fall
 back but throws:
 
 ```text
-The fagus binary `/usr/local/bin/fagus` could not be started. It does not exist or is not executable.
+The pdfblaze binary `/usr/local/bin/pdfblaze` could not be started. It does not exist or is not executable.
 ```
 
 The binary must speak the package's protocol; use the one of the same release. A binary of
@@ -179,14 +179,14 @@ options newer than itself, and the engine writes a warning to the error log
 ([troubleshooting.md](troubleshooting.md#another-release)).
 
 Under PHP-FPM the pool's environment is cleared by default (`clear_env = yes`), so a
-`FAGUS_BINARY` from the shell does not reach PHP. Set it in the pool
-(`env[FAGUS_BINARY] = /usr/local/bin/fagus`) or pass the path to the engine. In Laravel,
-`FAGUS_BINARY` in `.env` works, also with a cached configuration, as it is read into
-`config('fagus.binary')`.
+`PDFBLAZE_BINARY` from the shell does not reach PHP. Set it in the pool
+(`env[PDFBLAZE_BINARY] = /usr/local/bin/pdfblaze`) or pass the path to the engine. In Laravel,
+`PDFBLAZE_BINARY` in `.env` works, also with a cached configuration, as it is read into
+`config('pdfblaze.binary')`.
 
 ## Windows
 
-- The binary is `fagus.exe` for x64; Windows on ARM is not supported.
+- The binary is `pdfblaze.exe` for x64; Windows on ARM is not supported.
 - There is no timeout: PHP cannot wait for a pipe with a time limit on Windows, so the engine
   waits for each answer as long as it takes.
 - A running binary is locked. Stop the processes that run it (queue workers, Octane) before
@@ -195,9 +195,9 @@ Under PHP-FPM the pool's environment is cleared by default (`clear_env = yes`), 
 
 ## FreeBSD
 
-- The binary is `fagus-x86_64-unknown-freebsd`, for amd64, built on FreeBSD 14 and tested on 14 and 15. It
+- The binary is `pdfblaze-x86_64-unknown-freebsd`, for amd64, built on FreeBSD 14 and tested on 14 and 15. It
   prints the same PDF as the other platforms. FreeBSD on arm64 and the other BSDs have no binary:
-  build one from source (`cargo build --release -p fagus-cli`) and set `FAGUS_BINARY`.
+  build one from source (`cargo build --release -p pdfblaze-cli`) and set `PDFBLAZE_BINARY`.
 - There is no [sandbox](cli.md#sandbox): the worker renders with the rights of the PHP process,
   so give documents a root of assets only ([below](#untrusted-documents)). `--memory-limit` and
   `--cpu-limit` are only supported on Linux; limit the process with the system's means instead,
@@ -214,11 +214,11 @@ On shared hosting:
   not be in `disable_functions`. `php -r 'var_dump(function_exists("proc_open"));'` prints
   `bool(true)` where it is allowed; ask the host otherwise.
 - The binary must be executable where it lies. Where `vendor` is on a file system mounted
-  `noexec`, install it into another directory with `vendor/bin/fagus-install /path/to/dir` and
-  set `FAGUS_BINARY` to `/path/to/dir/fagus`.
+  `noexec`, install it into another directory with `vendor/bin/pdfblaze-install /path/to/dir` and
+  set `PDFBLAZE_BINARY` to `/path/to/dir/pdfblaze`.
 - Where the server cannot reach GitHub, upload the binary of the release and point
-  `FAGUS_DOWNLOAD_URL` at its directory ([above](#servers-without-access-to-github)).
-- With `FAGUS_INSTALL_STRICT=1`, a deployment that runs `composer install` fails when the binary
+  `PDFBLAZE_DOWNLOAD_URL` at its directory ([above](#servers-without-access-to-github)).
+- With `PDFBLAZE_INSTALL_STRICT=1`, a deployment that runs `composer install` fails when the binary
   cannot be installed ([above](#fail-the-build-without-the-binary)).
 
 ## Worker processes
@@ -233,7 +233,7 @@ through the pipes as they are, of any size.
 | PHP-FPM, mod_php, FrankenPHP's classic mode | the documents of one request; the first document of each request starts it |
 | Queue workers (`queue:work`, Horizon) | every document of the queue worker process |
 | Octane (Swoole, RoadRunner, FrankenPHP) | every document of the Octane worker: the Laravel integration warms the engine ([laravel.md](laravel.md#octane-and-frankenphp)) |
-| FrankenPHP's worker mode without Laravel, long-running scripts | every document, as long as the engine (for example `Fagus::engine()`) is kept |
+| FrankenPHP's worker mode without Laravel, long-running scripts | every document, as long as the engine (for example `Pdfblaze::engine()`) is kept |
 | CLI scripts | the documents of the script |
 
 Each PHP process that renders has its own worker process. One worker renders one document at a
@@ -248,10 +248,10 @@ time, as PHP sends them one after another.
 A worker that has rendered a large document keeps much of the memory it needed: not in caches,
 but in the allocator, which holds freed memory for later rather than handing it back to the
 system. After a 100-page invoice, a worker on macOS keeps about 47 MB at rest, and more after many
-of them ([bench/README.md](https://github.com/nforst/fagus/blob/main/bench/README.md#memory-a-worker-keeps)).
+of them ([bench/README.md](https://github.com/sundarshahi/pdfblaze/blob/main/bench/README.md#memory-a-worker-keeps)).
 glibc's allocator on Linux keeps freed memory in its arenas too, but there the worker hands it
 back after each document (`malloc_trim`): after 100-page invoices it keeps about 20 MB instead
-of 60 to 125 MB. `FAGUS_MALLOC_TRIM=0` in the worker's environment turns that off; musl, as in
+of 60 to 125 MB. `PDFBLAZE_MALLOC_TRIM=0` in the worker's environment turns that off; musl, as in
 Alpine, gives freed memory back by itself. On macOS, `MallocSpaceEfficient=1` or
 `MallocLargeCache=0` in the environment of the PHP process (which the worker inherits) keep a
 worker at 5 to 12 MB at rest after 21 large invoices instead of about 120 MB, but render them
@@ -265,8 +265,8 @@ new Engine(
 );
 ```
 
-In Laravel, set `max_documents` and `max_memory` in `config/fagus.php`, or `FAGUS_MAX_DOCUMENTS`
-and `FAGUS_MAX_MEMORY`. The engine closes the worker after the document that reaches a limit;
+In Laravel, set `max_documents` and `max_memory` in `config/pdfblaze.php`, or `PDFBLAZE_MAX_DOCUMENTS`
+and `PDFBLAZE_MAX_MEMORY`. The engine closes the worker after the document that reaches a limit;
 the next document starts a new one, which gets the fonts of `addFont()` again; the start of a
 process costs 3 to 4 ms once. Both are off by default.
 
@@ -286,7 +286,7 @@ Rendering times of invoices on an Apple M3, once the worker runs, unless noted:
 | Ten-page invoice, tagged | about 12 ms |
 | First document of a process, including the start of the worker | about 8 ms |
 
-On an Apple M2 Pro, `fagus render` of the repository's corpus invoices peaks at about 22 MB of resident memory
+On an Apple M2 Pro, `pdfblaze render` of the repository's corpus invoices peaks at about 22 MB of resident memory
 for the one-page invoice and 34 MB for the ten-page invoice. The macOS binary itself is about 25 MB
 on disk. Large images, many fonts and long documents need more.
 
@@ -312,11 +312,11 @@ The engine waits up to `timeout` seconds (60 by default) for each answer of the 
 that does not answer in time is stopped, and the engine throws:
 
 ```text
-The fagus worker did not answer within 60 seconds and was stopped.
+The pdfblaze worker did not answer within 60 seconds and was stopped.
 ```
 
 ```php
-new Engine(timeout: 120.0);   // in Laravel: 'timeout' => 120 in config/fagus.php
+new Engine(timeout: 120.0);   // in Laravel: 'timeout' => 120 in config/pdfblaze.php
 ```
 
 The limit applies to each answer, not to the whole document: time spent in your resolver
@@ -329,7 +329,7 @@ in a queue.
 
 ## Untrusted documents
 
-Fagus is meant to render HTML, CSS, fonts and images from people you do not trust;
+pdfblaze is meant to render HTML, CSS, fonts and images from people you do not trust;
 [SECURITY.md](../SECURITY.md#threat-model) says what it promises and what remains. In short:
 
 - **Use a root of assets only.** A document can read every file inside its base directory or
@@ -350,14 +350,14 @@ Fagus is meant to render HTML, CSS, fonts and images from people you do not trus
 ## Verify the binary
 
 The Composer plugin installs only the binary whose SHA-256 the package lists for its release.
-A binary you install yourself, from the release or a mirror (`FAGUS_DOWNLOAD_URL`), can be checked
+A binary you install yourself, from the release or a mirror (`PDFBLAZE_DOWNLOAD_URL`), can be checked
 against the release's `SHA256SUMS` and the attestation GitHub keeps of its build:
 
 ```sh
-gh attestation verify fagus-x86_64-unknown-linux-gnu --repo nforst/fagus
+gh attestation verify pdfblaze-x86_64-unknown-linux-gnu --repo sundarshahi/pdfblaze
 ```
 
-Each release also has an SBOM of every binary (`fagus-<target>.cdx.json`, CycloneDX) for
+Each release also has an SBOM of every binary (`pdfblaze-<target>.cdx.json`, CycloneDX) for
 scanners such as Grype or Dependency-Track. [SECURITY.md](../SECURITY.md#verify-a-binary)
 describes the checks.
 
@@ -371,7 +371,7 @@ The same document gives the same bytes when:
 - the binary is the same release.
 
 ```php
-$pdf = Fagus::html($html)
+$pdf = Pdfblaze::html($html)
     ->created(new DateTimeImmutable('2026-11-02 12:00:00', new DateTimeZone('UTC')))
     ->render();
 ```

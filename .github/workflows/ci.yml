@@ -44,10 +44,10 @@ jobs:
       - run: cargo +1.97.0 build --workspace --all-targets --locked
       - run: cargo +1.97.0 test --workspace --locked
 
-  # The sandbox of the binary on Linux (crates/fagus-cli/src/sandbox.rs, docs/cli.md#sandbox): a
+  # The sandbox of the binary on Linux (crates/pdfblaze-cli/src/sandbox.rs, docs/cli.md#sandbox): a
   # sandboxed thread cannot open sockets, start programs or read and write files outside its
   # directories, and renders the corpus to the same bytes as outside; the binary limits what a
-  # worker reads with --allow-read. FAGUS_REQUIRE_LANDLOCK fails the tests where the kernel of the
+  # worker reads with --allow-read. PDFBLAZE_REQUIRE_LANDLOCK fails the tests where the kernel of the
   # runner lacks Landlock instead of skipping them. tools/determinism.sh (gates.yml) renders the
   # whole corpus with the sandbox on.
   sandbox:
@@ -58,7 +58,7 @@ jobs:
         os: [ubuntu-24.04, ubuntu-24.04-arm]
     runs-on: ${{ matrix.os }}
     env:
-      FAGUS_REQUIRE_LANDLOCK: "1"
+      PDFBLAZE_REQUIRE_LANDLOCK: "1"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
@@ -66,12 +66,12 @@ jobs:
           toolchain: 1.99.1
           components: clippy, rustfmt
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-      - run: cargo test -p fagus-cli
+      - run: cargo test -p pdfblaze-cli
       - name: The binary says it is sandboxed
         run: |
-          cargo build -p fagus-cli
+          cargo build -p pdfblaze-cli
           echo '<p>Sandbox</p>' > probe.html
-          FAGUS_LOG=debug target/debug/fagus render probe.html -o probe.pdf 2> log.txt
+          PDFBLAZE_LOG=debug target/debug/pdfblaze render probe.html -o probe.pdf 2> log.txt
           cat log.txt
           grep -Eq "Landlock: (Fully|Partially)Enforced" log.txt
           grep -q "seccomp: enforced" log.txt
@@ -79,7 +79,7 @@ jobs:
   # FreeBSD, which release.yml builds a binary for and GitHub has no runner for: the tests pass in
   # a FreeBSD VM on Linux, the binary renders outside a sandbox (there is none on FreeBSD), and
   # with system fonts it finds the fonts that fontconfig's configuration in /usr/local/etc/fonts
-  # lists (crates/fagus-text/src/system.rs): DejaVu, moved where only local.conf names it, gives
+  # lists (crates/pdfblaze-text/src/system.rs): DejaVu, moved where only local.conf names it, gives
   # the Hebrew letters that the built-in Inter lacks. gates.yml renders the corpus there. The
   # binary comes back from the VM (target/ stays there) for the job below.
   freebsd:
@@ -103,25 +103,25 @@ jobs:
             . "$HOME/.cargo/env"
             freebsd-version
             cargo test --workspace --locked
-            cargo build --locked -p fagus-cli
+            cargo build --locked -p pdfblaze-cli
             echo '<p>FreeBSD</p>' > probe.html
-            FAGUS_LOG=debug target/debug/fagus render probe.html -o probe.pdf 2> log.txt
+            PDFBLAZE_LOG=debug target/debug/pdfblaze render probe.html -o probe.pdf 2> log.txt
             cat log.txt
             grep -q "no sandbox on this system" log.txt
             test "$(head -c 5 probe.pdf)" = "%PDF-"
-            mkdir -p /usr/local/etc/fonts /opt/fagus-fonts
-            mv "$(dirname "$(find /usr/local/share/fonts -name DejaVuSans.ttf)")" /opt/fagus-fonts/
-            printf '<fontconfig><dir>/opt/fagus-fonts</dir></fontconfig>\n' > /usr/local/etc/fonts/local.conf
+            mkdir -p /usr/local/etc/fonts /opt/pdfblaze-fonts
+            mv "$(dirname "$(find /usr/local/share/fonts -name DejaVuSans.ttf)")" /opt/pdfblaze-fonts/
+            printf '<fontconfig><dir>/opt/pdfblaze-fonts</dir></fontconfig>\n' > /usr/local/etc/fonts/local.conf
             echo '<p lang="he">&#x05E9;&#x05DC;&#x05D5;&#x05DD;</p>' > hebrew.html
-            if target/debug/fagus render hebrew.html -o hebrew.pdf --strict; then exit 1; fi
-            target/debug/fagus render hebrew.html -o hebrew.pdf --strict --system-fonts
+            if target/debug/pdfblaze render hebrew.html -o hebrew.pdf --strict; then exit 1; fi
+            target/debug/pdfblaze render hebrew.html -o hebrew.pdf --strict --system-fonts
             mkdir dist
-            cp target/debug/fagus dist/fagus
+            cp target/debug/pdfblaze dist/pdfblaze
             rm -rf target
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: fagus-freebsd-14
-          path: dist/fagus
+          name: pdfblaze-freebsd-14
+          path: dist/pdfblaze
           if-no-files-found: error
           retention-days: 1
 
@@ -136,7 +136,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: fagus-freebsd-14
+          name: pdfblaze-freebsd-14
           path: dist
       - uses: vmactions/freebsd-vm@811efaaac0668df8bfb8308c3ec997b5ab50037b # v1.6.0
         with:
@@ -148,21 +148,21 @@ jobs:
           run: |
             set -e
             freebsd-version
-            chmod +x dist/fagus
+            chmod +x dist/pdfblaze
             echo '<p>FreeBSD</p>' > probe.html
-            FAGUS_LOG=debug dist/fagus render probe.html -o probe.pdf 2> log.txt
+            PDFBLAZE_LOG=debug dist/pdfblaze render probe.html -o probe.pdf 2> log.txt
             cat log.txt
             grep -q "no sandbox on this system" log.txt
             test "$(head -c 5 probe.pdf)" = "%PDF-"
-            mkdir -p /usr/local/etc/fonts /opt/fagus-fonts
-            mv "$(dirname "$(find /usr/local/share/fonts -name DejaVuSans.ttf)")" /opt/fagus-fonts/
-            printf '<fontconfig><dir>/opt/fagus-fonts</dir></fontconfig>\n' > /usr/local/etc/fonts/local.conf
+            mkdir -p /usr/local/etc/fonts /opt/pdfblaze-fonts
+            mv "$(dirname "$(find /usr/local/share/fonts -name DejaVuSans.ttf)")" /opt/pdfblaze-fonts/
+            printf '<fontconfig><dir>/opt/pdfblaze-fonts</dir></fontconfig>\n' > /usr/local/etc/fonts/local.conf
             echo '<p lang="he">&#x05E9;&#x05DC;&#x05D5;&#x05DD;</p>' > hebrew.html
-            if dist/fagus render hebrew.html -o hebrew.pdf --strict; then exit 1; fi
-            dist/fagus render hebrew.html -o hebrew.pdf --strict --system-fonts
+            if dist/pdfblaze render hebrew.html -o hebrew.pdf --strict; then exit 1; fi
+            dist/pdfblaze render hebrew.html -o hebrew.pdf --strict --system-fonts
 
   # The fuzz targets (fuzz/, a workspace of its own on nightly) still build: the worker target
-  # includes the protocol code of fagus-cli, and fuzz.yml runs only at night.
+  # includes the protocol code of pdfblaze-cli, and fuzz.yml runs only at night.
   fuzz:
     name: fuzz targets build
     runs-on: ubuntu-latest
@@ -177,20 +177,20 @@ jobs:
       - run: cargo +nightly check --locked --bins
         working-directory: fuzz
 
-  # The experimental C library (crates/fagus-ffi, docs/ffi.md) called from PHP through FFI. Its
+  # The experimental C library (crates/pdfblaze-ffi, docs/ffi.md) called from PHP through FFI. Its
   # Rust tests, which also build a C program against its header, run in `check`.
   ffi:
     name: C library from PHP
     runs-on: ubuntu-latest
     env:
-      FAGUS_REQUIRE_FFI: "1"
+      PDFBLAZE_REQUIRE_FFI: "1"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
         with:
           toolchain: 1.99.1
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-      - run: cargo build -p fagus-ffi
+      - run: cargo build -p pdfblaze-ffi
       - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with:
           php-version: '8.5'
@@ -208,7 +208,7 @@ jobs:
           # The toolchain of rust-toolchain.toml, which the action's container does not have.
           rust-version: "1.99.1"
 
-  # docs/nav.yml lists every page of the documentation for fagus.niklasforst.de, and the links
+  # docs/nav.yml lists every page of the documentation for github.com/sundarshahi/pdfblaze, and the links
   # between the pages lead to pages and headings that exist.
   docs:
     name: docs
@@ -243,14 +243,14 @@ jobs:
         with:
           toolchain: 1.99.1
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-      - run: cargo build --release -p fagus-cli
+      - run: cargo build --release -p pdfblaze-cli
       - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with:
           php-version: ${{ matrix.php }}
           tools: composer
           # league/flysystem-local (through Laravel) needs it; Windows builds lack it.
           extensions: fileinfo
-      - name: nforst/fagus
+      - name: sundarshahi/pdfblaze
         run: |
           composer install --no-interaction --no-progress
           php vendor/bin/phpunit

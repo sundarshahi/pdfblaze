@@ -2,9 +2,9 @@
 
 wkhtmltopdf prints HTML with an old WebKit (Qt WebKit, from about 2012) and takes its page setup
 from command line flags: the paper size, the margins, HTML files for the header and the footer,
-a generated table of contents. Fagus prints like a current Chrome and takes all of this from the
+a generated table of contents. pdfblaze prints like a current Chrome and takes all of this from the
 document's CSS instead. This page shows how the flags of wkhtmltopdf and the habits of its
-templates map to Fagus. The same applies to knplabs/snappy and barryvdh/laravel-snappy, which run
+templates map to pdfblaze. The same applies to knplabs/snappy and barryvdh/laravel-snappy, which run
 wkhtmltopdf.
 
 A template moves in three steps:
@@ -21,26 +21,26 @@ A template moves in three steps:
 # wkhtmltopdf
 wkhtmltopdf --page-size A4 -T 20mm -B 20mm invoice.html invoice.pdf
 
-# Fagus
-fagus render invoice.html -o invoice.pdf
+# Pdfblaze
+pdfblaze render invoice.html -o invoice.pdf
 ```
 
-`fagus render` takes the page size and margins from the document, so the flags move into its
+`pdfblaze render` takes the page size and margins from the document, so the flags move into its
 stylesheet (below). It reads files only from the input's directory, or from `--root`, and fonts
 from `--font-dir` ([cli.md](cli.md)). It reads no URLs: render the page on the server and pass
 the HTML.
 
 In PHP and Laravel:
 
-| knplabs/snappy, barryvdh/laravel-snappy | Fagus |
+| knplabs/snappy, barryvdh/laravel-snappy | pdfblaze |
 |---|---|
 | `new Knp\Snappy\Pdf('/usr/local/bin/wkhtmltopdf')` | nothing: Composer installs the binary ([getting-started.md](getting-started.md)) |
-| `$snappy->getOutputFromHtml($html)` | `Fagus::html($html)->render()->bytes()` |
-| `$snappy->generateFromHtml($html, 'invoice.pdf')` | `Fagus::html($html)->save('invoice.pdf')` |
-| `$snappy->getOutput('https://…')`, `generate($url, …)` | render the HTML yourself and pass it to `Fagus::html()` |
+| `$snappy->getOutputFromHtml($html)` | `Pdfblaze::html($html)->render()->bytes()` |
+| `$snappy->generateFromHtml($html, 'invoice.pdf')` | `Pdfblaze::html($html)->save('invoice.pdf')` |
+| `$snappy->getOutput('https://…')`, `generate($url, …)` | render the HTML yourself and pass it to `Pdfblaze::html()` |
 | `$snappy->setOption('page-size', 'A4')` and the other page options | `@page` in the template (below) |
-| `SnappyPdf::loadView('invoice', $data)` | `Fagus::view('invoice', $data)` |
-| `SnappyPdf::loadHTML($html)` | `Fagus::html($html)` |
+| `SnappyPdf::loadView('invoice', $data)` | `Pdfblaze::view('invoice', $data)` |
+| `SnappyPdf::loadHTML($html)` | `Pdfblaze::html($html)` |
 | `->setPaper('a4')->setOrientation('landscape')` | `@page { size: A4 landscape }` |
 | `->setOption('margin-top', 20)` | `@page { margin-top: 20mm }` |
 | `->download('invoice.pdf')`, `->inline('invoice.pdf')` | `->download('invoice.pdf')`, `->inline('invoice.pdf')` |
@@ -51,7 +51,7 @@ In PHP and Laravel:
 
 ## Page size, orientation and margins
 
-| wkhtmltopdf | Fagus |
+| wkhtmltopdf | pdfblaze |
 |---|---|
 | `--page-size A4`, `-s Letter` | `@page { size: A4 }`, `@page { size: letter }` |
 | `--page-width 80mm --page-height 200mm` | `@page { size: 80mm 200mm }` |
@@ -88,10 +88,10 @@ give the first page, left and right pages and named pages other sizes and margin
 wkhtmltopdf draws the header and the footer from `--header-left`, `--header-center`,
 `--header-right` (and the same for the footer), or from separate HTML files with `--header-html`
 and `--footer-html`, and fills in placeholders such as `[page]` and `[topage]`, in HTML files with
-a script that reads them from the URL. Fagus draws headers and footers in the margin boxes of
+a script that reads them from the URL. pdfblaze draws headers and footers in the margin boxes of
 `@page`: 16 boxes around the page, such as `@top-left`, `@top-center`, `@bottom-right`.
 
-| wkhtmltopdf | Fagus |
+| wkhtmltopdf | pdfblaze |
 |---|---|
 | `--header-left "ACME"` | `@top-left { content: "ACME" }` |
 | `--footer-center "[page] / [topage]"` | `@bottom-center { content: counter(page) " / " counter(pages) }` |
@@ -197,7 +197,7 @@ is not known yet ([paged-media.md](paged-media.md#number-the-pages)).
 ## Table of contents
 
 wkhtmltopdf makes a table of contents from the headings with `toc`, styled with
-`--xsl-style-sheet`, `--toc-header-text` and `--disable-dotted-lines`. In Fagus the table of
+`--xsl-style-sheet`, `--toc-header-text` and `--disable-dotted-lines`. In pdfblaze the table of
 contents is part of the template: links to the headings, with `target-counter()` for their pages
 and `leader()` for the dots.
 
@@ -255,7 +255,7 @@ See [paged-media.md](paged-media.md#fill-the-whole-page).
 ## Page breaks
 
 Templates for wkhtmltopdf use `page-break-before`, `page-break-after` and `page-break-inside`.
-They work in Fagus as aliases of `break-before`, `break-after` and `break-inside`:
+They work in pdfblaze as aliases of `break-before`, `break-after` and `break-inside`:
 
 ```css
 .chapter { break-before: page; }        /* page-break-before: always */
@@ -265,7 +265,7 @@ tr, figure { break-inside: avoid; }     /* page-break-inside: avoid */
 
 Old WebKit broke lines of text in half at the end of a page and ignored `page-break-inside` on
 table rows; workarounds against that (wrapping each row in a table of its own, fixed heights per
-page) can go. Fagus breaks pages where Chrome breaks them, repeats `<thead>` and `<tfoot>` on
+page) can go. pdfblaze breaks pages where Chrome breaks them, repeats `<thead>` and `<tfoot>` on
 every page and keeps rows with `break-inside: avoid` together
 ([paged-media.md](paged-media.md#control-page-breaks)).
 
@@ -274,9 +274,9 @@ every page and keeps rows with `break-inside: avoid` together
 wkhtmltopdf lays out the page at a width of its own and shrinks it to the paper ("smart
 shrinking"), so its CSS pixels come out smaller than 1/96 inch, and the factor depends on the page
 and the platform. Templates made for it often use large pixel sizes or `--zoom` to make up for
-that. Fagus lays out at CSS sizes, as Chrome prints: 1px is 1/96 inch, 12pt is 12pt.
+that. pdfblaze lays out at CSS sizes, as Chrome prints: 1px is 1/96 inch, 12pt is 12pt.
 
-| wkhtmltopdf | Fagus |
+| wkhtmltopdf | pdfblaze |
 |---|---|
 | `--disable-smart-shrinking` | the default: there is no smart shrinking. Content wider than the page area is scaled down by at most 1.5 times, as Chrome's print does. |
 | `--zoom 0.8` | `html { zoom: 0.8 }` |
@@ -286,20 +286,20 @@ that. Fagus lays out at CSS sizes, as Chrome prints: 1px is 1/96 inch, 12pt is 1
 | `--minimum-font-size` | not available: set the sizes in CSS |
 
 After the move, check font sizes and widths: a template that wkhtmltopdf shrank can come out larger
-in Fagus. Sizes in `pt` and `mm` are what they say.
+in pdfblaze. Sizes in `pt` and `mm` are what they say.
 
 ## Print styles
 
-wkhtmltopdf applies `@media screen` rules unless you pass `--print-media-type`. Fagus always
+wkhtmltopdf applies `@media screen` rules unless you pass `--print-media-type`. pdfblaze always
 applies `@media print` and never `@media screen`, as Chrome does when it prints. Move rules that
 the PDF needs out of `@media screen` ([css.md](css.md#media-queries-and-feature-queries)).
 
-wkhtmltopdf only knows `display: -webkit-box` for flexible layouts and no grid. Fagus lays out
+wkhtmltopdf only knows `display: -webkit-box` for flexible layouts and no grid. pdfblaze lays out
 flex, grid, `calc()` and custom properties as Chrome does; the old `-webkit-box` still works.
 
 ## JavaScript
 
-Fagus runs no JavaScript, so `--javascript-delay`, `--run-script`, `--window-status`,
+pdfblaze runs no JavaScript, so `--javascript-delay`, `--run-script`, `--window-status`,
 `--no-stop-slow-scripts` and `--enable-javascript` have no counterpart. What scripts did for
 wkhtmltopdf moves to the server:
 
@@ -312,11 +312,11 @@ wkhtmltopdf moves to the server:
 
 ## Files, the network and fonts
 
-| wkhtmltopdf | Fagus |
+| wkhtmltopdf | pdfblaze |
 |---|---|
-| `--enable-local-file-access`, `--allow <dir>` | `baseDirectory()` and `root()`; `--root` on the command line. Without a base directory, Fagus reads no files ([resources.md](resources.md#read-files-from-a-base-directory)) |
+| `--enable-local-file-access`, `--allow <dir>` | `baseDirectory()` and `root()`; `--root` on the command line. Without a base directory, pdfblaze reads no files ([resources.md](resources.md#read-files-from-a-base-directory)) |
 | `--disable-local-file-access` | the default without a base directory |
-| `--cookie`, `--custom-header`, `--username`, `--password`, `--proxy` | not available: Fagus loads nothing from the network. A `resolver()` of yours may, with the cookies and headers you choose ([resources.md](resources.md#answer-requests-with-resolver)) |
+| `--cookie`, `--custom-header`, `--username`, `--password`, `--proxy` | not available: pdfblaze loads nothing from the network. A `resolver()` of yours may, with the cookies and headers you choose ([resources.md](resources.md#answer-requests-with-resolver)) |
 | `--load-error-handling ignore` | the default: a missing resource is left out and reported as a diagnostic; `strict()` or `--strict` fails instead |
 | `--user-style-sheet print.css` | `stylesheet($css)` in PHP, or a `<link>` in the template |
 | `--encoding windows-1252` | not available: HTML and stylesheets are UTF-8. Convert other encodings first, such as with `mb_convert_encoding()` |
@@ -326,13 +326,13 @@ Fonts that wkhtmltopdf found installed on the server are not used by default: lo
 fonts ([fonts.md](fonts.md)). Web fonts from Google Fonts or a similar service load through a
 resolver ([resources.md](resources.md#load-web-fonts-through-the-resolver)).
 
-wkhtmltopdf set text without a `font-family` in the system's serif font. Fagus has none: such text
+wkhtmltopdf set text without a `font-family` in the system's serif font. pdfblaze has none: such text
 comes out in the built-in Inter, or in the first font of your font directories. Set `font-family`
 on `body`, or set the `serif` family ([fonts.md](fonts.md#set-the-generic-families)).
 
 ## The PDF
 
-| wkhtmltopdf | Fagus |
+| wkhtmltopdf | pdfblaze |
 |---|---|
 | `--title "Invoice 42"` | `<title>Invoice 42</title>` |
 | `--outline`, `--no-outline` | the outline (bookmarks) always comes from the headings; `bookmark-level: none` leaves headings out |

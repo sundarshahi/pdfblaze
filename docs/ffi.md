@@ -1,13 +1,13 @@
 # C library (experimental)
 
-`crates/fagus-ffi` builds Fagus as a C library: a shared library (`libfagus_ffi.so`,
-`libfagus_ffi.dylib`, `fagus_ffi.dll`) and a static one, with the header
-[`fagus.h`](https://github.com/nforst/fagus/blob/main/crates/fagus-ffi/include/fagus.h). It renders
+`crates/pdfblaze-ffi` builds pdfblaze as a C library: a shared library (`libpdfblaze_ffi.so`,
+`libpdfblaze_ffi.dylib`, `pdfblaze_ffi.dll`) and a static one, with the header
+[`pdfblaze.h`](https://github.com/sundarshahi/pdfblaze/blob/main/crates/pdfblaze-ffi/include/pdfblaze.h). It renders
 documents in the caller's process, for languages that call C through FFI, instead of the
 [worker process](protocol.md).
 
 **Experimental.** The library is not part of the [stable API](stability.md): its functions and
-options may change in any release, also a minor or a patch release, and `fagus_abi()` returns 0
+options may change in any release, also a minor or a patch release, and `pdfblaze_abi()` returns 0
 while that is so. The PHP package does not use it: for PHP, the package and its worker stay the
 supported way, and once the worker runs, it renders as fast as the library ([Speed](#speed)).
 Why the library is experimental, and what it leaves out, is in
@@ -15,23 +15,23 @@ Why the library is experimental, and what it leaves out, is in
 
 ## Get it
 
-Each [release](https://github.com/nforst/fagus/releases) since 1.0.0 has the library as
-`fagus-ffi-<target>.tar.gz` for Linux (`x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu`,
+Each [release](https://github.com/sundarshahi/pdfblaze/releases) since 1.0.0 has the library as
+`pdfblaze-ffi-<target>.tar.gz` for Linux (`x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu`,
 glibc 2.17 or newer), macOS (`x86_64-apple-darwin`, `aarch64-apple-darwin`) and Windows
-(`x86_64-pc-windows-msvc`), with the header `fagus.h` and the licenses. Its SHA-256 is in
-`SHA256SUMS`, and `gh attestation verify fagus-ffi-<target>.tar.gz --repo nforst/fagus` checks
+(`x86_64-pc-windows-msvc`), with the header `pdfblaze.h` and the licenses. Its SHA-256 is in
+`SHA256SUMS`, and `gh attestation verify pdfblaze-ffi-<target>.tar.gz --repo sundarshahi/pdfblaze` checks
 that the release workflow built it. There is none for musl (Alpine): build it there.
 
 To build it yourself, from a checkout of the release:
 
 ```sh
-cargo build --release -p fagus-ffi
+cargo build --release -p pdfblaze-ffi
 ```
 
-This needs Rust 1.97 or newer and writes `target/release/libfagus_ffi.so` (`.dylib` on macOS,
-`fagus_ffi.dll` with `fagus_ffi.dll.lib` on Windows) and the static `libfagus_ffi.a`
-(`fagus_ffi.lib`). On musl, build the shared library with
-`RUSTFLAGS="-C target-feature=-crt-static"`. The header is `crates/fagus-ffi/include/fagus.h`.
+This needs Rust 1.97 or newer and writes `target/release/libpdfblaze_ffi.so` (`.dylib` on macOS,
+`pdfblaze_ffi.dll` with `pdfblaze_ffi.dll.lib` on Windows) and the static `libpdfblaze_ffi.a`
+(`pdfblaze_ffi.lib`). On musl, build the shared library with
+`RUSTFLAGS="-C target-feature=-crt-static"`. The header is `crates/pdfblaze-ffi/include/pdfblaze.h`.
 
 ## Render a document
 
@@ -43,53 +43,53 @@ protocol, with the same names and defaults.
 ```c
 #include <stdio.h>
 #include <string.h>
-#include "fagus.h"
+#include "pdfblaze.h"
 
 int main(void) {
     char *error = NULL;
-    FagusEngine *engine = fagus_engine_new(NULL, 0, &error);   /* the default options */
+    PdfblazeEngine *engine = pdfblaze_engine_new(NULL, 0, &error);   /* the default options */
     if (engine == NULL) {
         fprintf(stderr, "%s\n", error);
-        fagus_string_free(error);
+        pdfblaze_string_free(error);
         return 1;
     }
     const char *html = "<h1>Rechnung</h1>";
     char request[256];
     snprintf(request, sizeof request,
              "{\"id\":1,\"html\":0,\"base\":\"/app/templates\",\"blobs\":[%zu]}", strlen(html));
-    FagusResult *result = fagus_render(engine, request, strlen(request), html, strlen(html));
+    PdfblazeResult *result = pdfblaze_render(engine, request, strlen(request), html, strlen(html));
     size_t length;
-    if (fagus_result_ok(result)) {
-        const uint8_t *pdf = fagus_result_pdf(result, &length);
+    if (pdfblaze_result_ok(result)) {
+        const uint8_t *pdf = pdfblaze_result_pdf(result, &length);
         FILE *file = fopen("invoice.pdf", "wb");
         fwrite(pdf, 1, length, file);
         fclose(file);
     } else {
         /* {"id":1,"message":"…","diagnostics":[…]} */
-        fprintf(stderr, "%s\n", fagus_result_header(result, &length));
+        fprintf(stderr, "%s\n", pdfblaze_result_header(result, &length));
     }
-    fagus_result_free(result);
-    fagus_engine_free(engine);
+    pdfblaze_result_free(result);
+    pdfblaze_engine_free(engine);
     return 0;
 }
 ```
 
-Link it with `-lfagus_ffi`. An engine keeps its fonts and caches for every document, as a worker
+Link it with `-lpdfblaze_ffi`. An engine keeps its fonts and caches for every document, as a worker
 does, so make one and keep it. It may render documents on several threads at once.
 
 | Function | Does |
 |---|---|
-| `fagus_version()` | The version of Fagus, such as `1.0.0` |
-| `fagus_abi()` | The version of this interface: 0 while it is experimental |
-| `fagus_protocol()` | The worker protocol whose requests it takes: 1 |
-| `fagus_engine_new(options, len, &error)` | A new engine, or NULL and a message in `error` |
-| `fagus_engine_free(engine)` | Ends an engine that renders nothing at the time |
-| `fagus_render(engine, request, len, data, len)` | Renders a request; never NULL |
-| `fagus_result_ok(result)` | 1 for a PDF, 0 for an error |
-| `fagus_result_header(result, &len)` | The header of `P` or `E`: JSON, ending with NUL |
-| `fagus_result_pdf(result, &len)` | The PDF, or NULL for an error |
-| `fagus_result_free(result)` | Gives the answer back, with its header and PDF |
-| `fagus_string_free(error)` | Gives a message of `fagus_engine_new` back |
+| `pdfblaze_version()` | The version of pdfblaze, such as `1.0.0` |
+| `pdfblaze_abi()` | The version of this interface: 0 while it is experimental |
+| `pdfblaze_protocol()` | The worker protocol whose requests it takes: 1 |
+| `pdfblaze_engine_new(options, len, &error)` | A new engine, or NULL and a message in `error` |
+| `pdfblaze_engine_free(engine)` | Ends an engine that renders nothing at the time |
+| `pdfblaze_render(engine, request, len, data, len)` | Renders a request; never NULL |
+| `pdfblaze_result_ok(result)` | 1 for a PDF, 0 for an error |
+| `pdfblaze_result_header(result, &len)` | The header of `P` or `E`: JSON, ending with NUL |
+| `pdfblaze_result_pdf(result, &len)` | The PDF, or NULL for an error |
+| `pdfblaze_result_free(result)` | Gives the answer back, with its header and PDF |
+| `pdfblaze_string_free(error)` | Gives a message of `pdfblaze_engine_new` back |
 
 Every function checks its pointers for NULL and catches panics, which come back as errors
 (`internal error: …`); none of them ends the process on bad input. Memory the library hands out
@@ -97,7 +97,7 @@ is given back with the function for it, never with `free()`.
 
 ### Options of the engine
 
-`fagus_engine_new` takes JSON with the options of [`fagus worker`](cli.md#the-worker), or NULL
+`pdfblaze_engine_new` takes JSON with the options of [`pdfblaze worker`](cli.md#the-worker), or NULL
 for the defaults. An option it does not know is refused, so that a misspelt one does not go
 unnoticed.
 
@@ -123,21 +123,21 @@ file work. The answer has no `rss` and `maxRss`: the memory is that of your own 
 
 PHP's [FFI extension](https://www.php.net/manual/en/book.ffi.php) loads the library. `FFI::cdef()`
 takes the declarations of the header without its comments and preprocessor lines;
-[`tools/ffi.php`](https://github.com/nforst/fagus/blob/main/tools/ffi.php) does that and calls
+[`tools/ffi.php`](https://github.com/sundarshahi/pdfblaze/blob/main/tools/ffi.php) does that and calls
 every function.
 
 ```php
-$ffi = FFI::cdef($declarations, '/opt/fagus/libfagus_ffi.so');
-$engine = $ffi->fagus_engine_new(null, 0, null);
+$ffi = FFI::cdef($declarations, '/opt/pdfblaze/libpdfblaze_ffi.so');
+$engine = $ffi->pdfblaze_engine_new(null, 0, null);
 
 $request = json_encode(['id' => 1, 'html' => 0, 'base' => '/app/templates', 'blobs' => [strlen($html)]]);
-$result = $ffi->fagus_render($engine, $request, strlen($request), $html, strlen($html));
-$header = json_decode($ffi->fagus_result_header($result, null), true);   // a const char * is a PHP string
-if ($ffi->fagus_result_ok($result) === 1) {
+$result = $ffi->pdfblaze_render($engine, $request, strlen($request), $html, strlen($html));
+$header = json_decode($ffi->pdfblaze_result_header($result, null), true);   // a const char * is a PHP string
+if ($ffi->pdfblaze_result_ok($result) === 1) {
     $length = $ffi->new('size_t');
-    $pdf = FFI::string($ffi->fagus_result_pdf($result, FFI::addr($length)), $length->cdata);
+    $pdf = FFI::string($ffi->pdfblaze_result_pdf($result, FFI::addr($length)), $length->cdata);
 }
-$ffi->fagus_result_free($result);
+$ffi->pdfblaze_result_free($result);
 ```
 
 - PHP's default `ffi.enable=preload` allows `FFI::cdef()` on the command line only. In PHP-FPM and
@@ -145,8 +145,8 @@ $ffi->fagus_result_free($result);
   script](https://www.php.net/manual/en/opcache.preloading.php) (`opcache.preload`) with
   `FFI::load()` and taken with `FFI::scope()` in the request, or `ffi.enable=1` allows FFI
   everywhere, which PHP advises against. `FFI::load()` reads no `#include` or `#ifndef`: give it
-  a file of its own with `#define FFI_SCOPE "fagus"`, `#define FFI_LIB "/opt/fagus/libfagus_ffi.so"`
-  and the declarations of `fagus.h`. Docker's official PHP images build the extension only
+  a file of its own with `#define FFI_SCOPE "pdfblaze"`, `#define FFI_LIB "/opt/pdfblaze/libpdfblaze_ffi.so"`
+  and the declarations of `pdfblaze.h`. Docker's official PHP images build the extension only
   with `docker-php-ext-install ffi`.
 - Make the engine in the request, or keep it in a long-running process (a queue worker, Octane),
   never in the preload script: PHP-FPM starts its workers by forking the process that preloads,
@@ -170,7 +170,7 @@ cannot:
 - **Limits of the process.** `--memory-limit` and `--cpu-limit` end a worker, not your process.
   The memory budget and the time limit of each document work in both.
 - **One binary, one version.** The PHP package checks that the worker speaks its protocol and
-  is of its release. The library is whatever file you load: compare `fagus_version()` with what
+  is of its release. The library is whatever file you load: compare `pdfblaze_version()` with what
   you expect.
 
 The library starts the same threads as a worker, with the first document: one that renders (more
@@ -183,7 +183,7 @@ Once a worker runs, the process, the pipe and the copies between PHP and the wor
 beside the render. What the library saves is the start of the worker, which PHP-FPM pays in each
 request that renders. Measured from PHP on an Apple M2 Pro with the invoices of `tools/gen.py`,
 in milliseconds, medians of seven rounds on a busy machine
-([bench/README.md](https://github.com/nforst/fagus/blob/main/bench/README.md#the-worker-and-the-c-library)):
+([bench/README.md](https://github.com/sundarshahi/pdfblaze/blob/main/bench/README.md#the-worker-and-the-c-library)):
 
 | Invoice | Rust, in-process | PHP, worker | PHP, library | New worker and its first document | New library engine and its first document |
 |---|--:|--:|--:|--:|--:|

@@ -15,13 +15,13 @@ for n in 3 150 600; do $python gen-classic.py $n > docs/classic-$n.html; done
 for n in 3 150; do $python $repo/tools/gen.py $n fonts > docs/modern-$n.html; done
 
 typeset -A engines
-all="fagus dompdf mpdf browsershot chrome weasyprint"
+all="pdfblaze dompdf mpdf browsershot chrome weasyprint"
 engines=(
   classic-3 $all
   classic-150 $all
   classic-600 $all
-  modern-3 "fagus chrome weasyprint"
-  modern-150 "fagus chrome weasyprint"
+  modern-3 "pdfblaze chrome weasyprint"
+  modern-150 "pdfblaze chrome weasyprint"
 )
 
 render() { # engine file repeats
@@ -42,7 +42,7 @@ for d in classic-3 classic-150 classic-600 modern-3 modern-150; do
 done
 
 for p in probes/*.html; do
-  for e in fagus dompdf mpdf chrome weasyprint; do render $e $p 0 > /dev/null 2>&1 || true; done
+  for e in pdfblaze dompdf mpdf chrome weasyprint; do render $e $p 0 > /dev/null 2>&1 || true; done
 done
 
 $python check.py

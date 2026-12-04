@@ -1,6 +1,6 @@
 # Compatibility
 
-How much of CSS Fagus gets right is measured in two ways: with the reftests of
+How much of CSS pdfblaze gets right is measured in two ways: with the reftests of
 [web-platform-tests](https://web-platform-tests.org/) (WPT), the test suite browsers share, and
 with a corpus of real documents compared with Chrome. Both run in CI, so a change that breaks a
 test that passed before fails there.
@@ -9,7 +9,7 @@ test that passed before fails there.
 
 A reftest is a test page and a reference page that must look the same (or, for a few, must not):
 the test uses the feature under test, the reference draws the expected result in a simpler way.
-Fagus prints both and compares the pages pixel by pixel at 96 dpi, with the tolerance the test
+pdfblaze prints both and compares the pages pixel by pixel at 96 dpi, with the tolerance the test
 declares for antialiasing (`<meta name=fuzzy>`), as WPT compares browser screenshots. One
 difference: browsers snap boxes and glyphs to whole pixels, while a PDF keeps their exact
 positions, and a rasterizer draws a glyph's edge and a box's edge at the same fractional position
@@ -25,7 +25,7 @@ is compared; print reftests (those with `-print` in their name) print on WPT's p
 with half-inch margins and are compared page by page.
 
 Tests that need JavaScript (a script in the test or its reference), WPT's own server or are SVG
-documents are not run, since Fagus runs no scripts and renders HTML; the table lists them as not
+documents are not run, since pdfblaze runs no scripts and renders HTML; the table lists them as not
 run. A few tests are skipped on purpose, with the reason in
 [`tools/wpt/expectations.txt`](../tools/wpt/expectations.txt). The pass rate is the share of the
 tests run that pass.
@@ -39,7 +39,7 @@ their references put the expected text in the margin boxes directly. The tests o
 `css/css-gcpm` have none, as the specification leaves it to the browser how the leader's pattern
 lines up, and `leader-002.html` also needs `display: run-in`.
 
-Fagus writes the same PDF on every platform, and the tolerance for edges covers what differs
+pdfblaze writes the same PDF on every platform, and the tolerance for edges covers what differs
 between versions of Poppler: CI on Linux (Poppler 24) and macOS (Poppler 26) give every test the
 same result. The numbers below are those of Linux.
 
@@ -109,20 +109,20 @@ web-platform-tests at commit [`ffa9ce07f3`](https://github.com/web-platform-test
 
 <!-- End of the generated table. -->
 
-Some directories measure features Fagus deliberately leaves out or that make little sense in a
+Some directories measure features pdfblaze deliberately leaves out or that make little sense in a
 PDF, such as vertical writing modes (`css-writing-modes`), scrolling (`css-overflow`) or
-animations; see the [CSS reference](css.md) for what Fagus supports.
+animations; see the [CSS reference](css.md) for what pdfblaze supports.
 
 ## Against Chrome
 
 The documents of the corpus in `tests/corpus` (invoices, letters, reports, books, forms and
 pages exported from common tools and frameworks, in many scripts and languages) are printed by
-Chrome for Testing 157 on Linux and by Fagus, and both PDFs are drawn by the same rasterizer at
+Chrome for Testing 157 on Linux and by pdfblaze, and both PDFs are drawn by the same rasterizer at
 50 dpi. Both see the same fixed set of fonts: the test fonts, Liberation, DejaVu and one Noto
 family for each other script of the corpus. A document matches when both have the same number of pages and on no page more than 0.5 %
 of the pixels differ beyond antialiasing and glyphs a pixel apart. Documents that use print
 features Chrome does not have (running elements, named strings, cross references, leaders,
-footnotes, blank pages for left and right page breaks), Fagus' own layers, TIFF images or web
+footnotes, blank pages for left and right page breaks), pdfblaze' own layers, TIFF images or web
 fonts with `font-display: optional` are left out, as Chrome cannot print them as intended or
 reliably. The documents that are known to differ are listed
 with the reason in [`tools/chrome-expectations.txt`](../tools/chrome-expectations.txt); the

@@ -1,19 +1,19 @@
-# The footprint and RSS of `fagus render` over the phases of one render (macOS): sampled every few
+# The footprint and RSS of `pdfblaze render` over the phases of one render (macOS): sampled every few
 # tenths of a millisecond through proc_pid_rusage and placed against the render's --timings.
 #
-#   python3 timeline.py DOCUMENT [OPTIONS OF fagus render...]
+#   python3 timeline.py DOCUMENT [OPTIONS OF pdfblaze render...]
 #
-# FAGUS names the binary (default ../../target/release/fagus).
+# PDFBLAZE names the binary (default ../../target/release/pdfblaze).
 import os, re, subprocess, sys, time
 
 import procmon
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-FAGUS = os.environ.get('FAGUS', os.path.join(HERE, '..', '..', 'target', 'release', 'fagus'))
+PDFBLAZE = os.environ.get('PDFBLAZE', os.path.join(HERE, '..', '..', 'target', 'release', 'pdfblaze'))
 MB = 2**20
 
 os.makedirs(os.path.join(HERE, 'out'), exist_ok=True)
-command = [FAGUS, 'render', sys.argv[1], '-o', os.path.join(HERE, 'out', 'timeline.pdf'), '--timings'] + sys.argv[2:]
+command = [PDFBLAZE, 'render', sys.argv[1], '-o', os.path.join(HERE, 'out', 'timeline.pdf'), '--timings'] + sys.argv[2:]
 start = time.perf_counter()
 process = subprocess.Popen(command, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
 samples = []  # (milliseconds, footprint, RSS)

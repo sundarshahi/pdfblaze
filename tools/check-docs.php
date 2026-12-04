@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 /*
- * Checks the documentation in docs/, which fagus.niklasforst.de/docs renders from this repository:
+ * Checks the documentation in docs/, which github.com/sundarshahi/pdfblaze/docs renders from this repository:
  *
  *     php tools/check-docs.php
  *

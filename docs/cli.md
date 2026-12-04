@@ -1,33 +1,33 @@
 # Command line
 
-The `fagus` binary renders HTML files to PDF on the command line, and merges PDF files. It is the
+The `pdfblaze` binary renders HTML files to PDF on the command line, and merges PDF files. It is the
 same binary the PHP package runs as its worker, so it renders exactly as the PHP package does. Use it to try a
 template, in shell scripts and build jobs, or from languages other than PHP.
 
 ```sh
-fagus render invoice.html -o invoice.pdf
+pdfblaze render invoice.html -o invoice.pdf
 ```
 
 ## Get the binary
 
 Composer installs the binary of the package's release into the package's `bin` directory
-(`vendor/nforst/fagus/php/fagus/bin/fagus`, `fagus.exe` on Windows); see
+(`vendor/sundarshahi/pdfblaze/php/pdfblaze/bin/pdfblaze`, `pdfblaze.exe` on Windows); see
 [getting-started.md](getting-started.md). A checkout of the repository builds it with
-`cargo build --release` as `target/release/fagus`.
+`cargo build --release` as `target/release/pdfblaze`.
 
 ```sh
-fagus --version     # fagus 1.0.0
-fagus --help
-fagus render --help
+pdfblaze --version     # pdfblaze 1.0.0
+pdfblaze --help
+pdfblaze render --help
 ```
 
 ## Render an HTML file
 
 ```sh
-fagus render <INPUT> --output <OUTPUT> [OPTIONS]
+pdfblaze render <INPUT> --output <OUTPUT> [OPTIONS]
 ```
 
-`fagus render` reads the HTML file `INPUT` and writes the PDF to `OUTPUT`. Relative URLs in the
+`pdfblaze render` reads the HTML file `INPUT` (`-` for standard input) and writes the PDF to `OUTPUT` (`-` for standard output). Relative URLs in the
 document (style sheets, images, fonts) resolve against the directory of the input file, and files
 are only read from inside that directory, or from inside `--root`. Nothing is loaded from the
 network.
@@ -55,9 +55,9 @@ file as HTML.
 | `--profile <PROFILE>` | the XML's | The invoice profile: `minimum`, `basicwl`, `basic`, `en16931`, `extended` or `xrechnung` |
 | `--factur-x-version <VERSION>` | `1.0` | The `Version` of the Factur-X XMP metadata |
 | `--factur-x-description <TEXT>` | `Factur-X/ZUGFeRD invoice` | The description of the attached invoice XML |
-| `--user-password <PASSWORD>` | none | Encrypt the PDF (AES-256) with the password needed to open it; also from `FAGUS_USER_PASSWORD` |
+| `--user-password <PASSWORD>` | none | Encrypt the PDF (AES-256) with the password needed to open it; also from `PDFBLAZE_USER_PASSWORD` |
 | `--user-password-file <FILE>` | none | Read the user password from the first line of a file |
-| `--owner-password <PASSWORD>` | none | Encrypt the PDF with the password that lifts the restrictions of `--permissions`; also from `FAGUS_OWNER_PASSWORD` |
+| `--owner-password <PASSWORD>` | none | Encrypt the PDF with the password that lifts the restrictions of `--permissions`; also from `PDFBLAZE_OWNER_PASSWORD` |
 | `--owner-password-file <FILE>` | none | Read the owner password from the first line of a file |
 | `--permissions <LIST>` | everything | What an encrypted PDF allows without the owner password, separated by commas: `print`, `print-low-quality`, `modify`, `copy`, `annotate`, `fill-forms`, `assemble`, or `none` |
 | `--page-mode <MODE>` | the viewer's | What a viewer shows beside the pages when it opens the PDF: `none`, `outlines`, `thumbnails`, `full-screen`, `attachments` or `layers` ([pdf.md](pdf.md#choose-how-the-pdf-opens)) |
@@ -65,7 +65,7 @@ file as HTML.
 | `--zoom <ZOOM>` | the viewer's | How large a viewer shows the pages: `fit-page`, `fit-width` or a number of percent, like `150` |
 | `--open-page <PAGE>` | 1 | The page a viewer opens the PDF at, from 1 |
 | `--created <DATE>` | now | The creation date, e.g. `2026-11-13T12:00:00Z` or `2026-11-13T14:00:00+02:00`, for reproducible files |
-| `--sign-p12 <FILE>` | none | Sign the PDF (PAdES) with the key and certificates of this PKCS#12 file; the password comes from `FAGUS_SIGN_PASSWORD` or `--sign-password-file` |
+| `--sign-p12 <FILE>` | none | Sign the PDF (PAdES) with the key and certificates of this PKCS#12 file; the password comes from `PDFBLAZE_SIGN_PASSWORD` or `--sign-password-file` |
 | `--sign-password-file <FILE>` | none | A file whose first line is the password of the PKCS#12 file |
 | `--sign-name <NAME>` | none | The name of the signer, as the signature shows it |
 | `--sign-reason <TEXT>` | none | Why the document is signed |
@@ -101,7 +101,7 @@ Some details of the command line:
   seconds makes the date invalid.
 - `--untagged` has no effect with `--accessible` or with `--pdfa 2a` and `3a`, which need tags.
 - With `--repeat`, the PDF of the last run is written.
-- `--sign-p12` takes the password from the environment variable `FAGUS_SIGN_PASSWORD`, or from
+- `--sign-p12` takes the password from the environment variable `PDFBLAZE_SIGN_PASSWORD`, or from
   the first line of `--sign-password-file`, never from the command line, where other users of
   the machine could see it. The signature's time is the creation date (`--created`, or now).
   `--sign-name`, `--sign-reason`, `--sign-location`, `--sign-contact`, `--sign-certify`,
@@ -112,7 +112,7 @@ Some details of the command line:
 - `--layout-json` writes the same JSON as the worker's `layout` ([protocol.md](protocol.md#layout)):
 
   ```sh
-  fagus render invoice.html -o invoice.pdf --layout-json layout.json
+  pdfblaze render invoice.html -o invoice.pdf --layout-json layout.json
   jq '.elements[] | select(.id == "total") | .boxes' layout.json
   ```
 
@@ -127,18 +127,18 @@ for everyone with only the permissions given; without an owner password, nobody 
 
 ```sh
 # needs "open sesame" to open; may be printed and copied from, nothing else
-fagus render salary.html -o salary.pdf \
+pdfblaze render salary.html -o salary.pdf \
   --user-password-file secrets/user.txt --owner-password-file secrets/owner.txt \
   --permissions print,copy
 
 # opens for everyone, but cannot be printed, copied from or changed
-FAGUS_OWNER_PASSWORD=change-me fagus render terms.html -o terms.pdf --permissions none
+PDFBLAZE_OWNER_PASSWORD=change-me pdfblaze render terms.html -o terms.pdf --permissions none
 ```
 
 Other users of a machine can see the arguments of a process (`ps`), so a password in
-`--user-password` or `--owner-password` is visible to them while Fagus runs. The file options
+`--user-password` or `--owner-password` is visible to them while pdfblaze runs. The file options
 read the first line of a file (without its line break), and the environment variables
-`FAGUS_USER_PASSWORD` and `FAGUS_OWNER_PASSWORD` stand in for the options; `--help` does not show
+`PDFBLAZE_USER_PASSWORD` and `PDFBLAZE_OWNER_PASSWORD` stand in for the options; `--help` does not show
 their values. A file option and the option it reads for cannot be given together; either wins
 over the environment variable. An empty password counts as none;
 `--permissions` without a password is an error.
@@ -153,10 +153,10 @@ code 1.
 ## Merge PDF files
 
 ```sh
-fagus merge <PDF> [--pages <PAGES>] [<PDF> [--pages <PAGES>]]... --output <OUTPUT> [OPTIONS]
+pdfblaze merge <PDF> [--pages <PAGES>] [<PDF> [--pages <PAGES>]]... --output <OUTPUT> [OPTIONS]
 ```
 
-`fagus merge` writes the pages of the PDF files, one file after another, into a new PDF (see
+`pdfblaze merge` writes the pages of the PDF files, one file after another, into a new PDF (see
 [pdf.md](pdf.md#merge-pdfs) for what the merged PDF keeps and what it leaves out). `--pages` after
 a file takes only those pages of it, counted from 1 and in the order given: `2`, `1-3`, `4-` (page
 4 to the last) or a list such as `1-3,5,8-`. A file without `--pages` gives every page. The pages
@@ -165,13 +165,13 @@ are an option of their own rather than a part of the file name, so paths with co
 
 ```sh
 # every page of three invoices
-fagus merge 2026-0041.pdf 2026-0042.pdf 2026-0043.pdf -o batch.pdf
+pdfblaze merge 2026-0041.pdf 2026-0042.pdf 2026-0043.pdf -o batch.pdf
 
 # an invoice with the first two pages of the terms, and their last page again at the end
-fagus merge invoice.pdf terms.pdf --pages 1-2 appendix.pdf terms.pdf --pages 4- -o out.pdf
+pdfblaze merge invoice.pdf terms.pdf --pages 1-2 appendix.pdf terms.pdf --pages 4- -o out.pdf
 
 # PDF/UA-1 letters into one PDF/UA-1 file, with their links
-fagus merge letter-de.pdf letter-en.pdf --keep-links --keep-tags --title "Letters" --language de -o letters.pdf
+pdfblaze merge letter-de.pdf letter-en.pdf --keep-links --keep-tags --title "Letters" --language de -o letters.pdf
 ```
 
 | Option | Default | Description |
@@ -194,35 +194,35 @@ of PDF/UA-1 files without `--title` (or without `--language`, where the files ha
 languages) fails as well. Nothing is written then.
 
 ```text
-$ fagus merge invoice.pdf terms.pdf --pages 5 -o out.pdf
+$ pdfblaze merge invoice.pdf terms.pdf --pages 5 -o out.pdf
 Error: terms.pdf has 4 pages, not page 5
 ```
 
 ## Sign a PDF file
 
 ```sh
-fagus sign <PDF> --output <OUTPUT> --sign-p12 <FILE> [OPTIONS]
+pdfblaze sign <PDF> --output <OUTPUT> --sign-p12 <FILE> [OPTIONS]
 ```
 
-`fagus sign` signs a finished PDF file, made by Fagus or by another program, as it is: as an
+`pdfblaze sign` signs a finished PDF file, made by pdfblaze or by another program, as it is: as an
 incremental update, so that the file stays byte for byte the start of the signed one (see
 [pdf.md](pdf.md#sign-a-finished-pdf) for what is kept and when a file is refused). A file signed
 already gets another signature beside its own.
 
 ```sh
 # an invoice stored when it was issued, signed now
-FAGUS_SIGN_PASSWORD="$(cat /run/secrets/signing-password)" \
-  fagus sign 2026-0042.pdf -o 2026-0042-signed.pdf \
+PDFBLAZE_SIGN_PASSWORD="$(cat /run/secrets/signing-password)" \
+  pdfblaze sign 2026-0042.pdf -o 2026-0042-signed.pdf \
   --sign-p12 /run/secrets/signing.p12 --sign-reason Rechnung
 ```
 
 | Option | Default | Description |
 |---|---|---|
 | `-o`, `--output <FILE>` | required | The signed PDF file to write |
-| `--sign-p12 <FILE>` | required | The PKCS#12 file to sign with, as for `render`; the password comes from `FAGUS_SIGN_PASSWORD` or `--sign-password-file` |
+| `--sign-p12 <FILE>` | required | The PKCS#12 file to sign with, as for `render`; the password comes from `PDFBLAZE_SIGN_PASSWORD` or `--sign-password-file` |
 | `--sign-password-file`, `--sign-name`, `--sign-reason`, `--sign-location`, `--sign-contact`, `--sign-certify` | none | As for `render` |
 | `--sign-area <PAGE,X,Y,W,H>` | none | Show the signature in an area of a page, in points from the top left corner of the page as it shows, whatever its rotation |
-| `--password <PASSWORD>` | `FAGUS_PDF_PASSWORD` | The user or the owner password of an encrypted file; only the owner password signs one whose permissions forbid adding form fields |
+| `--password <PASSWORD>` | `PDFBLAZE_PDF_PASSWORD` | The user or the owner password of an encrypted file; only the owner password signs one whose permissions forbid adding form fields |
 | `--password-file <FILE>` | none | A file whose first line is the password of an encrypted file |
 | `--time <DATE>` | now | The time of signing, e.g. `2026-11-13T12:00:00Z` |
 | `--memory-budget <MIB>`, `--time-limit <SECONDS>` | as for `merge` | The [limits](#limits) of the signing; the file counts against the budget |
@@ -233,7 +233,7 @@ document and is refused. A file that cannot be signed ends the command with exit
 why; nothing is written then.
 
 ```text
-$ fagus sign signed.pdf -o out.pdf --sign-p12 signing.p12 --sign-certify no-changes
+$ pdfblaze sign signed.pdf -o out.pdf --sign-p12 signing.p12 --sign-certify no-changes
 Error: signing signed.pdf
 
 Caused by:
@@ -242,14 +242,16 @@ Caused by:
 
 ## Read and write
 
-The input is a file path; `fagus render` does not read from standard input. Write the HTML to a
-file first, or use the worker or the PHP package.
-
-On Linux and macOS, the PDF can go to standard output through `/dev/stdout`:
+`-` as the input reads the HTML from standard input, and `-o -` writes the PDF to standard output
+(never to a file named `-`), so a program can pipe documents through the binary without temporary
+files. With the HTML from standard input, relative URLs resolve against the current directory, and
+files are read only from inside it or `--root`:
 
 ```sh
-fagus render invoice.html -o /dev/stdout | aws s3 cp - s3://invoices/2026-0042.pdf
+generate-invoice | pdfblaze render - -o - --root ./assets | aws s3 cp - s3://invoices/2026-0042.pdf
 ```
+
+`merge` and `sign` take `-o -` as well.
 
 Diagnostics and timings go to standard error, one per line:
 
@@ -272,11 +274,11 @@ before are printed too, ahead of the error.
 | `1` | Rendering, merging or signing failed: the input or a font directory could not be read, a PDF to merge could not be merged, a PDF to sign could not be signed, the document was refused (PDF/A, PDF/UA), it exceeded its memory budget or time limit, `--strict` found diagnostics, `--created` is not a date, the PKCS#12 file or its password is wrong, or the PDF could not be written or signed. The reason goes to standard error, after `Error:` |
 | `2` | The command line is wrong: an unknown option, a missing `--output` or input, a value that is not allowed (`--pdfa 5b`) |
 
-`fagus merge` also fails with exit code 1 for `--pages` that are no pages (`--pages 0`), that come
+`pdfblaze merge` also fails with exit code 1 for `--pages` that are no pages (`--pages 0`), that come
 before the first file, or that are given twice for one file.
 
 ```text
-$ fagus render letter.html -o letter.pdf --accessible
+$ pdfblaze render letter.html -o letter.pdf --accessible
 Error: the document does not meet PDF/UA-1: the document has no title (add a <title>); the document has no language (add `lang` to <html>)
 $ echo $?
 1
@@ -287,25 +289,25 @@ $ echo $?
 A PDF with fonts of your own:
 
 ```sh
-fagus render invoice.html -o invoice.pdf --font-dir resources/fonts
+pdfblaze render invoice.html -o invoice.pdf --font-dir resources/fonts
 ```
 
 A document whose style sheets and images lie in a parent directory (`../css/print.css`):
 
 ```sh
-fagus render resources/pdf/invoice.html -o invoice.pdf --root resources
+pdfblaze render resources/pdf/invoice.html -o invoice.pdf --root resources
 ```
 
 An archivable PDF with a file attached:
 
 ```sh
-fagus render report.html -o report.pdf --pdfa 3b --attach data.csv
+pdfblaze render report.html -o report.pdf --pdfa 3b --attach data.csv
 ```
 
 A ZUGFeRD / Factur-X invoice that is also accessible, with a fixed date:
 
 ```sh
-fagus render invoice.html -o invoice.pdf \
+pdfblaze render invoice.html -o invoice.pdf \
   --factur-x invoice.xml --pdfa 3a --accessible \
   --created 2026-11-01T08:00:00Z
 ```
@@ -313,25 +315,25 @@ fagus render invoice.html -o invoice.pdf \
 A signed invoice, with the password of the PKCS#12 file in the environment:
 
 ```sh
-FAGUS_SIGN_PASSWORD="$(cat /run/secrets/signing-password)" \
-  fagus render invoice.html -o invoice.pdf --pdfa 3b \
+PDFBLAZE_SIGN_PASSWORD="$(cat /run/secrets/signing-password)" \
+  pdfblaze render invoice.html -o invoice.pdf --pdfa 3b \
   --sign-p12 /run/secrets/signing.p12 --sign-reason Rechnung --sign-location Berlin
 ```
 
 A check in a build job that fails on any ignored CSS or missing resource:
 
 ```sh
-fagus render template.html -o /tmp/template.pdf --strict
+pdfblaze render template.html -o /tmp/template.pdf --strict
 ```
 
 How long each phase takes, as the median of 20 runs:
 
 ```sh
-$ fagus render invoice.html -o invoice.pdf --timings --repeat 20
+$ pdfblaze render invoice.html -o invoice.pdf --timings --repeat 20
 1 pages, median 1.77 ms (parse 0.03, style 0.79, layout 0.24, paint 0.02, pdf 0.49)
 ```
 
-The phase times are those of the last run. Each `fagus render` starts a new process that loads
+The phase times are those of the last run. Each `pdfblaze render` starts a new process that loads
 its fonts first; the PHP package keeps one worker running, which is faster when you render many
 documents.
 
@@ -341,19 +343,19 @@ The binary compresses the PDF on two threads while it draws the pages. The envir
 `RAYON_NUM_THREADS` sets another number:
 
 ```sh
-RAYON_NUM_THREADS=1 fagus render invoice.html -o invoice.pdf
+RAYON_NUM_THREADS=1 pdfblaze render invoice.html -o invoice.pdf
 ```
 
 ## The worker
 
 ```sh
-fagus worker [OPTIONS]
+pdfblaze worker [OPTIONS]
 ```
 
-`fagus worker` renders documents, and merges PDFs, for another program: it reads requests from
+`pdfblaze worker` renders documents, and merges PDFs, for another program: it reads requests from
 standard input and writes PDFs to standard output, in the binary frames of [protocol.md](protocol.md), until its
 input closes. The PHP package starts it and talks to it; it is not meant to be used by hand. Write
-a client of your own only to use Fagus from another language.
+a client of your own only to use pdfblaze from another language.
 
 | Option | Default | Description |
 |---|---|---|
@@ -371,7 +373,7 @@ a client of your own only to use Fagus from another language.
 | `--cpu-limit <SECONDS>` | none | End the worker after this many seconds of processor time in all, as for `render` |
 
 Everything else (PDF/A, attachments, resources, the creation date, passwords) comes with each
-request; the worker does not read `FAGUS_USER_PASSWORD` and `FAGUS_OWNER_PASSWORD`. The
+request; the worker does not read `PDFBLAZE_USER_PASSWORD` and `PDFBLAZE_OWNER_PASSWORD`. The
 worker ends with exit code 0 when its input closes, and with 1 when it reads a frame that breaks
 the protocol.
 
@@ -383,10 +385,10 @@ as a whole: a document that needs more ends with an error and a diagnostic, with
 the worker goes on with the next one.
 
 ```text
-$ fagus render report.html -o report.pdf --memory-budget 512
+$ pdfblaze render report.html -o report.pdf --memory-budget 512
 document: error[limit.memory]: the document needs more memory than its budget of 512 MiB (styles 433 MiB, document tree 68 MiB)
 Error: the document needs more memory than its budget of 512 MiB (styles 433 MiB, document tree 68 MiB)
-$ fagus render report.html -o report.pdf --time-limit 10
+$ pdfblaze render report.html -o report.pdf --time-limit 10
 document: error[limit.time]: the document took longer than its time limit of 10.0 s
 Error: the document took longer than its time limit of 10.0 s
 ```
@@ -394,7 +396,7 @@ Error: the document took longer than its time limit of 10.0 s
 - **`--memory-budget`** (2048 MiB unless set) counts what the large parts of a document hold, as
   an estimate, not as what the allocator counts: the document tree, computed styles, layout boxes
   and fragments, table cells (with the rows each one spans), display lists, decoded images (four
-  bytes a pixel: held until the PDF is written for the BMP, TIFF and filtered images that Fagus
+  bytes a pixel: held until the PDF is written for the BMP, TIFF and filtered images that Pdfblaze
   decodes itself, while other images only need that much room, since they are decoded one after
   another as the PDF is written), the pixels rasterized for filters, shadows and masks while
   they are drawn, the fonts of `@font-face` (unpacked) and the bytes of resources (a file larger
@@ -417,14 +419,14 @@ by ending it; the budget and the time limit end one document and keep the proces
 
 ## Sandbox
 
-On Linux, `fagus render` and `fagus worker` render in a sandbox. Rendering needs no network,
+On Linux, `pdfblaze render` and `pdfblaze worker` render in a sandbox. Rendering needs no network,
 starts no programs and writes no files of its own, so once the input, the attachments, the
 password files and the fonts are read and the output files (the PDF and the `--layout-json`) are
 open, the process gives up all of that, as far as the kernel allows:
 
 - **Files** ([Landlock](https://docs.kernel.org/userspace-api/landlock.html), Linux 5.13 and
-  later): `fagus render` may read only the files of `--root` (or the input's directory) and the
-  directories of the system fonts. `fagus worker` may read every file, since each request names
+  later): `pdfblaze render` may read only the files of `--root` (or the input's directory) and the
+  directories of the system fonts. `pdfblaze worker` may read every file, since each request names
   its own `base` and `root`; `--allow-read` limits it to the directories given (and the system
   fonts, and `/proc/self/status` for the memory it reports), and a document's files elsewhere
   are then not found (`resource.not-loaded`). Neither may write, create, remove (but for an
@@ -441,7 +443,7 @@ open, the process gives up all of that, as far as the kernel allows:
 The sandbox only guards in depth: the engine reads no files outside the root and has no network
 code of its own. It is a best effort. A kernel without Landlock (older than 5.13, or with
 Landlock not enabled at boot) or a container that refuses the calls renders without that part;
-`FAGUS_LOG=debug` prints which parts are in force to standard error, and the worker says so in
+`PDFBLAZE_LOG=debug` prints which parts are in force to standard error, and the worker says so in
 its `H` frame ([protocol.md](protocol.md#messages)). On macOS, FreeBSD and Windows there is no
 sandbox, and `--no-sandbox` changes nothing.
 

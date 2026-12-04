@@ -5,7 +5,7 @@
 
 ## Context
 
-Fagus loads nothing on its own. A resource is a `data:` URL, data handed over, a file inside the
+pdfblaze loads nothing on its own. A resource is a `data:` URL, data handed over, a file inside the
 root, or what the caller's resolver answers (in Rust a `ResourceLoader`, in the worker protocol
 the answer `r` to the question `?`). The engine asked for one URL, waited, and asked for the
 next. For a resolver that reads from a database or a disk that is fine. For one that fetches
@@ -25,7 +25,7 @@ Against the first:
 - Fetching for a document that may come from user input is where server-side request forgery
   happens. What may be fetched (which hosts, which credentials, through which proxy, with which
   timeout, how large) differs with every application, and each of those would become an option
-  of Fagus, with its defaults and its mistakes to answer for.
+  of pdfblaze, with its defaults and its mistakes to answer for.
 - An HTTP client with TLS in the binary is a large dependency with a steady flow of security
   fixes, for something PHP and Laravel bring along.
 

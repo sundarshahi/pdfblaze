@@ -1,6 +1,6 @@
 # Security policy
 
-Fagus renders HTML and CSS that may come from untrusted sources. Security reports are taken seriously.
+pdfblaze renders HTML and CSS that may come from untrusted sources. Security reports are taken seriously.
 
 ## Supported versions
 
@@ -25,7 +25,7 @@ After a new major version, the table reads like this, for example after 2.0.0 an
 
 ## Reporting a vulnerability
 
-Please do not open a public issue. Report it privately through GitHub: [report a vulnerability](https://github.com/nforst/fagus/security/advisories/new) (the *Security* tab of the repository). If you cannot use GitHub, send the report to kontakt@niklasforst.de.
+Please do not open a public issue. Report it privately through GitHub: [report a vulnerability](https://github.com/sundarshahi/pdfblaze/security/advisories/new) (the *Security* tab of the repository). If you cannot use GitHub, send the report to kontakt@niklasforst.de.
 
 Include a description, the affected version and, if possible, a document that reproduces the problem. You will get an answer within a week. Once a fix is released, the report is published as a security advisory, crediting you if you wish.
 
@@ -35,12 +35,12 @@ In scope: code execution, reading files or network resources that the caller did
 
 ## Threat model
 
-Fagus is built to render documents whose HTML, CSS, fonts and images come from people you do not
+pdfblaze is built to render documents whose HTML, CSS, fonts and images come from people you do not
 trust, such as invoice templates of customers or user content. The caller, the program that
 starts the binary or the worker and hands it documents, is trusted: it chooses the root
 directory, the fonts, the options and the resources.
 
-What Fagus promises for untrusted documents:
+What pdfblaze promises for untrusted documents:
 
 - **No network.** The engine has no network code. Resources come from `data:` URLs, from the
   caller (`resources`, a loader, the worker's `?` messages) or from files inside the root.
@@ -48,7 +48,7 @@ What Fagus promises for untrusted documents:
   only if they lie inside the root after resolving `..`, percent-encoding and symbolic links.
   URLs with a scheme or a host, absolute paths, drives and network shares are refused. Images
   inside SVG documents must be `data:` URLs.
-- **No code execution.** Fagus runs no scripts, and its own code has no `unsafe` but one call of
+- **No code execution.** pdfblaze runs no scripts, and its own code has no `unsafe` but one call of
   glibc's `malloc_trim` in the command line, which takes no arguments from the document (the crates
   it depends on do have `unsafe`).
 - **Bounded work.** The limits below keep a document from taking unbounded memory or time.
@@ -58,8 +58,8 @@ What Fagus promises for untrusted documents:
   next one.
 
 On Linux, the binary renders in a [sandbox](docs/cli.md#sandbox) (Landlock and seccomp) that
-backs the first two up: should a bug in Fagus or in a crate it uses be exploited, the process
-still cannot open sockets, start programs, write files or (with `fagus render`, or a worker with
+backs the first two up: should a bug in pdfblaze or in a crate it uses be exploited, the process
+still cannot open sockets, start programs, write files or (with `pdfblaze render`, or a worker with
 `--allow-read`) read files outside its directories. There is no sandbox on macOS, FreeBSD and Windows.
 
 ### Limits
@@ -103,10 +103,10 @@ These are known and not fixed in the engine; deploy accordingly:
   frame may hold up to 1 GiB. Do not expose the worker's input to untrusted parties.
 - **Third-party parsers.** HTML, CSS, fonts, images, SVG and PDF files shown as images are parsed
   by Rust crates (html5ever, lightningcss, skrifa, HarfRust, png, zune-jpeg, image-webp, gif,
-  rav1d, usvg, resvg, krilla, hayro-syntax, wuff); a bug in one of them is a bug in Fagus.
+  rav1d, usvg, resvg, krilla, hayro-syntax, wuff); a bug in one of them is a bug in pdfblaze.
   hayro-syntax reads the cross references, objects and page tree of a PDF image in full as it
   opens the file, before the limits of the page are checked; the file's size bounds that work. rav1d, which decodes the AV1 pictures of AVIF
-  images, is a port of dav1d's C code and has unsafe code; Fagus reads the container of AVIF
+  images, is a port of dav1d's C code and has unsafe code; pdfblaze reads the container of AVIF
   images itself. They are fuzzed through the targets in `fuzz/`.
 - **Without the sandbox** (macOS, Windows, Linux without Landlock or seccomp, `--no-sandbox`),
   only the checks of the engine stand between a document and the file system.
@@ -116,15 +116,15 @@ These are known and not fixed in the engine; deploy accordingly:
 The release workflow builds the binaries on GitHub Actions and attests each of them: GitHub
 signs, through Sigstore and without a key of ours, which workflow run of which commit built a
 file with a given SHA-256. Each release also holds `SHA256SUMS` and a CycloneDX SBOM of every
-binary (`fagus-<target>.cdx.json`), which lists the crates it is built from.
+binary (`pdfblaze-<target>.cdx.json`), which lists the crates it is built from.
 
 ```sh
-gh release download v1.0.0 -p fagus-x86_64-unknown-linux-gnu -p SHA256SUMS
+gh release download v1.0.0 -p pdfblaze-x86_64-unknown-linux-gnu -p SHA256SUMS
 sha256sum --check --ignore-missing SHA256SUMS
-gh attestation verify fagus-x86_64-unknown-linux-gnu --repo nforst/fagus \
-  --signer-workflow nforst/fagus/.github/workflows/release.yml
+gh attestation verify pdfblaze-x86_64-unknown-linux-gnu --repo sundarshahi/pdfblaze \
+  --signer-workflow sundarshahi/pdfblaze/.github/workflows/release.yml
 ```
 
 The Composer package goes further: it installs only the binary of its own release whose SHA-256
-it lists (`php/fagus/src/Internal/Release.php`), and those sums are written after the
+it lists (`php/pdfblaze/src/Internal/Release.php`), and those sums are written after the
 attestations were checked ([releasing.md](docs/releasing.md)).

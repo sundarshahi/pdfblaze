@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Fagus\Laravel;
+namespace Pdfblaze\Laravel;
 
 use DateTimeInterface;
-use Fagus\Engine;
-use Fagus\Exception\FagusException;
-use Fagus\Merge;
-use Fagus\Pdf;
+use Pdfblaze\Engine;
+use Pdfblaze\Exception\PdfblazeException;
+use Pdfblaze\Merge;
+use Pdfblaze\Pdf;
 use Illuminate\Contracts\Support\Responsable;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Storage;
@@ -47,12 +47,12 @@ final class PendingMerge implements Responsable
     /**
      * Adds the PDF file at `$path` on a filesystem disk, read now.
      *
-     * @throws FagusException when the disk has no such file
+     * @throws PdfblazeException when the disk has no such file
      */
     public function addFromDisk(string $path, ?string $disk = null, int|string|null $pages = null): self
     {
         $data = Storage::disk($disk)->get($path)
-            ?? throw new FagusException("The PDF file `{$path}` could not be read from the disk.");
+            ?? throw new PdfblazeException("The PDF file `{$path}` could not be read from the disk.");
 
         return $this->with($this->merge->add($data, $pages));
     }

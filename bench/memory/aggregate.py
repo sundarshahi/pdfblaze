@@ -18,8 +18,8 @@ def load(name):
     return runs
 
 
-order = ['fagus', 'chrome', 'browsershot', 'mpdf', 'dompdf', 'weasyprint']
-names = {'fagus': 'Fagus (PHP + worker)', 'chrome': 'Chrome kept running (node + Chrome)',
+order = ['pdfblaze', 'chrome', 'browsershot', 'mpdf', 'dompdf', 'weasyprint']
+names = {'pdfblaze': 'Pdfblaze (PHP + worker)', 'chrome': 'Chrome kept running (node + Chrome)',
          'browsershot': 'Browsershot (PHP + node + Chrome per PDF)', 'mpdf': 'mPDF', 'dompdf': 'Dompdf',
          'weasyprint': 'WeasyPrint'}
 
@@ -52,7 +52,7 @@ print('\n### Idle (after the last PDF, 3 s idle)\n')
 print('| Engine | tree RSS | tree footprint | engine-only RSS | engine-only footprint | idle CPU ms/s |')
 print('|---|--:|--:|--:|--:|--:|')
 for d in ['classic-3', 'classic-150', 'classic-600', 'modern-150']:
-    for e in ['fagus', 'chrome']:
+    for e in ['pdfblaze', 'chrome']:
         rs = [r for r in runs.get(f'{d} {e}', []) if 'idle_after_warm' in r]
         if not rs:
             continue

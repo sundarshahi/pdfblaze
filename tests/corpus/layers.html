@@ -13,13 +13,13 @@
   th, td { border-bottom: 1px solid #d1d5db; padding: 2mm 0; text-align: left; }
   td.amount, th.amount { text-align: right; }
   /* Shown on screen only: a printout leaves the note out. */
-  .online { -fagus-layer: "Payment note" screen; border: 1px solid #2563eb; color: #1e40af; padding: 3mm; margin: 6mm 0; }
+  .online { -pdfblaze-layer: "Payment note" screen; border: 1px solid #2563eb; color: #1e40af; padding: 3mm; margin: 6mm 0; }
   /* Printed only: the viewer hides the stamp on screen. */
-  .copy { -fagus-layer: "Copy stamp" print; position: fixed; top: 10mm; right: 0; border: 2px solid #b91c1c; color: #b91c1c; font-weight: 700; padding: 1mm 4mm; }
+  .copy { -pdfblaze-layer: "Copy stamp" print; position: fixed; top: 10mm; right: 0; border: 2px solid #b91c1c; color: #b91c1c; font-weight: 700; padding: 1mm 4mm; }
   /* A layer the reader may hide, with a note on the screen layer inside it. */
-  .details { -fagus-layer: "Details"; margin-top: 8mm; color: #374151; }
-  .details .hint { -fagus-layer: "Payment note" screen; color: #1e40af; }
-  @supports not (-fagus-layer: none) { .online, .copy { display: none; } }
+  .details { -pdfblaze-layer: "Details"; margin-top: 8mm; color: #374151; }
+  .details .hint { -pdfblaze-layer: "Payment note" screen; color: #1e40af; }
+  @supports not (-pdfblaze-layer: none) { .online, .copy { display: none; } }
 </style>
 </head>
 <body>

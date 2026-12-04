@@ -1,7 +1,7 @@
 THIRD-PARTY NOTICES
 
-Fagus is licensed under the MIT license or the Apache License 2.0 (LICENSE-MIT, LICENSE-APACHE).
-The fagus binary also contains the code and data of others listed here, each under its own
+pdfblaze (a fork of Fagus by Niklas Forst) is licensed under the MIT license or the Apache License 2.0 (LICENSE-MIT, LICENSE-APACHE).
+The pdfblaze binary also contains the code and data of others listed here, each under its own
 license: parts ported from Chromium and Blink, data of Unicode, a part ported from HarfBuzz, the
 user agent style sheet of the HTML Standard, the font Inter, the hyphenation dictionaries of Chromium, the Rust API of dav1d-rs, and the Rust crates it is built from.
 
@@ -9,7 +9,7 @@ This software is based in part on the work of the Independent JPEG Group (the JP
 crate jpeg-encoder below).
 
 ################################################################################
-Chromium (Blink): the predefined counter styles and the algorithms of the complex ones, the marks of form controls, the distribution of the height of cells spanning table rows, the spacing of East Asian punctuation and text (fagus-layout, fagus-paint, fagus-style, fagus-text)
+Chromium (Blink): the predefined counter styles and the algorithms of the complex ones, the marks of form controls, the distribution of the height of cells spanning table rows, the spacing of East Asian punctuation and text (pdfblaze-layout, pdfblaze-paint, pdfblaze-style, pdfblaze-text)
 ################################################################################
 
 // Copyright 2015 The Chromium Authors
@@ -41,7 +41,7 @@ Chromium (Blink): the predefined counter styles and the algorithms of the comple
 // OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ################################################################################
-Blink's shapes (Adobe): the geometry of shape-outside (fagus-layout)
+Blink's shapes (Adobe): the geometry of shape-outside (pdfblaze-layout)
 ################################################################################
 
 Copyright (C) 2012 Adobe Systems Incorporated. All rights reserved.
@@ -67,7 +67,7 @@ OF THE POSSIBILITY OF SUCH DAMAGE.
 
 
 ################################################################################
-Unicode Character Database: the vertical orientation of characters and their classes for the spacing of East Asian text (fagus-layout)
+Unicode Character Database: the vertical orientation of characters and their classes for the spacing of East Asian text (pdfblaze-layout)
 ################################################################################
 
 UNICODE LICENSE V3
@@ -111,7 +111,7 @@ dealings in these Data Files or Software without prior written
 authorization of the copyright holder.
 
 ################################################################################
-HarfBuzz: reading Apple's hvgl table (fagus-text)
+HarfBuzz: reading Apple's hvgl table (pdfblaze-text)
 ################################################################################
 
 The reading of Apple's `hvgl` table in `src/hvgl.rs` is ported from HarfBuzz
@@ -162,7 +162,7 @@ ON AN "AS IS" BASIS, AND THE COPYRIGHT HOLDER HAS NO OBLIGATION TO
 PROVIDE MAINTENANCE, SUPPORT, UPDATES, ENHANCEMENTS, OR MODIFICATIONS.
 
 ################################################################################
-HTML Standard: the user agent style sheet follows its rendering section (fagus-style)
+HTML Standard: the user agent style sheet follows its rendering section (pdfblaze-style)
 ################################################################################
 
 Copyright © WHATWG (Apple, Google, Mozilla, Microsoft). The HTML Standard is licensed under a
@@ -192,7 +192,7 @@ IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISI
 OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ################################################################################
-Inter, the built-in font (fagus-text)
+Inter, the built-in font (pdfblaze-text)
 ################################################################################
 
 Copyright (c) 2016 The Inter Project Authors (https://github.com/rsms/inter)
@@ -289,7 +289,7 @@ FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 
 ################################################################################
-dav1d-rs: the Rust API of re_rav1d, which decodes AVIF images (fagus-pdf)
+dav1d-rs: the Rust API of re_rav1d, which decodes AVIF images (pdfblaze-pdf)
 ################################################################################
 
 MIT License
@@ -315,7 +315,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ################################################################################
-Hyphenation dictionaries of Chromium (fagus-text)
+Hyphenation dictionaries of Chromium (pdfblaze-text)
 ################################################################################
 
 The files `*.hyb.br` in this directory are the hyphenation dictionaries that Chrome uses on

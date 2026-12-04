@@ -1,0 +1,23 @@
+[package]
+name = "pdfblaze-style"
+description = "Cascade and computed values for Pdfblaze"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+# Parts follow Chromium (CHROMIUM-LICENSE).
+license = "(MIT OR Apache-2.0) AND BSD-3-Clause"
+publish.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+libm.workspace = true
+pdfblaze-dom.workspace = true
+pdfblaze-css.workspace = true
+lightningcss.workspace = true
+rustc-hash.workspace = true
+smallvec.workspace = true

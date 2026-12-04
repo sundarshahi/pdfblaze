@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace Fagus\Laravel;
+namespace Pdfblaze\Laravel;
 
-use Fagus\Document;
-use Fagus\Engine;
-use Fagus\Exception\FagusException;
-use Fagus\Merge;
-use Fagus\Pdf;
-use Fagus\Sign;
-use Fagus\Signature;
+use Pdfblaze\Document;
+use Pdfblaze\Engine;
+use Pdfblaze\Exception\PdfblazeException;
+use Pdfblaze\Merge;
+use Pdfblaze\Pdf;
+use Pdfblaze\Sign;
+use Pdfblaze\Signature;
 use Illuminate\Contracts\View\Factory as ViewFactory;
 use Illuminate\Support\Facades\Storage;
 
@@ -86,12 +86,12 @@ final readonly class PdfFactory
     /**
      * The PDF file at `$path` on a filesystem disk, read now, to sign with `$signature`.
      *
-     * @throws FagusException when the disk has no such file
+     * @throws PdfblazeException when the disk has no such file
      */
     public function signFromDisk(string $path, Signature $signature, ?string $disk = null): PendingSign
     {
         $data = Storage::disk($disk)->get($path)
-            ?? throw new FagusException("The PDF file `{$path}` could not be read from the disk.");
+            ?? throw new PdfblazeException("The PDF file `{$path}` could not be read from the disk.");
 
         return new PendingSign($this->engine, Sign::of($data, $signature));
     }

@@ -6,7 +6,7 @@ version = 2
 yanked = "deny"
 ignore = [
     # Unmaintained, not vulnerable. Both come in through krilla, usvg and fontdb, which have not
-    # moved to their successors (harfrust, skrifa) yet; Fagus shapes and reads fonts with those.
+    # moved to their successors (harfrust, skrifa) yet; Pdfblaze shapes and reads fonts with those.
     { id = "RUSTSEC-2026-0206", reason = "rustybuzz: unmaintained, needed by krilla and usvg" },
     { id = "RUSTSEC-2026-0192", reason = "ttf-parser: unmaintained, needed by krilla, usvg and fontdb" },
 ]

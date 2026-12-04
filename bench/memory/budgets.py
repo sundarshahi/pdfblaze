@@ -1,4 +1,4 @@
-# The performance budgets of Fagus alone, on macOS: render times and peak memory at 1, 10 and 100
+# The performance budgets of Pdfblaze alone, on macOS: render times and peak memory at 1, 10 and 100
 # pages, the start of a process until it is ready, and one invoice with the start of a process.
 #
 #   python budgets.py [what...]    what: times, memory, start, retained (default: all of them)
@@ -17,7 +17,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
 DOCS = os.path.join(REPO, 'bench', 'compare', 'docs')
 OUT = os.path.join(HERE, 'out')
-FAGUS = os.environ.get('FAGUS', os.path.join(REPO, 'target', 'release', 'fagus'))
+PDFBLAZE = os.environ.get('PDFBLAZE', os.path.join(REPO, 'target', 'release', 'pdfblaze'))
 MAX_LOAD = float(os.environ.get('MAX_LOAD', '4'))
 WAIT = float(os.environ.get('WAIT', '300'))
 MB = 2**20
@@ -58,8 +58,8 @@ def documents():
 
 
 def render(doc, repeat):
-    """fagus render --repeat: the page count and the median in milliseconds of one warm engine."""
-    p = subprocess.run([FAGUS, 'render', doc, '-o', os.path.join(OUT, 'budget.pdf'), '--timings',
+    """pdfblaze render --repeat: the page count and the median in milliseconds of one warm engine."""
+    p = subprocess.run([PDFBLAZE, 'render', doc, '-o', os.path.join(OUT, 'budget.pdf'), '--timings',
                         '--repeat', str(repeat)], capture_output=True, text=True, check=True)
     line = p.stderr.strip().splitlines()[-1]  # "N pages, median X ms (…)"
     return int(line.split()[0]), float(line.split('median ')[1].split()[0])
@@ -92,16 +92,16 @@ def memory(docs, out):
     for (kind, pages), doc in docs.items():
         for repeat in (1, 20):
             load = quiet()
-            runs = [peak([FAGUS, 'render', doc, '-o', os.path.join(OUT, 'budget.pdf'), '--repeat', str(repeat)])
+            runs = [peak([PDFBLAZE, 'render', doc, '-o', os.path.join(OUT, 'budget.pdf'), '--repeat', str(repeat)])
                     for _ in range(3)]
             out.append({'what': 'memory', 'kind': kind, 'pages': pages, 'repeat': repeat,
                         'rss': med(r[0] for r in runs), 'fp': med(r[1] for r in runs), 'load': load})
-    # The worker, driven from PHP as an application drives it: the peaks of the fagus process.
-    php = ['php', '-d', 'memory_limit=4G', '-d', 'error_reporting=0', os.path.join(HERE, 'engine.php'), 'fagus']
+    # The worker, driven from PHP as an application drives it: the peaks of the pdfblaze process.
+    php = ['php', '-d', 'memory_limit=4G', '-d', 'error_reporting=0', os.path.join(HERE, 'engine.php'), 'pdfblaze']
     for kind in ('classic', 'modern'):
         load = quiet()
         runs = [driver.run(php + [docs[(kind, 100)], '20'], env=driver.environment()) for _ in range(3)]
-        engine = [next(v for k, v in r['peaks'].items() if k.endswith(':fagus')) for r in runs]
+        engine = [next(v for k, v in r['peaks'].items() if k.endswith(':pdfblaze')) for r in runs]
         out.append({'what': 'worker-memory', 'kind': kind, 'pages': 100, 'repeat': 21,
                     'rss': med(e[0] for e in engine), 'fp': med(e[1] for e in engine),
                     'ms': med(r['json'][0]['median'] for r in runs),
@@ -156,7 +156,7 @@ def worker_first(doc, warm=0):
     and the median of `warm` further renders of doc (sent to the PDF's last byte)."""
     req = request(doc, 1)
     t0 = time.perf_counter()
-    p = subprocess.Popen([FAGUS, 'worker'], stdin=subprocess.PIPE, stdout=subprocess.PIPE, bufsize=0)
+    p = subprocess.Popen([PDFBLAZE, 'worker'], stdin=subprocess.PIPE, stdout=subprocess.PIPE, bufsize=0)
     write_all(p.stdin, req)
     first = []
     kind, _ = read_frame(p.stdout, first)
@@ -179,7 +179,7 @@ def worker_first(doc, warm=0):
 
 def worker_hello():
     t0 = time.perf_counter()
-    p = subprocess.Popen([FAGUS, 'worker'], stdin=subprocess.PIPE, stdout=subprocess.PIPE, bufsize=0)
+    p = subprocess.Popen([PDFBLAZE, 'worker'], stdin=subprocess.PIPE, stdout=subprocess.PIPE, bufsize=0)
     read_frame(p.stdout)
     ready = time.perf_counter() - t0
     p.stdin.close()
@@ -202,24 +202,24 @@ def start(docs, out):
     true = med(spawn(['/usr/bin/true']) for _ in range(n))
     hello = med(worker_hello() for _ in range(n))
     out.append({'what': 'start', 'case': 'process start of /usr/bin/true (what the harness costs)', 'ms': true, 'load': load})
-    out.append({'what': 'start', 'case': 'fagus worker, start to hello (ready)', 'ms': hello, 'load': load})
+    out.append({'what': 'start', 'case': 'pdfblaze worker, start to hello (ready)', 'ms': hello, 'load': load})
     for name, doc in (('trivial document', trivial), ('1-page invoice', invoice)):
         load = quiet()
         runs = [worker_first(doc, warm=20) for _ in range(n)]
-        out.append({'what': 'start', 'case': f'fagus worker, start to first byte of the PDF, {name}',
+        out.append({'what': 'start', 'case': f'pdfblaze worker, start to first byte of the PDF, {name}',
                     'ms': med(r[1] for r in runs), 'load': load})
         out.append({'what': 'start', 'case': f'  the same minus the render (its own timings), {name}',
                     'ms': med(r[1] - r[2] for r in runs), 'load': load})
         out.append({'what': 'start', 'case': f'  the same minus a warm render (sent to last byte), {name}',
                     'ms': med(r[1] - r[3] for r in runs), 'load': load})
         load = quiet()
-        cli = med(spawn([FAGUS, 'render', doc, '-o', pdf]) for _ in range(n))
-        out.append({'what': 'start', 'case': f'fagus render, start to exit, {name}', 'ms': cli, 'load': load})
-    # From PHP: a new Fagus\Engine, its worker and the first PDF, as in a PHP-FPM request.
+        cli = med(spawn([PDFBLAZE, 'render', doc, '-o', pdf]) for _ in range(n))
+        out.append({'what': 'start', 'case': f'pdfblaze render, start to exit, {name}', 'ms': cli, 'load': load})
+    # From PHP: a new Pdfblaze\Engine, its worker and the first PDF, as in a PHP-FPM request.
     load = quiet()
     php = []
     for _ in range(10):
-        p = subprocess.run(['php', '-d', 'error_reporting=0', os.path.join(HERE, 'engine.php'), 'fagus',
+        p = subprocess.run(['php', '-d', 'error_reporting=0', os.path.join(HERE, 'engine.php'), 'pdfblaze',
                             invoice, '0', 'free'], capture_output=True, text=True, check=True)
         php.append(json.loads(p.stdout.strip().splitlines()[-1])['first'])
     out.append({'what': 'start', 'case': 'PHP, new Engine to the PDF, 1-page invoice', 'ms': med(php), 'load': load})
@@ -227,13 +227,13 @@ def start(docs, out):
 
 def retained(docs, out):
     """What a worker keeps after a large document: one worker renders small, large, then small
-    documents; RSS and phys_footprint of the fagus process after each step, at rest. Once with
+    documents; RSS and phys_footprint of the pdfblaze process after each step, at rest. Once with
     the default allocator settings and once each with two settings of macOS's malloc."""
     small, large = docs[('classic', 1)], docs[('classic', 100)]
     for env_name, extra in (('default', {}), ('MallocLargeCache=0', {'MallocLargeCache': '0'}),
                             ('MallocSpaceEfficient=1', {'MallocSpaceEfficient': '1'})):
         load = quiet()
-        p = subprocess.Popen([FAGUS, 'worker'], stdin=subprocess.PIPE, stdout=subprocess.PIPE, bufsize=0,
+        p = subprocess.Popen([PDFBLAZE, 'worker'], stdin=subprocess.PIPE, stdout=subprocess.PIPE, bufsize=0,
                              env=dict(os.environ, **extra))
         read_frame(p.stdout)
         steps, id = [], 0
@@ -268,7 +268,7 @@ def table(out):
         if r['what'] == 'time':
             print(f"| render, {r['kind']} invoice | {r['pages']} | {r['ms']:.1f} ms | ≤ {budget.get(r['pages'], '–')} ms | {r['load'][0]} |")
         elif r['what'] == 'memory':
-            print(f"| fagus render --repeat {r['repeat']}, {r['kind']} invoice: peak RSS / footprint | {r['pages']} | "
+            print(f"| pdfblaze render --repeat {r['repeat']}, {r['kind']} invoice: peak RSS / footprint | {r['pages']} | "
                   f"{r['rss'] / MB:.0f} / {r['fp'] / MB:.0f} MB | {'≤ 64 MB' if r['pages'] == 100 else ''} | {r['load'][0]} |")
         elif r['what'] == 'worker-memory':
             print(f"| worker from PHP, {r['repeat']} PDFs, {r['kind']} invoice: peak RSS / footprint (idle after) | 100 | "

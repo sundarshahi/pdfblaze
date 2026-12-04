@@ -1,25 +1,25 @@
 # CSS reference
 
-Fagus lays out HTML and CSS the way Chrome prints it (Chrome 157 on Linux is the reference). This
-page lists what Fagus supports, grouped by topic, with the details that matter in print and the
-places where Fagus differs from Chrome or has no support. Page size, margins, headers, footers and
+pdfblaze lays out HTML and CSS the way Chrome prints it (Chrome 157 on Linux is the reference). This
+page lists what pdfblaze supports, grouped by topic, with the details that matter in print and the
+places where pdfblaze differs from Chrome or has no support. Page size, margins, headers, footers and
 page breaks have a page of their own: [Paged media](paged-media.md). Fonts are described in
 [Fonts](fonts.md).
 
-A rule of thumb: if Chrome's print preview shows it, Fagus renders it the same way. Where this
-page says "as in Chrome", Fagus follows Chrome's behavior in print, which is not always what the
+A rule of thumb: if Chrome's print preview shows it, pdfblaze renders it the same way. Where this
+page says "as in Chrome", pdfblaze follows Chrome's behavior in print, which is not always what the
 specification says.
 
 ## Find out what was ignored
 
-A declaration that Fagus cannot use is dropped and reported as a diagnostic with its position in
+A declaration that pdfblaze cannot use is dropped and reported as a diagnostic with its position in
 the stylesheet, like the console of a browser. Declarations in `style` attributes are reported too,
 with the line of the element in the HTML, once for each different attribute:
 
 ```php
-use Fagus\Fagus;
+use Pdfblaze\Pdfblaze;
 
-$pdf = Fagus::html($html)->render();
+$pdf = Pdfblaze::html($html)->render();
 
 foreach ($pdf->diagnostics() as $diagnostic) {
     echo $diagnostic, "\n";
@@ -33,8 +33,8 @@ will see for CSS:
 
 | Code | Meaning |
 |---|---|
-| `css.unknown-property` | A property Fagus does not know. |
-| `css.invalid-value` | A known property with a value Fagus does not accept (as Chrome would not either). |
+| `css.unknown-property` | A property pdfblaze does not know. |
+| `css.invalid-value` | A known property with a value pdfblaze does not accept (as Chrome would not either). |
 | `css.parse-error` | A rule or at-rule that does not parse, such as an unknown at-rule. |
 | `css.unparsable` | A value that could not be read safely and was left out. |
 | `css.too-deep` | A stylesheet nested more than 256 levels deep. |
@@ -57,14 +57,14 @@ this page.
 
 Stylesheets, fonts and images come only from the places a document may read: `data:` URLs,
 resources handed over with `->resource()`, the `->resolver()` callback, and files inside the base
-directory or root. Fagus never loads anything from the network (see [Resources](resources.md)).
+directory or root. pdfblaze never loads anything from the network (see [Resources](resources.md)).
 
 ### HTML and its presentational attributes
 
 Documents are parsed as HTML5, as browsers parse them. A document without a doctype is rendered in
 quirks mode, with the quirks Chrome applies (line height quirk, table and form rules, full-height
 `html` and `body`, hashless colors and unitless lengths where Chrome takes them). XHTML is parsed as
-XML with `Fagus::xhtml()` (or a `.xhtml` file on the command line).
+XML with `Pdfblaze::xhtml()` (or a `.xhtml` file on the command line).
 
 The presentational attributes of older templates work as in Chrome and lose against any CSS:
 `width`, `height`, `align`, `valign`, `bgcolor` and `nowrap` on tables and their parts;
@@ -265,7 +265,7 @@ them, add `scrollbar-width: none` to the scrolling boxes, such as
 comes; `stable both-edges` keeps as much on the other side too. The gutter stays empty without a
 bar, and a bar lies in it. A scroll container that may be resized (`resize` other than `none`, as
 a `<textarea>` by default) has Chrome's resize handle in its bottom corner, two diagonal lines:
-over its content, or in the corner of its scroll bars, which then ends a single bar too. Content wider than the page area makes Fagus lay the page out again and scale it down,
+over its content, or in the corner of its scroll bars, which then ends a single bar too. Content wider than the page area makes pdfblaze lay the page out again and scale it down,
 as Chrome's shrink-to-fit does (to at most 1.5 times the page width).
 
 **Not supported:** the unprefixed `line-clamp` is ignored, as Chrome 157 ignores it; use
@@ -274,7 +274,7 @@ as Chrome's shrink-to-fit does (to at most 1.5 times the page width).
 ### Container queries
 
 `@container` with size features (`width`, `height`, `inline-size`, `block-size`, `aspect-ratio`,
-`orientation`, ranges) and style queries (`style(--x: y)`). Fagus finds the container sizes in a
+`orientation`, ranges) and style queries (`style(--x: y)`). pdfblaze finds the container sizes in a
 first layout and lays the document out again with them.
 
 ## Backgrounds, borders and shadows
@@ -316,7 +316,7 @@ starts anew.
 - `clip-path` with `inset()`, `circle()`, `ellipse()`, `polygon()`, `path()`, `xywh()`, `rect()`,
   `shape()`, a box keyword, or an SVG `<clipPath>` reference.
 
-**Differs from Chrome:** Chrome prints filtered content as an image; Fagus keeps text and shapes as
+**Differs from Chrome:** Chrome prints filtered content as an image; pdfblaze keeps text and shapes as
 vectors where the filter allows it (color filters, `drop-shadow()`, `opacity()`), so the text stays
 searchable. Blurs and SVG filter primitives without a CSS equivalent (turbulence, lighting,
 morphology, displacement) are rasterized at 300 ppi, as Chrome prints them. A filter that would take
@@ -360,7 +360,7 @@ markers, `content` and `image-set()`. Chrome shows none. Filters, masks and `sha
 use the pixels of a PDF image. An image that does not load shows its alt text after Chrome's broken-image icon. An image
 whose data does not decode is left out with an `image.broken` warning.
 
-**Not supported:** scripts in SVG and in frames do not run. Fagus loads no media other than images.
+**Not supported:** scripts in SVG and in frames do not run. pdfblaze loads no media other than images.
 
 ## Text
 
@@ -514,7 +514,7 @@ With `forms()`, the controls become fields that a reader fills in, and look the 
 
 Media queries are evaluated for print:
 
-| Feature | Value in Fagus |
+| Feature | Value in pdfblaze |
 |---|---|
 | media type | `print` (`screen` rules do not apply) |
 | `width`, `height`, `aspect-ratio`, `orientation` | the page area of the first page |
@@ -533,8 +533,8 @@ Media queries are evaluated for print:
 A Tailwind document with `print:` variants or a stylesheet with `@media print { … }` therefore gets
 its print styles.
 
-`@supports` knows the properties and values Fagus parses (also its own, such as
-`-fagus-repeat`, `-fagus-page-height` and `-fagus-layer`, and those of paged media that Chrome
+`@supports` knows the properties and values pdfblaze parses (also its own, such as
+`-pdfblaze-repeat`, `-pdfblaze-page-height` and `-pdfblaze-layer`, and those of paged media that Chrome
 lacks, such as `position: running(header)` and `float: footnote`), and answers `selector()`, `font-tech()`, `font-format()` and `at-rule()` as
 Chrome does.
 
@@ -554,7 +554,7 @@ If a page uses animations to reveal content, turn them off for print:
 
 ## Not supported
 
-A short list of what Fagus does not do. Most of it is also absent in Chrome's print.
+A short list of what pdfblaze does not do. Most of it is also absent in Chrome's print.
 
 - **Scripts:** `<script>` does not run, in the document, in SVG or in frames. `<noscript>` content
   is shown. Content that JavaScript would build (charts, client-side rendering) must be rendered on

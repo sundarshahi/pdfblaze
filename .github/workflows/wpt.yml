@@ -11,7 +11,7 @@ on:
   pull_request:
     paths:
       - tools/wpt/**
-      - crates/fagus-testkit/**
+      - crates/pdfblaze-testkit/**
       - .github/workflows/wpt.yml
 
 permissions:

@@ -1,5 +1,5 @@
 {
-    "name": "nforst/fagus",
+    "name": "sundarshahi/pdfblaze",
     "description": "HTML and CSS to PDF for PHP and Laravel, without a browser: renders like Chrome prints, with PDF/A, PDF/UA and ZUGFeRD/Factur-X.",
     "keywords": [
         "php",
@@ -17,10 +17,10 @@
     ],
     "type": "composer-plugin",
     "license": "MIT OR Apache-2.0",
-    "homepage": "https://fagus.niklasforst.de",
+    "homepage": "https://github.com/sundarshahi/pdfblaze",
     "support": {
-        "issues": "https://github.com/nforst/fagus/issues",
-        "source": "https://github.com/nforst/fagus"
+        "issues": "https://github.com/sundarshahi/pdfblaze/issues",
+        "source": "https://github.com/sundarshahi/pdfblaze"
     },
     "authors": [
         {
@@ -42,34 +42,34 @@
     "suggest": {
         "laravel/framework": "PDFs from Blade views, with a facade, responses and filesystem disks (Laravel 13)",
         "psr/simple-cache": "Keeps what a resolver fetched in a PSR-16 cache, with cache() (^3.0)",
-        "spatie/laravel-pdf": "Fagus as the `fagus` driver of laravel-pdf (^2.0)"
+        "spatie/laravel-pdf": "Pdfblaze as the `pdfblaze` driver of laravel-pdf (^2.0)"
     },
     "conflict": {
         "laravel/framework": "<13.0"
     },
     "autoload": {
         "psr-4": {
-            "Fagus\\": "php/fagus/src/",
-            "Fagus\\Laravel\\": "php/laravel/src/"
+            "Pdfblaze\\": "php/pdfblaze/src/",
+            "Pdfblaze\\Laravel\\": "php/laravel/src/"
         }
     },
     "autoload-dev": {
         "psr-4": {
-            "Fagus\\Tests\\": "php/fagus/tests/",
-            "Fagus\\Laravel\\Tests\\": "php/laravel/tests/"
+            "Pdfblaze\\Tests\\": "php/pdfblaze/tests/",
+            "Pdfblaze\\Laravel\\Tests\\": "php/laravel/tests/"
         }
     },
     "bin": [
-        "php/fagus/bin/fagus-install"
+        "php/pdfblaze/bin/pdfblaze-install"
     ],
     "extra": {
-        "class": "Fagus\\Composer\\Plugin",
+        "class": "Pdfblaze\\Composer\\Plugin",
         "laravel": {
             "providers": [
-                "Fagus\\Laravel\\FagusServiceProvider"
+                "Pdfblaze\\Laravel\\PdfblazeServiceProvider"
             ],
             "aliases": {
-                "Fagus": "Fagus\\Laravel\\Facades\\Fagus"
+                "Pdfblaze": "Pdfblaze\\Laravel\\Facades\\Pdfblaze"
             }
         }
     },

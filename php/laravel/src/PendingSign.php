@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Fagus\Laravel;
+namespace Pdfblaze\Laravel;
 
-use Fagus\Engine;
-use Fagus\Pdf;
-use Fagus\Sign;
+use Pdfblaze\Engine;
+use Pdfblaze\Pdf;
+use Pdfblaze\Sign;
 use Illuminate\Contracts\Support\Responsable;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Storage;

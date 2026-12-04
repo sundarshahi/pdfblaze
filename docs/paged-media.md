@@ -1,17 +1,17 @@
 # Paged media
 
-Fagus takes the page size, margins, headers, footers and page breaks from the document's CSS, as a
+pdfblaze takes the page size, margins, headers, footers and page breaks from the document's CSS, as a
 browser does when it prints. There are no PHP options for them: everything on this page goes into
 the stylesheet. This keeps the layout in one place and lets you check a template in Chrome's print
-preview, which shows the same result for nearly everything here. Where Fagus differs from Chrome,
+preview, which shows the same result for nearly everything here. Where pdfblaze differs from Chrome,
 this page says so.
 
 All examples are complete documents. Render one with:
 
 ```php
-use Fagus\Fagus;
+use Pdfblaze\Pdfblaze;
 
-Fagus::html(file_get_contents('example.html'))->save('example.pdf');
+Pdfblaze::html(file_get_contents('example.html'))->save('example.pdf');
 ```
 
 ## Set the page size and margins
@@ -44,15 +44,15 @@ Fagus::html(file_get_contents('example.html'))->save('example.pdf');
   `calc()`, `min()`, `max()`, `clamp()`, `em` and viewport units work;
 - `auto`, the default page.
 
-Fagus parses `size` with Chrome's grammar: a value Chrome does not accept is ignored, and the page
+pdfblaze parses `size` with Chrome's grammar: a value Chrome does not accept is ignored, and the page
 keeps the size that applied before, with a `css.invalid-value` warning that says why. `A6` is one of
 them (write `size: 105mm 148mm`, which the warning suggests), as are three lengths and `80mm auto`:
 a page's height cannot follow its content in CSS, so give both lengths. For a receipt that is one
-page as long as its content, add `-fagus-page-height: fit-content` (see
+page as long as its content, add `-pdfblaze-page-height: fit-content` (see
 [Make the page as tall as its content](#make-the-page-as-tall-as-its-content)).
 
 **Defaults.** A page without `size` is A4. Chrome takes the paper size of the printer or of the
-system's region (Letter in the United States). A server has neither, so Fagus uses A4, so that a
+system's region (Letter in the United States). A server has neither, so pdfblaze uses A4, so that a
 document prints the same on every machine. Write `size: letter` for US documents. A page without
 `margin` has Chrome's default margins of 28pt (about 1cm) on every side. The `body` element keeps
 its default margin of 8px inside the page area, as in a browser; most print stylesheets set
@@ -70,13 +70,13 @@ its default margin of 8px inside the page area, as in a browser; most print styl
 - `@page` and its margin boxes take only the properties Chrome allows there. `transform`, `opacity`,
   `font-variant-*` and `font-feature-settings` are ignored.
 - Content that reaches outside the page area is cut off at the page margins. Content wider than the
-  page area makes Fagus lay the page out again on a wider area and scale it down, as Chrome's print
+  page area makes pdfblaze lay the page out again on a wider area and scale it down, as Chrome's print
   does, by at most 1.5 times.
 
 ### Make the page as tall as its content
 
-A receipt printer cuts its roll where the document ends. With `-fagus-page-height: fit-content`, a
-Fagus [extension](extensions.md#pages-that-grow-with-their-content), the page grows with its
+A receipt printer cuts its roll where the document ends. With `-pdfblaze-page-height: fit-content`, a
+pdfblaze [extension](extensions.md#pages-that-grow-with-their-content), the page grows with its
 content: one page as tall as the content and the margins, at least as tall as `size` says.
 
 ```html
@@ -87,7 +87,7 @@ content: one page as tall as the content and the margins, at least as tall as `s
   @page {
     size: 80mm 40mm;
     margin: 4mm;
-    -fagus-page-height: fit-content;
+    -pdfblaze-page-height: fit-content;
     @bottom-center { content: "Thank you for your visit"; font-size: 7pt; }
   }
   body { margin: 0; font: 9pt/1.3 sans-serif; }
@@ -95,7 +95,7 @@ content: one page as tall as the content and the margins, at least as tall as `s
 </style>
 </head>
 <body>
-  <h1>Café Fagus</h1>
+  <h1>Café Pdfblaze</h1>
   <p>2 × Cappuccino <span style="float: right">7.80 €</span></p>
   <p>1 × Apple cake <span style="float: right">4.20 €</span></p>
   <p class="total">Total 12.00 €</p>
@@ -142,7 +142,7 @@ the first page of each chapter, use `:nth()` (see
 ### Start chapters on a right page
 
 `break-before: right` (or `left`, `recto`, `verso`, and the same values of `break-after`) starts a
-new page on that side. Where the next page would be on the other side, Fagus inserts a blank page
+new page on that side. Where the next page would be on the other side, pdfblaze inserts a blank page
 first, and `@page :blank` matches it:
 
 ```css
@@ -323,7 +323,7 @@ Margin boxes are laid out as Chrome lays them out:
 
 **Fonts in margin boxes.** Chrome loads the faces of `@font-face` rules only while it lays out the
 document, so a face that the document's content never uses is missing in the margin boxes, and
-their text falls back to the next family. Fagus does the same. If your running head is set in an
+their text falls back to the next family. pdfblaze does the same. If your running head is set in an
 italic that the body text does not use, either use that face somewhere in the content or load the
 font from a font directory (see [Fonts](fonts.md#fonts-in-headers-and-footers)).
 
@@ -446,7 +446,7 @@ together with other values. `content: element(logo) element(address)` and
 `css.invalid-value` diagnostic and the margin box keeps the `content` that applied before (with
 `var()`, it shows nothing). Put everything the box shows into one running element, with the page
 number in its generated content as in the footer above, or use the neighbouring margin boxes.
-WeasyPrint shows such combinations; Fagus follows the specification.
+WeasyPrint shows such combinations; pdfblaze follows the specification.
 
 ## Repeat a chapter title in the header
 
@@ -496,7 +496,7 @@ title { string-set: doctitle content(); }
 
 The specification says this for the element with `display: none` itself and leaves open what the
 elements inside it do ([csswg-drafts #8404](https://github.com/w3c/csswg-drafts/issues/8404)); that
-they set their strings is how Fagus reads it, and other engines may ignore them. `content(before)`,
+they set their strings is how pdfblaze reads it, and other engines may ignore them. `content(before)`,
 `content(after)` and `content(marker)` of an element inside a hidden one are empty.
 
 `string()` takes a second argument for the case that the string is set several times on a page:
@@ -513,9 +513,9 @@ subtotal per page (see [Extensions](extensions.md)).
 
 Page counters in a string are those of the page the element is on that set it, wherever the string
 shows: in a margin box and in `string()` in the content, on the same page and on the pages after.
-This goes for `counter(page)`, `counter(-fagus-next-page)` and `counter(-fagus-previous-page)`;
+This goes for `counter(page)`, `counter(-pdfblaze-next-page)` and `counter(-pdfblaze-previous-page)`;
 `counter(pages)` is the page count in a margin box and 0 in the content, as it is there without a
-string (see [Number the pages](#number-the-pages)). This is how Fagus reads the specification, which says
+string (see [Number the pages](#number-the-pages)). This is how pdfblaze reads the specification, which says
 that a string gets its value where the box of its element starts, and leaves open which page a
 page counter in it counts ([csswg-drafts #4740](https://github.com/w3c/csswg-drafts/issues/4740)).
 Other engines may show the number of the page that shows the string.
@@ -560,9 +560,9 @@ starts a page and the box after it avoids breaks inside but does not fit below i
 inside, below the heading, as in Chrome: either break goes against an `avoid`, and the later one is
 taken.
 
-Fagus breaks pages where Chrome breaks them, including inside table rows, flex and grid items,
+pdfblaze breaks pages where Chrome breaks them, including inside table rows, flex and grid items,
 floats and positioned boxes, so a template that paginates well in Chrome's print preview paginates
-the same way in Fagus.
+the same way in pdfblaze.
 
 ## Repeat table headers on every page
 
@@ -744,7 +744,7 @@ the whole sheet, margins included.
 
 ## Use a PDF as page template
 
-A letterhead designed in another program can stay a PDF: Fagus shows a PDF file as an image, as
+A letterhead designed in another program can stay a PDF: pdfblaze shows a PDF file as an image, as
 Safari and Prince do, so the page background takes it like any other image. The page is drawn as
 vector graphics, with its text, fonts and images as they are in the file, and stays sharp and
 selectable.
@@ -785,12 +785,12 @@ selectable.
   are drawn on top of the template.
 - Links and other annotations of the template's page are not taken over, nor its form fields or
   tags. In a tagged PDF the template is an artifact, as every background is.
-- PDF/A and PDF/UA do not allow it: Fagus cannot check what the template contains (fonts that are
+- PDF/A and PDF/UA do not allow it: pdfblaze cannot check what the template contains (fonts that are
   not embedded, transparency), and refuses the document (a `RenderException` that says so, see
   [PDF output](pdf.md#make-an-accessible-pdf-pdfua-1)). Convert the letterhead to SVG
   (`pdftocairo -svg letterhead.pdf letterhead.svg`) and use that instead.
 - A template that needs a password to open is not shown (`image.unsupported`); one its owner only
-  restricts opens without one, as in viewers. PDF 2.0 files are not shown, as Fagus writes PDF 1.7.
+  restricts opens without one, as in viewers. PDF 2.0 files are not shown, as pdfblaze writes PDF 1.7.
 
 To go through the pages of the template in turn, as mPDF's `SetDocTemplate($file, true)` does,
 select the pages by number:
@@ -902,7 +902,7 @@ page from 1, reset the counter in `@page`:
 
 `counter-reset: footnote` on an element (a chapter) starts the count again there, and
 `counter(footnote, lower-roman)` writes the numbers in another style. WeasyPrint numbers through the
-document whatever `@page` says; Prince numbers from each page, as Fagus does.
+document whatever `@page` says; Prince numbers from each page, as pdfblaze does.
 
 **The footnote area.** `@footnote` in an `@page` rule styles the area: margins, borders, padding
 and a background. It has a top margin of `1em` by default, as in WeasyPrint. `max-height` limits
@@ -937,7 +937,7 @@ footnote lines of its own. Footnotes on shared lines break between those lines t
 
 **Footnotes in columns.** In a multi-column layout, footnotes go into the footnote area of the
 page, which spans the page area. With `float-reference: column` they go to the bottom of the
-column their call is in instead, as Prince prints them (Prince does so by default, Fagus keeps the
+column their call is in instead, as Prince prints them (Prince does so by default, pdfblaze keeps the
 initial value of CSS):
 
 ```css
@@ -967,7 +967,7 @@ call is a `Link` with its annotation, and so is the marker in the label.
   `float: footnote` makes no footnote, as other `float` values make no float.
 - A call in a table header that repeats on every page calls its footnote once, on the first page.
 - `float-reference` (CSS Page Floats 3) takes `inline` (the initial value), `region` and `page`:
-  with all three a footnote goes into the footnote area of its page, as Fagus has no regions and
+  with all three a footnote goes into the footnote area of its page, as pdfblaze has no regions and
   `inline` refers to the line of the call, which is on that page. With `column`, a footnote called
   in a column of a multi-column layout goes to the bottom of that column, as Prince puts it (see
   *Footnotes in columns* above); called outside columns, it goes into the page's
@@ -1005,7 +1005,7 @@ items they point to:
 
 ## Differences from Chrome
 
-| Topic | Chrome | Fagus |
+| Topic | Chrome | pdfblaze |
 |---|---|---|
 | Default page size | the printer's or region's (Letter in the US) | A4 |
 | `bleed`, `marks` | ignored | supported |

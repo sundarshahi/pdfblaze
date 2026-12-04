@@ -1,23 +1,23 @@
 # PHP API
 
-The PHP API lives in the namespace `Fagus\` (`php/fagus/src`). It has five parts:
+The PHP API lives in the namespace `Pdfblaze\` (`php/pdfblaze/src`). It has five parts:
 
-- `Fagus`: static entry points and the shared engine.
+- `Pdfblaze`: static entry points and the shared engine.
 - `Document`: a document to render, built step by step.
 - `Merge`: finished PDFs to merge into one.
 - `Sign`: a finished PDF to sign.
 - `Pdf`: the rendered or merged PDF with its page count, diagnostics and timings.
-- `Engine`: the `fagus` binary, running as a worker process.
+- `Engine`: the `pdfblaze` binary, running as a worker process.
 
 In Laravel, use the facade described in [laravel.md](laravel.md); it offers the same document
-methods and renders with the engine of `config/fagus.php`.
+methods and renders with the engine of `config/pdfblaze.php`.
 
 ```php
-use Fagus\Conformance;
-use Fagus\Fagus;
-use Fagus\Relationship;
+use Pdfblaze\Conformance;
+use Pdfblaze\Pdfblaze;
+use Pdfblaze\Relationship;
 
-$pdf = Fagus::html($html)
+$pdf = Pdfblaze::html($html)
     ->baseDirectory(__DIR__.'/resources/pdf')   // relative URLs and the files they may read
     ->root(__DIR__.'/resources')                 // a larger directory files may come from (../fonts/…)
     ->stylesheet($css)                           // after the document's own styles
@@ -38,68 +38,68 @@ $pdf->save('invoice.pdf');
 $pdf->inline('invoice.pdf');   // or send it to the browser: headers and PDF
 ```
 
-## `Fagus`
+## `Pdfblaze`
 
-`Fagus\Fagus` is a final class with static methods only.
+`Pdfblaze\Pdfblaze` is a final class with static methods only.
 
-### `Fagus::html(string $html): Document`
+### `Pdfblaze::html(string $html): Document`
 
 Starts a document from HTML, parsed as browsers parse HTML. Same as `Document::html()`.
 
 ```php
-Fagus::html('<h1>Invoice</h1>')->save('invoice.pdf');
+Pdfblaze::html('<h1>Invoice</h1>')->save('invoice.pdf');
 ```
 
-### `Fagus::xhtml(string $xml): Document`
+### `Pdfblaze::xhtml(string $xml): Document`
 
 Starts a document from XHTML, parsed as XML as browsers parse `.xhtml` files: CDATA sections and
 empty-element tags (`<div/>`) work, names are case-sensitive and nothing is implied (no `<tbody>`
 added, no tags closed for you). Same as `Document::xhtml()`.
 
 ```php
-Fagus::xhtml('<html xmlns="http://www.w3.org/1999/xhtml"><body><p>Invoice</p><div/></body></html>')
+Pdfblaze::xhtml('<html xmlns="http://www.w3.org/1999/xhtml"><body><p>Invoice</p><div/></body></html>')
     ->save('invoice.pdf');
 ```
 
-### `Fagus::merge(iterable $pdfs = []): Merge`
+### `Pdfblaze::merge(iterable $pdfs = []): Merge`
 
 Starts a merge of finished PDFs, every page of each, one after another: PDF files as strings or
 rendered `Pdf`s. Same as `Merge::of()`; see [`Merge`](#merge).
 
 ```php
-Fagus::merge([$invoice, file_get_contents('terms.pdf')])->save('invoice-with-terms.pdf');
+Pdfblaze::merge([$invoice, file_get_contents('terms.pdf')])->save('invoice-with-terms.pdf');
 ```
 
-### `Fagus::sign(Pdf|string $pdf, Signature $signature): Sign`
+### `Pdfblaze::sign(Pdf|string $pdf, Signature $signature): Sign`
 
 A finished PDF to sign as it is, as an incremental update: a PDF file as a string or a rendered
-`Pdf`. Same as `Sign::of()`; see [`Sign`](#sign). `Fagus::signFile(string $path, Signature
+`Pdf`. Same as `Sign::of()`; see [`Sign`](#sign). `Pdfblaze::signFile(string $path, Signature
 $signature)` reads the PDF from a file, as `Sign::file()`.
 
 ```php
-Fagus::sign(file_get_contents('invoice.pdf'), $signature)->save('invoice-signed.pdf');
+Pdfblaze::sign(file_get_contents('invoice.pdf'), $signature)->save('invoice-signed.pdf');
 ```
 
-### `Fagus::engine(): Engine`
+### `Pdfblaze::engine(): Engine`
 
 The engine that documents render with unless one is passed to `render()` or `save()`: the one set
 with `useEngine()`, else one created on first use with the default settings (the binary from
-`FAGUS_BINARY`, the installed one or the `PATH`, no font directories, no system fonts).
+`PDFBLAZE_BINARY`, the installed one or the `PATH`, no font directories, no system fonts).
 
 ```php
-Fagus::engine()->version(); // "1.0.0"
+Pdfblaze::engine()->version(); // "1.0.0"
 ```
 
-### `Fagus::useEngine(?Engine $engine): void`
+### `Pdfblaze::useEngine(?Engine $engine): void`
 
 Sets the shared engine, for example to configure fonts once at bootstrap. `null` drops it; the
 next call to `engine()` creates a new default engine.
 
 ```php
-use Fagus\Engine;
-use Fagus\Fagus;
+use Pdfblaze\Engine;
+use Pdfblaze\Pdfblaze;
 
-Fagus::useEngine(new Engine(
+Pdfblaze::useEngine(new Engine(
     fontDirectories: [__DIR__.'/resources/fonts'],
     locale: 'de-DE',
 ));
@@ -107,11 +107,11 @@ Fagus::useEngine(new Engine(
 
 ## `Document`
 
-`Fagus\Document` is immutable: every method returns a changed copy and the document itself never
+`Pdfblaze\Document` is immutable: every method returns a changed copy and the document itself never
 changes. You can build a base document once and derive variants from it.
 
 ```php
-$base = Fagus::html($html)->baseDirectory(__DIR__.'/resources/pdf');
+$base = Pdfblaze::html($html)->baseDirectory(__DIR__.'/resources/pdf');
 
 $base->save('invoice.pdf');
 $base->pdfA('3b')->save('invoice-archive.pdf');
@@ -119,20 +119,20 @@ $base->pdfA('3b')->save('invoice-archive.pdf');
 
 ### `Document::html(string $html): Document`
 
-A document from HTML. The constructor is private; use this or `Fagus::html()`.
+A document from HTML. The constructor is private; use this or `Pdfblaze::html()`.
 
 ### `Document::xhtml(string $xml): Document`
 
-A document from XHTML, parsed as XML (see `Fagus::xhtml()`).
+A document from XHTML, parsed as XML (see `Pdfblaze::xhtml()`).
 
 ### `baseDirectory(string $directory): Document`
 
 The directory that relative URLs (stylesheets, images, fonts, frames) resolve against. Only files
-inside it are read, unless `root()` allows a larger directory. Without a base directory, Fagus
+inside it are read, unless `root()` allows a larger directory. Without a base directory, Pdfblaze
 reads no files at all. See [resources.md](resources.md).
 
 ```php
-Fagus::html('<img src="images/logo.png" alt="ACME">')
+Pdfblaze::html('<img src="images/logo.png" alt="ACME">')
     ->baseDirectory(__DIR__.'/resources/pdf');   // reads resources/pdf/images/logo.png
 ```
 
@@ -143,7 +143,7 @@ document's URLs lead out of the base directory (`../fonts/Inter.woff2`). URLs th
 resolve against the root, as on a web server. Without `root()`, the root is the base directory.
 
 ```php
-Fagus::html($html)
+Pdfblaze::html($html)
     ->baseDirectory(__DIR__.'/resources/pdf/invoices')
     ->root(__DIR__.'/resources/pdf');   // allows ../fonts/… and /images/logo.png
 ```
@@ -155,7 +155,7 @@ rules of the same specificity. It can be called several times; the stylesheets a
 order. `$name` is the source that diagnostics name for it.
 
 ```php
-Fagus::html($html)->stylesheet(file_get_contents(__DIR__.'/pdf.css'), 'pdf.css');
+Pdfblaze::html($html)->stylesheet(file_get_contents(__DIR__.'/pdf.css'), 'pdf.css');
 ```
 
 Relative URLs in it resolve against the base directory.
@@ -167,7 +167,7 @@ the document. Use it for data that is not in a file, such as a logo from a datab
 generated in PHP. A later call with the same URL replaces the data.
 
 ```php
-Fagus::html('<img src="logo.png" alt="ACME"><img src="chart.svg" alt="Revenue">')
+Pdfblaze::html('<img src="logo.png" alt="ACME"><img src="chart.svg" alt="Revenue">')
     ->resource('logo.png', $tenant->logo)
     ->resource('chart.svg', $chartSvg);
 ```
@@ -179,12 +179,12 @@ URLs in stylesheets are resolved against the stylesheet first: `url(img/bg.png)`
 
 Sets a callback that answers requests for resources that are not handed over with `resource()`.
 It gets the URL (resolved as described for `resource()`) and returns the data, or `null` when it
-does not have it. Fagus asks the callback before it looks for a file inside the root; after
+does not have it. pdfblaze asks the callback before it looks for a file inside the root; after
 `null`, it tries the file. It is asked once for each URL in a render. The engine waits while the
 callback runs.
 
 ```php
-Fagus::html($html)->resolver(function (string $url): ?string {
+Pdfblaze::html($html)->resolver(function (string $url): ?string {
     if (str_starts_with($url, 'media://')) {
         return Storage::get('media/'.substr($url, 8));
     }
@@ -193,24 +193,24 @@ Fagus::html($html)->resolver(function (string $url): ?string {
 });
 ```
 
-Fagus itself never goes to the network. A resolver may, under your own rules
+pdfblaze itself never goes to the network. A resolver may, under your own rules
 ([resources.md](resources.md#remote-images-through-the-resolver-with-a-host-allowlist)). Only one
 resolver is kept; a second call replaces the first, and one set with `resolveMany()`.
 
 ### `resolveMany(callable $resolver): Document`
 
 Sets a callback that answers requests for many resources at once, so that it can fetch them
-concurrently. It gets the URLs Fagus asks for together, a list of strings, and returns the data of
-those it has as an array by URL; a URL it leaves out is not found, and Fagus tries the file, as
+concurrently. It gets the URLs pdfblaze asks for together, a list of strings, and returns the data of
+those it has as an array by URL; a URL it leaves out is not found, and pdfblaze tries the file, as
 after `null` from `resolver()`.
 
 ```php
-Fagus::html($html)->resolveMany(function (array $urls): array {
+Pdfblaze::html($html)->resolveMany(function (array $urls): array {
     return $media->findMany($urls);   // ['img/a.png' => '…', 'img/b.png' => '…']
 });
 ```
 
-Fagus asks for the resources it knows before it uses them: the linked stylesheets of the
+pdfblaze asks for the resources it knows before it uses them: the linked stylesheets of the
 document, then the first font file of each `@font-face` rule, then the images, each URL once and
 at most 64 in one call. Resources that only show while others are read come one at a time, as a
 list of one URL: the stylesheets of `@import` rules, a later source of a font whose first could
@@ -223,13 +223,13 @@ that returns something other than an array, or data that is not a string, ends t
 callbacks for Laravel's `Http::pool()` and for `curl_multi`. New in 1.2.0; with a binary older
 than that, the callback gets every URL on its own.
 
-### `cache(CacheInterface $cache, DateInterval|int|null $ttl = null, string $prefix = 'fagus.resource.'): Document`
+### `cache(CacheInterface $cache, DateInterval|int|null $ttl = null, string $prefix = 'pdfblaze.resource.'): Document`
 
 Keeps what the resolver found in a [PSR-16](https://www.php-fig.org/psr/psr-16/) cache
 (`Psr\SimpleCache\CacheInterface`), and answers from it before the resolver is asked:
 
 ```php
-Fagus::html($html)
+Pdfblaze::html($html)
     ->resolveMany($fetch)
     ->cache($cache, ttl: 3600);
 ```
@@ -249,15 +249,15 @@ psr/simple-cache`) unless a framework brings it along, as Laravel does. See
 
 Writes the PDF as PDF/A. `$level` is a `Conformance` case or its value: `'1b'`, `'2b'`, `'2u'`,
 `'2a'`, `'3b'`, `'3u'`, `'3a'`, `'4'`, `'4e'` or `'4f'` (case-insensitive). Any other string
-throws a `Fagus\Exception\InvalidArgumentException` that lists the levels ("Unknown PDF/A level
+throws a `Pdfblaze\Exception\InvalidArgumentException` that lists the levels ("Unknown PDF/A level
 '4z'. The levels are '1b', '2b', '2u', '2a', '3b', '3u', '3a', '4', '4e', '4f'."). The levels
 ending in `a` are tagged for accessibility. PDF/A-1b refuses transparency, and neither PDF/A-1b
 nor PDF/A-4 goes with `accessible()`. See [pdf.md](pdf.md#write-pdfa).
 
 ```php
-Fagus::html($html)->pdfA();      // PDF/A-3b
-Fagus::html($html)->pdfA('2u');
-Fagus::html($html)->pdfA('4f');  // PDF 2.0, attachments allowed
+Pdfblaze::html($html)->pdfA();      // PDF/A-3b
+Pdfblaze::html($html)->pdfA('2u');
+Pdfblaze::html($html)->pdfA('4f');  // PDF 2.0, attachments allowed
 ```
 
 ### `imageQuality(?int $quality): Document`
@@ -270,7 +270,7 @@ they are ([pdf.md](pdf.md#make-photos-smaller)). A quality below 1 or above 100 
 `InvalidArgumentException`.
 
 ```php
-Fagus::html($html)->imageQuality(80);
+Pdfblaze::html($html)->imageQuality(80);
 ```
 
 ### `tagged(bool $tagged = true): Document`
@@ -281,7 +281,7 @@ default. Without it, a PDF with many table cells is somewhat smaller and faster 
 `accessible()` and the PDF/A levels ending in `a` tag the PDF whatever `tagged()` says.
 
 ```php
-Fagus::html($html)->tagged(false);
+Pdfblaze::html($html)->tagged(false);
 ```
 
 ### `accessible(bool $accessible = true): Document`
@@ -309,7 +309,7 @@ transformed boxes and on turned pages become fields too. The PDF looks the same 
 they look; controls in an `inert` element stay so. See [pdf.md](pdf.md#fill-in-forms).
 
 ```php
-Fagus::html('<label>Name <input name="name" required></label>')->forms()->save('form.pdf');
+Pdfblaze::html('<label>Name <input name="name" required></label>')->forms()->save('form.pdf');
 ```
 
 ### `attach(string $name, string $data, string $mime = 'application/octet-stream', Relationship $relationship = Relationship::Unspecified, ?string $description = null): Document`
@@ -319,9 +319,9 @@ Attaches a file to the PDF. `$relationship` says how the file relates to the doc
 attached file; without `$description`, the file name describes it. Call it once per file.
 
 ```php
-use Fagus\Relationship;
+use Pdfblaze\Relationship;
 
-Fagus::html($html)
+Pdfblaze::html($html)
     ->pdfA('3b')
     ->attach('timesheet.csv', $csv, 'text/csv', Relationship::Supplement, 'Hours worked');
 ```
@@ -343,11 +343,11 @@ unless `$profile` is given. `$version` is the `Version` of the XMP metadata (`'1
 empty one throws an `InvalidArgumentException`.
 
 ```php
-use Fagus\InvoiceProfile;
+use Pdfblaze\InvoiceProfile;
 
-Fagus::html($html)->facturX($xml);                            // profile from the XML
-Fagus::html($html)->facturX($xml, InvoiceProfile::XRechnung); // profile given
-Fagus::html($html)->facturX($xml, version: '3.0', description: 'XRechnung Invoice');
+Pdfblaze::html($html)->facturX($xml);                            // profile from the XML
+Pdfblaze::html($html)->facturX($xml, InvoiceProfile::XRechnung); // profile given
+Pdfblaze::html($html)->facturX($xml, version: '3.0', description: 'XRechnung Invoice');
 ```
 
 Diagnostics report a profile that differs from the XML's (`invoice.profile-mismatch`), an XML
@@ -367,11 +367,11 @@ the reader may do without the owner password: everything if `null`, nothing beyo
 empty. An unknown value throws an `InvalidArgumentException`.
 
 ```php
-use Fagus\Permission;
+use Pdfblaze\Permission;
 
-Fagus::html($html)->encrypt(userPassword: $password);                  // to open; everything allowed
-Fagus::html($html)->encrypt(userPassword: $password, ownerPassword: $admin, permissions: [Permission::Print]);
-Fagus::html($html)->encrypt(ownerPassword: $admin, permissions: []);  // opens for everyone, read only
+Pdfblaze::html($html)->encrypt(userPassword: $password);                  // to open; everything allowed
+Pdfblaze::html($html)->encrypt(userPassword: $password, ownerPassword: $admin, permissions: [Permission::Print]);
+Pdfblaze::html($html)->encrypt(ownerPassword: $admin, permissions: []);  // opens for everyone, read only
 ```
 
 Passwords are prepared with SASLprep (RFC 4013), as PDF 2.0 requires, so that a password opens
@@ -396,13 +396,13 @@ up to the viewer.
 - `$centerWindow`: the viewer centers its window on the screen.
 
 ```php
-use Fagus\PageLayout;
-use Fagus\PageMode;
-use Fagus\Zoom;
+use Pdfblaze\PageLayout;
+use Pdfblaze\PageMode;
+use Pdfblaze\Zoom;
 
-Fagus::html($html)->initialView(PageMode::Outlines, PageLayout::OneColumn, Zoom::FitWidth);
-Fagus::html($html)->initialView(zoom: 150, page: 3);
-Fagus::html($html)->facturX($xml)->initialView(PageMode::Attachments);
+Pdfblaze::html($html)->initialView(PageMode::Outlines, PageLayout::OneColumn, Zoom::FitWidth);
+Pdfblaze::html($html)->initialView(zoom: 150, page: 3);
+Pdfblaze::html($html)->facturX($xml)->initialView(PageMode::Attachments);
 ```
 
 A zoom that is not above 0 and a page below 1 throw an `InvalidArgumentException`. A page the
@@ -413,11 +413,11 @@ than 1.2.0 ignores the view and writes the PDF without it.
 
 ### `created(DateTimeInterface $date): Document`
 
-The creation date written into the PDF; the current time by default. Fagus converts it to UTC. A
+The creation date written into the PDF; the current time by default. pdfblaze converts it to UTC. A
 fixed date makes the output reproducible: the same document, fonts and binary give the same bytes.
 
 ```php
-Fagus::html($html)->created(new DateTimeImmutable('2026-11-02 12:00', new DateTimeZone('Europe/Berlin')));
+Pdfblaze::html($html)->created(new DateTimeImmutable('2026-11-02 12:00', new DateTimeZone('Europe/Berlin')));
 ```
 
 ### `sign(Signature $signature): Document`
@@ -426,9 +426,9 @@ Signs the PDF digitally (PAdES), also an encrypted one, see [`Signature`](#signa
 [pdf.md](pdf.md#sign-the-pdf).
 
 ```php
-use Fagus\Signature;
+use Pdfblaze\Signature;
 
-Fagus::html($html)->sign(Signature::fromPkcs12(storage_path('signing.p12'), $password));
+Pdfblaze::html($html)->sign(Signature::fromPkcs12(storage_path('signing.p12'), $password));
 ```
 
 ### `strict(bool $strict = true): Document`
@@ -437,7 +437,7 @@ Fails with a `RenderException` when the PDF has diagnostics (CSS that is ignored
 are missing), instead of returning it. Useful in tests and CI.
 
 ```php
-Fagus::html($html)->strict()->render();
+Pdfblaze::html($html)->strict()->render();
 ```
 
 ```text
@@ -454,13 +454,13 @@ a little time; a document rendered without it renders as fast as before.
 
 ### `render(?Engine $engine = null): Pdf`
 
-Renders the document with `$engine`, or with `Fagus::engine()`. Throws a `RenderException` when
+Renders the document with `$engine`, or with `Pdfblaze::engine()`. Throws a `RenderException` when
 the document cannot be rendered (or has diagnostics in strict mode) and an `EngineException` when
 the engine cannot be started or stops.
 
 ```php
-$pdf = Fagus::html($html)->render();
-$pdf = Fagus::html($html)->render($myEngine);
+$pdf = Pdfblaze::html($html)->render();
+$pdf = Pdfblaze::html($html)->render($myEngine);
 ```
 
 ### `save(string $path, ?Engine $engine = null): Pdf`
@@ -469,7 +469,7 @@ Renders the document and writes the PDF to `$path`. Returns the `Pdf`, so you ca
 page count and diagnostics.
 
 ```php
-$pdf = Fagus::html($html)->save(storage_path('invoices/2026-0042.pdf'));
+$pdf = Pdfblaze::html($html)->save(storage_path('invoices/2026-0042.pdf'));
 ```
 
 ### `inline(string $filename = 'document.pdf', ?Engine $engine = null): Pdf`
@@ -478,7 +478,7 @@ Renders the document and sends the PDF to the browser to show it, as [`Pdf::inli
 the headers and the PDF in one call. Returns the `Pdf`.
 
 ```php
-Fagus::html($html)->inline('invoice.pdf');
+Pdfblaze::html($html)->inline('invoice.pdf');
 ```
 
 ### `download(string $filename = 'document.pdf', ?Engine $engine = null): Pdf`
@@ -486,10 +486,10 @@ Fagus::html($html)->inline('invoice.pdf');
 Renders the document and sends the PDF to the browser as a download, as `Pdf::download()` does.
 
 ```php
-Fagus::html($html)->download("invoice-{$number}.pdf");
+Pdfblaze::html($html)->download("invoice-{$number}.pdf");
 ```
 
-In Laravel, return `Fagus::view(…)->inline()` or `->download()` from the controller instead
+In Laravel, return `Pdfblaze::view(…)->inline()` or `->download()` from the controller instead
 ([laravel.md](laravel.md)); they make a response, which these methods do not.
 
 ### What comes from the document
@@ -511,15 +511,15 @@ come from the document:
 
 ## `Merge`
 
-`Fagus\Merge` puts the pages of finished PDFs one after another into a new PDF, in the worker, as
+`Pdfblaze\Merge` puts the pages of finished PDFs one after another into a new PDF, in the worker, as
 documents render. Like `Document`, it is immutable: every method returns a changed copy. What the
 merged PDF keeps of the pages and what it leaves out (form fields, signatures, attachments,
 PDF/A, and links and tags unless it keeps them) is described in [pdf.md](pdf.md#merge-pdfs).
 
 ```php
-use Fagus\Fagus;
+use Pdfblaze\Pdfblaze;
 
-$batch = Fagus::merge($invoices)            // rendered Pdfs or PDF bytes, every page of each
+$batch = Pdfblaze::merge($invoices)            // rendered Pdfs or PDF bytes, every page of each
     ->addFile('/srv/pdf/terms.pdf', pages: '1-2')
     ->title('Invoices November 2026')
     ->save('batch.pdf');
@@ -529,7 +529,7 @@ $batch = Fagus::merge($invoices)            // rendered Pdfs or PDF bytes, every
 |---|---|
 | `Merge::of(iterable $pdfs = []): Merge` | A merge of the PDFs `$pdfs` (strings or `Pdf`s), every page of each. |
 | `add(Pdf\|string $pdf, int\|string\|null $pages = null): Merge` | Adds a PDF: the data of a PDF file or a rendered `Pdf`, never a path. `$pages` takes only those pages, counted from 1 and in that order: `2`, `'1-3'`, `'4-'` (to the last page) or `'1-3,5,8-'`. |
-| `addFile(string $path, int\|string\|null $pages = null): Merge` | Adds the PDF file at `$path`, read now. Throws a `FagusException` ("The PDF file `…` could not be read.") if it cannot be read. |
+| `addFile(string $path, int\|string\|null $pages = null): Merge` | Adds the PDF file at `$path`, read now. Throws a `PdfblazeException` ("The PDF file `…` could not be read.") if it cannot be read. |
 | `title(?string $title): Merge` | The title of the merged PDF, which viewers show in place of the file name. |
 | `author(string ...$authors): Merge` | The authors of the merged PDF. |
 | `language(?string $language): Merge` | The language of the merged PDF, such as `'de-DE'`. |
@@ -537,7 +537,7 @@ $batch = Fagus::merge($invoices)            // rendered Pdfs or PDF bytes, every
 | `keepLinks(bool $keep = true): Merge` | Keeps the links of the pages: to web addresses, and to pages of the same PDF that the merge takes ([pdf.md](pdf.md#keep-the-links-and-the-tags)). Since 1.3.0. |
 | `keepTags(bool $keep = true): Merge` | Keeps the tags of the PDFs; the merged PDF of PDF/UA-1 files is PDF/UA-1 then, and needs `title()`, and `language()` unless the files share one ([pdf.md](pdf.md#keep-the-links-and-the-tags)). Since 1.3.0. |
 | `count(): int` | How many PDFs are added. |
-| `render(?Engine $engine = null): Pdf` | Merges the PDFs with `$engine` or `Fagus::engine()`. |
+| `render(?Engine $engine = null): Pdf` | Merges the PDFs with `$engine` or `Pdfblaze::engine()`. |
 | `save(string $path, ?Engine $engine = null): Pdf` | Merges and writes the PDF to `$path`. |
 | `inline(string $filename = 'document.pdf', ?Engine $engine = null): Pdf` | Merges and sends the PDF to the browser to show it, as `Pdf::inline()`. |
 | `download(string $filename = 'document.pdf', ?Engine $engine = null): Pdf` | Merges and sends the PDF as a download, as `Pdf::download()`. |
@@ -553,24 +553,24 @@ is damaged, one that is encrypted, or `$pages` that name a page it does not have
 to a document.
 
 Merging needs a binary of 1.2.0 or later. With an older one, `render()` throws an
-`EngineException` before it sends anything: "The fagus binary `…` (version 1.1.1) cannot merge
+`EngineException` before it sends anything: "The pdfblaze binary `…` (version 1.1.1) cannot merge
 PDFs, which needs version 1.2.0 or later." The worker goes on rendering documents. `keepLinks()`
 and `keepTags()` need a binary of 1.3.0 or later, which an older one would ignore: with one,
-`render()` throws an `EngineException` before it sends anything ("The fagus binary `…` (version
+`render()` throws an `EngineException` before it sends anything ("The pdfblaze binary `…` (version
 1.2.1) cannot keep the links and tags of merged PDFs, which needs version 1.3.0 or later.").
 
 ## `Sign`
 
-`Fagus\Sign` signs a finished PDF, made by Fagus earlier or by any other program, in the worker.
+`Pdfblaze\Sign` signs a finished PDF, made by pdfblaze earlier or by any other program, in the worker.
 The PDF is signed as it is, as an incremental update, so that it stays byte for byte the start of
 the signed one. What is kept, what a visible signature can be and when a PDF is refused is
 described in [pdf.md](pdf.md#sign-a-finished-pdf). Every method returns a changed copy.
 
 ```php
-use Fagus\Fagus;
-use Fagus\Signature;
+use Pdfblaze\Pdfblaze;
+use Pdfblaze\Signature;
 
-$signed = Fagus::sign($storedPdf, Signature::fromPkcs12('signing.p12', $password)
+$signed = Pdfblaze::sign($storedPdf, Signature::fromPkcs12('signing.p12', $password)
         ->reason('Rechnung')
         ->visibleAt(1, 380, 760, 180, 50))   // page 1, x, y, width, height in points
     ->render();
@@ -579,9 +579,9 @@ $signed = Fagus::sign($storedPdf, Signature::fromPkcs12('signing.p12', $password
 | Method | Description |
 |---|---|
 | `Sign::of(Pdf\|string $pdf, Signature $signature): Sign` | The PDF `$pdf` (the data of a PDF file or a rendered `Pdf`, never a path), to sign with `$signature`. |
-| `Sign::file(string $path, Signature $signature): Sign` | The PDF file at `$path`, read now. Throws a `FagusException` ("The PDF file `…` could not be read.") if it cannot be read. |
+| `Sign::file(string $path, Signature $signature): Sign` | The PDF file at `$path`, read now. Throws a `PdfblazeException` ("The PDF file `…` could not be read.") if it cannot be read. |
 | `password(?string $password): Sign` | The user or the owner password of an encrypted PDF; either opens it, but only the owner password signs one whose permissions forbid adding form fields. |
-| `render(?Engine $engine = null): Pdf` | Signs the PDF with `$engine` or `Fagus::engine()`. |
+| `render(?Engine $engine = null): Pdf` | Signs the PDF with `$engine` or `Pdfblaze::engine()`. |
 | `bytes(?Engine $engine = null): string` | Signs and returns the signed PDF file. |
 | `save(string $path, ?Engine $engine = null): Pdf` | Signs and writes the PDF to `$path`. |
 | `inline(string $filename = 'document.pdf', ?Engine $engine = null): Pdf` | Signs and sends the PDF to the browser to show it, as `Pdf::inline()`. |
@@ -595,12 +595,12 @@ why ([pdf.md](pdf.md#sign-a-finished-pdf)). The engine's [limits](#limits) apply
 document.
 
 Signing a finished PDF needs a binary of 1.4.0 or later. With an older one, `render()` throws an
-`EngineException` before it sends anything: "The fagus binary `…` (version 1.3.0) cannot sign
+`EngineException` before it sends anything: "The pdfblaze binary `…` (version 1.3.0) cannot sign
 finished PDFs, which needs version 1.4.0 or later." The worker goes on rendering documents.
 
 ## `Pdf`
 
-`Fagus\Pdf` is a final readonly class: a rendered (or [merged](#merge)) PDF with what Fagus
+`Pdfblaze\Pdf` is a final readonly class: a rendered (or [merged](#merge)) PDF with what Pdfblaze
 noticed while rendering it.
 
 | Method | Returns |
@@ -609,13 +609,13 @@ noticed while rendering it.
 | `pages(): int` | The number of pages. |
 | `diagnostics(): list<Diagnostic>` | CSS that was ignored, resources that could not be loaded, and other notes, in the order they were found. Empty for a clean document. |
 | `timings(): array<string, float>` | Milliseconds per phase, with the keys `parse`, `style`, `layout`, `paint` and `pdf`. |
-| `layout(): Layout` | Where the elements with an `id` ended up (see [Find where elements landed](#find-where-elements-landed)). Throws a `FagusException` if the document was rendered without `reportLayout()`. |
-| `save(string $path): void` | Writes the PDF to `$path`. Throws a `FagusException` ("The PDF could not be written to `…`.") if it cannot. |
-| `inline(string $filename = 'document.pdf'): void` | Sends the PDF to the browser to show it: `Content-Type: application/pdf`, `Content-Disposition: inline` with the file name, `Content-Length`, then the PDF. A name that is not ASCII goes as `filename*` with an ASCII fallback; control characters and slashes are left out. Throws a `FagusException` if output was already sent, since the headers cannot follow it. |
+| `layout(): Layout` | Where the elements with an `id` ended up (see [Find where elements landed](#find-where-elements-landed)). Throws a `PdfblazeException` if the document was rendered without `reportLayout()`. |
+| `save(string $path): void` | Writes the PDF to `$path`. Throws a `PdfblazeException` ("The PDF could not be written to `…`.") if it cannot. |
+| `inline(string $filename = 'document.pdf'): void` | Sends the PDF to the browser to show it: `Content-Type: application/pdf`, `Content-Disposition: inline` with the file name, `Content-Length`, then the PDF. A name that is not ASCII goes as `filename*` with an ASCII fallback; control characters and slashes are left out. Throws a `PdfblazeException` if output was already sent, since the headers cannot follow it. |
 | `download(string $filename = 'document.pdf'): void` | As `inline()`, with `Content-Disposition: attachment`: the browser downloads the PDF. |
 
 ```php
-$pdf = Fagus::html($html)->render();
+$pdf = Pdfblaze::html($html)->render();
 
 file_put_contents('invoice.pdf', $pdf->bytes());
 echo array_sum($pdf->timings()), " ms\n";
@@ -635,9 +635,9 @@ which boxes, and for a table which rows went on which page. It answers what a sc
 would measure, after the pages are laid out:
 
 ```php
-use Fagus\Layout\Section;
+use Pdfblaze\Layout\Section;
 
-$pdf = Fagus::html($html)->reportLayout()->render();
+$pdf = Pdfblaze::html($html)->reportLayout()->render();
 $layout = $pdf->layout();
 
 $total = $layout->element('total');            // Layout\Element, or null
@@ -657,11 +657,11 @@ trim box of a page with bleed), before `page-orientation` turns the page and bef
 
 | Class | What it holds |
 |---|---|
-| `Fagus\Layout` | `pages` (`list<Layout\Page>`), `elements` (`list<Layout\Element>`, in document order); `element(string $id): ?Element` (the first with the `id`), `page(int $number): ?Page`. |
-| `Fagus\Layout\Page` | `number` (from 1), `width`, `height`. |
-| `Fagus\Layout\Element` | `id`, `tag` (`td`, `div`), `boxes` (`list<Box>`, in page order), `rows` (`list<Row>`, for tables); `pages(): list<int>`, `firstPage(): ?int`, `lastPage(): ?int`, `rowsOnPage(int $page): list<Row>`. |
-| `Fagus\Layout\Box` | `page` (from 1), `x`, `y`, `width`, `height` of the border box; `bottom()`, `right()`. |
-| `Fagus\Layout\Row` | `section` (`Layout\Section::Header`, `Body` or `Footer`), `index` (its place among the rows of that section, from 0), `id`, `boxes`; `pages(): list<int>`. |
+| `Pdfblaze\Layout` | `pages` (`list<Layout\Page>`), `elements` (`list<Layout\Element>`, in document order); `element(string $id): ?Element` (the first with the `id`), `page(int $number): ?Page`. |
+| `Pdfblaze\Layout\Page` | `number` (from 1), `width`, `height`. |
+| `Pdfblaze\Layout\Element` | `id`, `tag` (`td`, `div`), `boxes` (`list<Box>`, in page order), `rows` (`list<Row>`, for tables); `pages(): list<int>`, `firstPage(): ?int`, `lastPage(): ?int`, `rowsOnPage(int $page): list<Row>`. |
+| `Pdfblaze\Layout\Box` | `page` (from 1), `x`, `y`, `width`, `height` of the border box; `bottom()`, `right()`. |
+| `Pdfblaze\Layout\Row` | `section` (`Layout\Section::Header`, `Body` or `Footer`), `index` (its place among the rows of that section, from 0), `id`, `boxes`; `pages(): list<int>`. |
 
 - An element has a box for each page it is on, and an inline element one for each line. A header
   or footer that repeats, a fixed box and a running element in the page margins have one on each
@@ -678,7 +678,7 @@ landed, change the document and render again. Here the notes box fills what is l
 page, so that the signature line sits at its bottom:
 
 ```php
-$document = Fagus::html($html)->reportLayout();
+$document = Pdfblaze::html($html)->reportLayout();
 $layout = $document->render()->layout();
 
 $notes = $layout->element('notes');
@@ -696,21 +696,21 @@ The same works for a table whose last page holds only the totals (move a row the
 `break-before: page`), a cover whose title must fit on one line, or an index of where each section
 starts. Rendering is deterministic, so the second render lays out everything that did not change
 exactly as the first. To make a page as tall as its content, there is no need for this:
-`-fagus-page-height: fit-content` does it in one render (see
+`-pdfblaze-page-height: fit-content` does it in one render (see
 [Extensions](extensions.md#pages-that-grow-with-their-content)).
 
 ## `Engine`
 
-`Fagus\Engine` is the `fagus` binary, running as a worker process. Configure one when the
-defaults do not fit and make it the shared engine with `Fagus::useEngine()`, or pass it to
+`Pdfblaze\Engine` is the `pdfblaze` binary, running as a worker process. Configure one when the
+defaults do not fit and make it the shared engine with `Pdfblaze::useEngine()`, or pass it to
 `render()`.
 
 ```php
-use Fagus\Engine;
-use Fagus\Fagus;
+use Pdfblaze\Engine;
+use Pdfblaze\Pdfblaze;
 
-Fagus::useEngine(new Engine(
-    binary: '/usr/local/bin/fagus',           // FAGUS_BINARY, the installed binary or the PATH if null
+Pdfblaze::useEngine(new Engine(
+    binary: '/usr/local/bin/pdfblaze',           // PDFBLAZE_BINARY, the installed binary or the PATH if null
     fontDirectories: [__DIR__.'/resources/fonts'],
     sansSerif: 'Inter',                       // the families of sans-serif, serif and monospace
     serif: 'Source Serif 4',
@@ -727,7 +727,7 @@ All arguments are optional and named as below.
 
 | Argument | Type, default | Meaning |
 |---|---|---|
-| `binary` | `?string`, `null` | The path of the `fagus` binary. If `null`: `FAGUS_BINARY`, else the binary the plugin installed into the package, else `fagus` (`fagus.exe` on Windows) on the `PATH`. A binary that is given here or in `FAGUS_BINARY` must exist and be executable. |
+| `binary` | `?string`, `null` | The path of the `pdfblaze` binary. If `null`: `PDFBLAZE_BINARY`, else the binary the plugin installed into the package, else `pdfblaze` (`pdfblaze.exe` on Windows) on the `PATH`. A binary that is given here or in `PDFBLAZE_BINARY` must exist and be executable. |
 | `fontDirectories` | `list<string>`, `[]` | Directories with fonts for every document: TTF, OTF, TTC, OTC, WOFF and WOFF2 files, in the directory and its subdirectories. Each directory must exist: before it starts the worker, the engine throws an `EngineException` that names a missing one ("The font directory `…` does not exist."). |
 | `sansSerif` | `?string`, `null` | The family that `sans-serif` names. |
 | `serif` | `?string`, `null` | The family that `serif` names. |
@@ -746,7 +746,7 @@ Form controls write their texts (the labels of submit and reset buttons, "Choose
 placeholders and formats of date and time fields, the decimal separator of number fields) as
 Chrome does, but in the language of the control: its `lang` (inherited, as from
 `<html lang="de">`), else `locale`, else American English. Chrome itself takes the language of
-its user interface. Fagus has Chrome's texts for English (`en-US`, `en-GB`), German, French,
+its user interface. pdfblaze has Chrome's texts for English (`en-US`, `en-GB`), German, French,
 Spanish, Italian, Dutch, Portuguese (`pt-BR`, `pt-PT`) and Polish. Text without `lang` is shaped
 in the `locale` language too.
 
@@ -807,7 +807,7 @@ of faces in it. The engine keeps the data and hands it to every new worker it st
 not a font throws an `EngineException` ("the data is not a supported font").
 
 ```php
-Fagus::engine()->addFont(file_get_contents(__DIR__.'/resources/fonts/CorporateSans.otf'));
+Pdfblaze::engine()->addFont(file_get_contents(__DIR__.'/resources/fonts/CorporateSans.otf'));
 ```
 
 ### `version(): string`
@@ -852,7 +852,7 @@ More in [deployment.md](deployment.md#worker-processes).
 
 ## `Diagnostic` and `Severity`
 
-`Fagus\Diagnostic` is a final readonly class with public properties:
+`Pdfblaze\Diagnostic` is a final readonly class with public properties:
 
 | Property | Type | Meaning |
 |---|---|---|
@@ -874,13 +874,13 @@ foreach ($pdf->diagnostics() as $diagnostic) {
 // resources: warning[resource.not-loaded]: image `logo.png` could not be loaded
 ```
 
-`Fagus\Severity` is a string-backed enum: `Info = 'info'`, `Warning = 'warning'`,
+`Pdfblaze\Severity` is a string-backed enum: `Info = 'info'`, `Warning = 'warning'`,
 `Error = 'error'`. The codes are listed in
 [troubleshooting.md](troubleshooting.md#read-diagnostics).
 
 ## `Signature`
 
-`Fagus\Signature` is a digital signature for `sign()`: the key that signs and what the signature
+`Pdfblaze\Signature` is a digital signature for `sign()`: the key that signs and what the signature
 says. Like the document, it is immutable: every method returns a changed copy. A
 `var_dump()` shows neither the key nor its password.
 
@@ -905,31 +905,31 @@ says. Like the document, it is immutable: every method returns a changed copy. A
 The signer callback gets the SHA-256 digest (32 bytes) to sign and the algorithm,
 `Signature::RSA_SHA256` (`'RSA-SHA256'`) or `Signature::ECDSA_P256_SHA256`
 (`'ECDSA-P256-SHA256'`), and returns the signature of the digest as it is: PKCS#1 v1.5 for RSA,
-DER or the 64 bytes of r and s for ECDSA. Fagus checks it against the certificate.
-`Fagus\RevocationRequest` has the readonly properties `certificate`, `issuer` (DER),
+DER or the 64 bytes of r and s for ECDSA. pdfblaze checks it against the certificate.
+`Pdfblaze\RevocationRequest` has the readonly properties `certificate`, `issuer` (DER),
 `ocspUrls`, `crlUrls` and `ocspRequest` (DER). An exception of a callback ends the render with that exception, and the worker is restarted for the next
 document. [pdf.md](pdf.md#sign-the-pdf) has examples for a key management service and for a
 public time-stamping authority with Laravel's `Http` and Guzzle.
 
 ```php
-use Fagus\Signature;
+use Pdfblaze\Signature;
 
 $signature = Signature::fromPkcs12(storage_path('signing.p12'), config('services.signing.password'))
     ->reason('Rechnung')
     ->location('Berlin');
 
-Fagus::html($html)->pdfA('3b')->sign($signature)->save('invoice.pdf');
+Pdfblaze::html($html)->pdfA('3b')->sign($signature)->save('invoice.pdf');
 ```
 
 ## `Certification`
 
-`Fagus\Certification` is a string-backed enum of what a certified PDF allows (see
+`Pdfblaze\Certification` is a string-backed enum of what a certified PDF allows (see
 [`certify()`](#signature)): `NoChanges = 'no-changes'`, `FillForms = 'fill-forms'`,
 `Annotate = 'annotate'`.
 
 ## `Conformance`
 
-`Fagus\Conformance` is a string-backed enum of PDF/A levels, for `pdfA()`:
+`Pdfblaze\Conformance` is a string-backed enum of PDF/A levels, for `pdfA()`:
 
 | Case | Value | Level |
 |---|---|---|
@@ -950,7 +950,7 @@ ending in `a` are tagged for accessibility.
 
 ## `InvoiceProfile`
 
-`Fagus\InvoiceProfile` is a string-backed enum of ZUGFeRD and Factur-X profiles, for
+`Pdfblaze\InvoiceProfile` is a string-backed enum of ZUGFeRD and Factur-X profiles, for
 `facturX()`:
 
 | Case | Value |
@@ -964,7 +964,7 @@ ending in `a` are tagged for accessibility.
 
 ## `Permission`
 
-`Fagus\Permission` is a string-backed enum of what the reader of an encrypted PDF may do without
+`Pdfblaze\Permission` is a string-backed enum of what the reader of an encrypted PDF may do without
 the owner password, for `encrypt()`:
 
 | Case | Value | Allows |
@@ -980,7 +980,7 @@ the owner password, for `encrypt()`:
 ## `PageMode`, `PageLayout` and `Zoom`
 
 String-backed enums for [`initialView()`](#initialviewpagemode-pagemode--null-pagelayout-pagelayout--null-zoomfloatnull-zoom--null-int-page--null-bool-fitwindow--false-bool-centerwindow--false-document).
-`Fagus\PageMode` is what a viewer shows beside the pages:
+`Pdfblaze\PageMode` is what a viewer shows beside the pages:
 
 | Case | Value | Shows |
 |---|---|---|
@@ -991,7 +991,7 @@ String-backed enums for [`initialView()`](#initialviewpagemode-pagemode--null-pa
 | `PageMode::Attachments` | `'attachments'` | The attachments; not in PDF/A-1b |
 | `PageMode::Layers` | `'layers'` | The layers; not in PDF/A-1b |
 
-`Fagus\PageLayout` is how it lays the pages out:
+`Pdfblaze\PageLayout` is how it lays the pages out:
 
 | Case | Value | Layout |
 |---|---|---|
@@ -1002,7 +1002,7 @@ String-backed enums for [`initialView()`](#initialviewpagemode-pagemode--null-pa
 | `PageLayout::TwoPageLeft` | `'two-page-left'` | Two pages at a time, the odd pages on the left; not in PDF/A-1b |
 | `PageLayout::TwoPageRight` | `'two-page-right'` | Two pages at a time, the odd pages on the right; not in PDF/A-1b |
 
-`Fagus\Zoom` is a zoom that is no number of percent:
+`Pdfblaze\Zoom` is a zoom that is no number of percent:
 
 | Case | Value | Zoom |
 |---|---|---|
@@ -1011,7 +1011,7 @@ String-backed enums for [`initialView()`](#initialviewpagemode-pagemode--null-pa
 
 ## `Relationship`
 
-`Fagus\Relationship` is a string-backed enum of how an attached file relates to the document
+`Pdfblaze\Relationship` is a string-backed enum of how an attached file relates to the document
 (PDF 2.0 `AFRelationship`), for `attach()`:
 
 | Case | Value | Use for |
@@ -1024,15 +1024,15 @@ String-backed enums for [`initialView()`](#initialviewpagemode-pagemode--null-pa
 
 ## Exceptions
 
-All exceptions extend `Fagus\Exception\FagusException`, which extends PHP's `RuntimeException`.
-Catch `FagusException` to handle anything that goes wrong in Fagus.
+All exceptions extend `Pdfblaze\Exception\PdfblazeException`, which extends PHP's `RuntimeException`.
+Catch `PdfblazeException` to handle anything that goes wrong in pdfblaze.
 
 ```php
-use Fagus\Exception\EngineException;
-use Fagus\Exception\RenderException;
+use Pdfblaze\Exception\EngineException;
+use Pdfblaze\Exception\RenderException;
 
 try {
-    $pdf = Fagus::html($html)->accessible()->render();
+    $pdf = Pdfblaze::html($html)->accessible()->render();
 } catch (RenderException $exception) {
     // The document cannot be rendered as asked, or has diagnostics in strict mode.
     report($exception);
@@ -1046,32 +1046,32 @@ try {
 
 | Exception | Thrown when |
 |---|---|
-| `FagusException` | Base class. Thrown itself by `Pdf::save()` when the file cannot be written, and by `Merge::addFile()` when the file cannot be read. |
+| `PdfblazeException` | Base class. Thrown itself by `Pdf::save()` when the file cannot be written, and by `Merge::addFile()` when the file cannot be read. |
 | `RenderException` | The document cannot be rendered (for example PDF/UA requirements that are not met), or has diagnostics in strict mode; or PDFs cannot be merged (one cannot be read, is encrypted, or lacks a page to take). `diagnostics(): list<Diagnostic>` returns the diagnostics strict mode refused, or those found before rendering failed (CSS that was ignored, resources that are missing), which often explain the failure. |
 | `EngineException` | The binary was not found or could not be started, a font directory does not exist, the worker did not answer within the timeout, it stopped, it speaks another protocol, it cannot encrypt (a binary older than `encrypt()`, which would have written the PDF without a password) or merge (a binary older than 1.2.0), or a font passed to `addFont()` cannot be read. When the worker has exited, the message ends with its exit code and what it wrote to its error output. |
-| `InvalidArgumentException` | A value Fagus does not know, such as a PDF/A level passed to `pdfA()` as a string that is not one, `encrypt()` without a password, pages to merge that are no page numbers, or a merge without PDFs. |
-| `InstallException` | The binary could not be installed: a development version without binaries, an unsupported platform, a failed download, a checksum mismatch, or a directory that cannot be written. Thrown by `Installer`, `vendor/bin/fagus-install` and `php artisan fagus:install`; the Composer plugin turns it into a warning, or into an error with `FAGUS_INSTALL_STRICT` ([deployment.md](deployment.md#fail-the-build-without-the-binary)). |
+| `InvalidArgumentException` | A value pdfblaze does not know, such as a PDF/A level passed to `pdfA()` as a string that is not one, `encrypt()` without a password, pages to merge that are no page numbers, or a merge without PDFs. |
+| `InstallException` | The binary could not be installed: a development version without binaries, an unsupported platform, a failed download, a checksum mismatch, or a directory that cannot be written. Thrown by `Installer`, `vendor/bin/pdfblaze-install` and `php artisan pdfblaze:install`; the Composer plugin turns it into a warning, or into an error with `PDFBLAZE_INSTALL_STRICT` ([deployment.md](deployment.md#fail-the-build-without-the-binary)). |
 
 The exact messages are listed in [troubleshooting.md](troubleshooting.md).
 
 ## `Installer`
 
-`Fagus\Installer` installs the binary of the package's release for the platform PHP runs on. The
-Composer plugin, `vendor/bin/fagus-install` and `php artisan fagus:install` use it; you need it
+`Pdfblaze\Installer` installs the binary of the package's release for the platform PHP runs on. The
+Composer plugin, `vendor/bin/pdfblaze-install` and `php artisan pdfblaze:install` use it; you need it
 only to install from your own code.
 
 ```php
-use Fagus\Installer;
+use Pdfblaze\Installer;
 
 $path = (new Installer(
-    token: null,          // GitHub token for a private repository; FAGUS_GITHUB_TOKEN or GITHUB_TOKEN if null
-    source: null,         // a directory or URL with the files of the release; FAGUS_DOWNLOAD_URL if null
+    token: null,          // GitHub token for a private repository; PDFBLAZE_GITHUB_TOKEN or GITHUB_TOKEN if null
+    source: null,         // a directory or URL with the files of the release; PDFBLAZE_DOWNLOAD_URL if null
     cacheDirectory: null, // where downloaded binaries are kept for the next installation
-))->install();            // or ->install('/opt/fagus') for another directory
+))->install();            // or ->install('/opt/pdfblaze') for another directory
 
 Installer::target();          // "x86_64-unknown-linux-musl" on Alpine on x64
 Installer::target('FreeBSD', 'amd64'); // "x86_64-unknown-freebsd"; the BSDs by their name, not "BSD"
-Installer::asset('x86_64-pc-windows-msvc'); // "fagus-x86_64-pc-windows-msvc.exe"
+Installer::asset('x86_64-pc-windows-msvc'); // "pdfblaze-x86_64-pc-windows-msvc.exe"
 ```
 
 `install(?string $directory = null): string` returns the path of the binary. A binary that is

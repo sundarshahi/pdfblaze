@@ -10,7 +10,7 @@ design values of Quittio's fixtures `simple` and `many-lines`:
   address field 45 mm from the top edge, fold marks at 105 and 210 mm, punch mark at 148.5 mm).
 
 - the carry-over rows (*Übertrag*) at the page breaks of the line table, which Quittio's mPDF
-  renderer inserts itself, are rows of the table's header and footer with `-fagus-repeat: at-break`
+  renderer inserts itself, are rows of the table's header and footer with `-pdfblaze-repeat: at-break`
   (see [docs/extensions.md](../../../docs/extensions.md)); the rows carry their running totals in
   `data-carry-over`, as Quittio's template writes them. The pages break after the same positions
   as with mPDF.
@@ -27,11 +27,11 @@ class names:
   are positioned in it; `<watermarktext>` is left out;
 - the carry-over rows that the template writes as `<!--quittio:carry-out …-->` and
   `<!--quittio:carry-in …-->` become rows of the line table's footer and header with
-  `-fagus-repeat: at-break`, `{amount}` the named string `carry-over`, `{page}` the next and
+  `-pdfblaze-repeat: at-break`, `{amount}` the named string `carry-over`, `{page}` the next and
   previous page numbers;
 - the document gets a doctype, `<meta charset>` and `body { margin: 0 }` (mPDF has no body
   margin); the fold marks stay at the left edge of the sheet, outside the page area, where
-  browsers and Fagus clip them.
+  browsers and pdfblaze clip them.
 
 `qr-bill.html` is a Swiss invoice of 18 lines over two pages with the QR-bill payment slip on a
 third (its font, Liberation Sans in Quittio, replaced by Inter), `long-texts.html` an invoice

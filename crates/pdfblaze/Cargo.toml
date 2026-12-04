@@ -1,0 +1,42 @@
+[package]
+name = "pdfblaze"
+description = "HTML and CSS to PDF, without a browser"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+documentation = "https://github.com/sundarshahi/pdfblaze/blob/main/docs/rust.md"
+
+[lints]
+workspace = true
+
+[dependencies]
+libm.workspace = true
+pdfblaze-dom.workspace = true
+pdfblaze-css.workspace = true
+pdfblaze-style.workspace = true
+pdfblaze-text.workspace = true
+pdfblaze-layout.workspace = true
+pdfblaze-paint.workspace = true
+pdfblaze-pdf.workspace = true
+thiserror.workspace = true
+rustc-hash.workspace = true
+
+[features]
+default = ["parallel"]
+# Writes the PDF on a pool of threads (see the feature of pdfblaze-pdf).
+parallel = ["pdfblaze-pdf/parallel"]
+# Keeps the parsed document and the laid-out pages of a render for the checks of
+# crates/pdfblaze-invariants. Not part of the API: it shows the types of other crates, which change
+# in any release.
+inspect = []
+
+[dev-dependencies]
+flate2.workspace = true
+# Reads back the PDF files the tests of PDF images write.
+hayro-syntax.workspace = true
+serde_json.workspace = true

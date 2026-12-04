@@ -4,7 +4,7 @@
 //
 // Renders the document once in this new process, then <repeats> more times, and prints JSON with
 // the time of the first render and the median of the repeats in milliseconds. The PDF is written
-// to out/<engine>-<document>.pdf. Engines: fagus, dompdf, mpdf, browsershot (see engines.php).
+// to out/<engine>-<document>.pdf. Engines: pdfblaze, dompdf, mpdf, browsershot (see engines.php).
 
 [, $engine, $file, $repeats] = $argv;
 require __DIR__.'/engines.php';

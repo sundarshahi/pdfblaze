@@ -1,11 +1,11 @@
-# What the worker process costs against the C library (crates/fagus-ffi), from PHP, on the modern
+# What the worker process costs against the C library (crates/pdfblaze-ffi), from PHP, on the modern
 # invoices of tools/gen.py with 1, 10 and 100 pages.
 #
-#   cargo build --release -p fagus-cli -p fagus-ffi && composer install   # in the repository
+#   cargo build --release -p pdfblaze-cli -p pdfblaze-ffi && composer install   # in the repository
 #   python3 run.py times [rounds]     render times (7 rounds by default)
 #   python3 run.py memory [rounds]    memory of PHP and the worker (macOS; PAGES=1 for 1 page)
 #
-# times: in each round, for each invoice, `fagus render --repeat` (Rust, one warm engine), PHP with
+# times: in each round, for each invoice, `pdfblaze render --repeat` (Rust, one warm engine), PHP with
 # the package and its worker, PHP with the library through FFI (both warm: the median of 200, 50
 # or 10 renders after one), and a new engine with its first render, as each PHP-FPM request pays
 # it (the median of 30, 15 or 5), each in a process of its own, the order turned every other
@@ -16,7 +16,7 @@ import json, os, statistics, subprocess, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
-FAGUS = os.environ.get('FAGUS', os.path.join(REPO, 'target', 'release', 'fagus'))
+PDFBLAZE = os.environ.get('PDFBLAZE', os.path.join(REPO, 'target', 'release', 'pdfblaze'))
 DOCS = os.path.join(HERE, 'docs')
 LINES = {1: 3, 10: 150, 100: 1680}
 REPEATS = {1: 200, 10: 50, 100: 10}
@@ -53,7 +53,7 @@ def php(path, mode, pages, repeats):
 
 def rust(pages, repeats):
     os.makedirs(os.path.join(HERE, 'out'), exist_ok=True)
-    p = subprocess.run([FAGUS, 'render', document_of(LINES[pages]), '-o', os.path.join(HERE, 'out', 'rust.pdf'),
+    p = subprocess.run([PDFBLAZE, 'render', document_of(LINES[pages]), '-o', os.path.join(HERE, 'out', 'rust.pdf'),
                         '--timings', '--repeat', str(repeats)], capture_output=True, text=True, check=True)
     return float(p.stderr.strip().splitlines()[-1].split('median ')[1].split()[0])
 

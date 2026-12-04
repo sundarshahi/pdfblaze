@@ -9,21 +9,21 @@ rust-version = "1.97"
 license = "MIT OR Apache-2.0"
 # Used as a Git dependency (docs/rust.md), not from crates.io.
 publish = false
-authors = ["Niklas Forst"]
-repository = "https://github.com/nforst/fagus"
-homepage = "https://fagus.niklasforst.de"
+authors = ["pdfblaze contributors", "Niklas Forst (Fagus)"]
+repository = "https://github.com/sundarshahi/pdfblaze"
+homepage = "https://github.com/sundarshahi/pdfblaze"
 description = "HTML and CSS to PDF, without a browser"
 
 [workspace.dependencies]
-fagus-dom = { path = "crates/fagus-dom" }
-fagus-css = { path = "crates/fagus-css" }
-fagus-style = { path = "crates/fagus-style" }
-fagus-text = { path = "crates/fagus-text" }
-fagus-layout = { path = "crates/fagus-layout" }
-fagus-paint = { path = "crates/fagus-paint" }
+pdfblaze-dom = { path = "crates/pdfblaze-dom" }
+pdfblaze-css = { path = "crates/pdfblaze-css" }
+pdfblaze-style = { path = "crates/pdfblaze-style" }
+pdfblaze-text = { path = "crates/pdfblaze-text" }
+pdfblaze-layout = { path = "crates/pdfblaze-layout" }
+pdfblaze-paint = { path = "crates/pdfblaze-paint" }
 # Their default feature `parallel` is chosen by the crates that use them.
-fagus-pdf = { path = "crates/fagus-pdf", default-features = false }
-fagus = { path = "crates/fagus", default-features = false }
+pdfblaze-pdf = { path = "crates/pdfblaze-pdf", default-features = false }
+pdfblaze = { path = "crates/pdfblaze", default-features = false }
 
 html5ever = "0.40.1"
 markup5ever = "0.40.0"
@@ -42,8 +42,8 @@ icu_segmenter = { version = "2.4.0", default-features = false, features = ["comp
 unicode-properties = { version = "0.1.5", default-features = false, features = ["emoji", "general-category"] }
 # The bidirectional algorithm (UAX #9) for right-to-left and mixed text.
 unicode-bidi = "0.3.18"
-# Fagus shapes text itself, so krilla's own shaper (simple-text) is not needed.
-# krilla's `rayon` (with fagus-pdf's feature `parallel`) compresses the content streams of pages
+# Pdfblaze shapes text itself, so krilla's own shaper (simple-text) is not needed.
+# krilla's `rayon` (with pdfblaze-pdf's feature `parallel`) compresses the content streams of pages
 # side by side. Its `pdf` draws the pages of PDF files that documents show as images (letterheads
 # as page templates), as Form XObjects.
 krilla = { version = "0.8.2", default-features = false, features = ["raster-images", "pdf"] }
@@ -132,8 +132,8 @@ libc = "0.2.191"
 
 [workspace.lints.rust]
 # Every library crate forbids unsafe code itself (`#![forbid(unsafe_code)]`); the command line
-# allows it in one place, to call glibc's `malloc_trim` (crates/fagus-cli/src/memory.rs), and the
-# experimental C library in the functions C calls (crates/fagus-ffi/src/abi.rs).
+# allows it in one place, to call glibc's `malloc_trim` (crates/pdfblaze-cli/src/memory.rs), and the
+# experimental C library in the functions C calls (crates/pdfblaze-ffi/src/abi.rs).
 unsafe_code = "deny"
 unused_qualifications = "warn"
 rust_2018_idioms = { level = "warn", priority = -1 }

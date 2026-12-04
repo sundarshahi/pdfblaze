@@ -684,27 +684,27 @@ dependencies = [
 ]
 
 [[package]]
-name = "fagus"
+name = "pdfblaze"
 version = "1.3.0"
 dependencies = [
- "fagus-css",
- "fagus-dom",
- "fagus-layout",
- "fagus-paint",
- "fagus-pdf",
- "fagus-style",
- "fagus-text",
+ "pdfblaze-css",
+ "pdfblaze-dom",
+ "pdfblaze-layout",
+ "pdfblaze-paint",
+ "pdfblaze-pdf",
+ "pdfblaze-style",
+ "pdfblaze-text",
  "libm",
  "rustc-hash",
  "thiserror",
 ]
 
 [[package]]
-name = "fagus-css"
+name = "pdfblaze-css"
 version = "1.3.0"
 dependencies = [
  "cssparser",
- "fagus-dom",
+ "pdfblaze-dom",
  "lightningcss",
  "parcel_selectors",
  "rustc-hash",
@@ -713,7 +713,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "fagus-dom"
+name = "pdfblaze-dom"
 version = "1.3.0"
 dependencies = [
  "html5ever",
@@ -723,16 +723,16 @@ dependencies = [
 ]
 
 [[package]]
-name = "fagus-fuzz"
+name = "pdfblaze-fuzz"
 version = "0.0.0"
 dependencies = [
  "arbitrary",
- "fagus",
- "fagus-css",
- "fagus-dom",
- "fagus-invariants",
- "fagus-style",
- "fagus-text",
+ "pdfblaze",
+ "pdfblaze-css",
+ "pdfblaze-dom",
+ "pdfblaze-invariants",
+ "pdfblaze-style",
+ "pdfblaze-text",
  "libc",
  "libfuzzer-sys",
  "nix",
@@ -741,22 +741,22 @@ dependencies = [
 ]
 
 [[package]]
-name = "fagus-invariants"
+name = "pdfblaze-invariants"
 version = "1.3.0"
 dependencies = [
- "fagus",
- "fagus-dom",
- "fagus-layout",
+ "pdfblaze",
+ "pdfblaze-dom",
+ "pdfblaze-layout",
 ]
 
 [[package]]
-name = "fagus-layout"
+name = "pdfblaze-layout"
 version = "1.3.0"
 dependencies = [
- "fagus-css",
- "fagus-dom",
- "fagus-style",
- "fagus-text",
+ "pdfblaze-css",
+ "pdfblaze-dom",
+ "pdfblaze-style",
+ "pdfblaze-text",
  "imagesize",
  "libm",
  "rustc-hash",
@@ -766,31 +766,31 @@ dependencies = [
 ]
 
 [[package]]
-name = "fagus-paint"
+name = "pdfblaze-paint"
 version = "1.3.0"
 dependencies = [
- "fagus-dom",
- "fagus-layout",
- "fagus-style",
- "fagus-text",
+ "pdfblaze-dom",
+ "pdfblaze-layout",
+ "pdfblaze-style",
+ "pdfblaze-text",
  "libm",
  "rustc-hash",
 ]
 
 [[package]]
-name = "fagus-pdf"
+name = "pdfblaze-pdf"
 version = "1.3.0"
 dependencies = [
  "aes",
  "cbc",
  "cms",
  "der",
- "fagus-css",
- "fagus-dom",
- "fagus-layout",
- "fagus-paint",
- "fagus-style",
- "fagus-text",
+ "pdfblaze-css",
+ "pdfblaze-dom",
+ "pdfblaze-layout",
+ "pdfblaze-paint",
+ "pdfblaze-style",
+ "pdfblaze-text",
  "flate2",
  "getrandom 0.3.4",
  "gif",
@@ -823,11 +823,11 @@ dependencies = [
 ]
 
 [[package]]
-name = "fagus-style"
+name = "pdfblaze-style"
 version = "1.3.0"
 dependencies = [
- "fagus-css",
- "fagus-dom",
+ "pdfblaze-css",
+ "pdfblaze-dom",
  "libm",
  "lightningcss",
  "rustc-hash",
@@ -835,7 +835,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "fagus-text"
+name = "pdfblaze-text"
 version = "1.3.0"
 dependencies = [
  "brotli-decompressor 5.0.3",

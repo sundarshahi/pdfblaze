@@ -6,7 +6,7 @@ import json, os, re, statistics
 import pdfplumber, pypdf
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'out')
-ENGINES = ['fagus', 'chrome', 'weasyprint', 'dompdf', 'mpdf']
+ENGINES = ['pdfblaze', 'chrome', 'weasyprint', 'dompdf', 'mpdf']
 PROBES = ['flex', 'grid', 'margin', 'running', 'strings', 'toc', 'thead', 'footnote', 'outline', 'hyphen']
 
 

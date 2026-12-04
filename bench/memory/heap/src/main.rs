@@ -20,12 +20,12 @@ const MB: f64 = 1024.0 * 1024.0;
 
 fn main() {
     let args: Vec<String> = std::env::args().collect();
-    let usage = "usage: fagus-heap peak DOCUMENT OUT.json | phases DOCUMENT | sizes";
+    let usage = "usage: pdfblaze-heap peak DOCUMENT OUT.json | phases DOCUMENT | sizes";
     match args.get(1).map(String::as_str) {
         Some("sizes") => println!(
             "ComputedStyle: {} bytes, the ComputedValues it shares: {} bytes",
-            std::mem::size_of::<fagus_style::ComputedStyle>(),
-            std::mem::size_of::<fagus_style::ComputedValues>()
+            std::mem::size_of::<pdfblaze_style::ComputedStyle>(),
+            std::mem::size_of::<pdfblaze_style::ComputedValues>()
         ),
         Some("peak") if args.len() == 4 => peak(Path::new(&args[2]), &args[3]),
         Some("phases") if args.len() == 3 => phases(Path::new(&args[2])),
@@ -33,14 +33,14 @@ fn main() {
     }
 }
 
-fn engine_and_document(path: &Path) -> (fagus::Engine, fagus::Document) {
-    let mut engine = fagus::Engine::new();
+fn engine_and_document(path: &Path) -> (pdfblaze::Engine, pdfblaze::Document) {
+    let mut engine = pdfblaze::Engine::new();
     engine
         .add_font_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../tests/fonts"))
         .expect("the fonts of tests/fonts");
     let html = std::fs::read_to_string(path).expect("the document");
     let base = path.parent().unwrap_or(Path::new("."));
-    (engine, fagus::Document::html(html).base_directory(base))
+    (engine, pdfblaze::Document::html(html).base_directory(base))
 }
 
 /// Renders the document under dhat's heap profiler and writes its profile to `out`.

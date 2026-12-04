@@ -4,7 +4,7 @@
 
 use std::sync::{Arc, OnceLock};
 
-use fagus_css::{MediaEnvironment, Origin, RuleSet, Stylesheet};
+use pdfblaze_css::{MediaEnvironment, Origin, RuleSet, Stylesheet};
 use libfuzzer_sys::fuzz_target;
 
 /// Elements of many kinds for the selectors and properties of the stylesheet to meet.
@@ -29,21 +29,21 @@ fn user_agent() -> &'static Arc<Stylesheet> {
     static SHEET: OnceLock<Arc<Stylesheet>> = OnceLock::new();
     SHEET.get_or_init(|| {
         Arc::new(Stylesheet::parse(
-            fagus_style::USER_AGENT_CSS,
+            pdfblaze_style::USER_AGENT_CSS,
             Origin::UserAgent,
-            "fagus:ua.css",
+            "pdfblaze:ua.css",
         ))
     })
 }
 
 fuzz_target!(|data: &[u8]| {
-    let css = fagus_fuzz::text(data);
-    let _ = fagus_css::parse_declarations(&css);
-    let _ = fagus_css::style_attribute_diagnostics(&css, "style", 1);
+    let css = pdfblaze_fuzz::text(data);
+    let _ = pdfblaze_css::parse_declarations(&css);
+    let _ = pdfblaze_css::style_attribute_diagnostics(&css, "style", 1);
     let sheet = Stylesheet::parse(&css, Origin::Author, "fuzz.css");
     let _ = sheet.diagnostics();
-    let document = fagus_dom::Document::parse_html(DOCUMENT);
+    let document = pdfblaze_dom::Document::parse_html(DOCUMENT);
     let rules = RuleSet::new(&[user_agent(), &sheet], &MediaEnvironment::default());
-    let styled = fagus_style::compute_styles(&document, &rules, (794.0, 1123.0));
+    let styled = pdfblaze_style::compute_styles(&document, &rules, (794.0, 1123.0));
     let _ = styled.all().count();
 });

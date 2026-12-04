@@ -1,6 +1,6 @@
 [package]
-name = "fagus-fuzz"
-description = "Fuzz targets for Fagus (cargo-fuzz, nightly only)"
+name = "pdfblaze-fuzz"
+description = "Fuzz targets for Pdfblaze (cargo-fuzz, nightly only)"
 version = "0.0.0"
 edition = "2024"
 license = "MIT OR Apache-2.0"
@@ -17,18 +17,18 @@ members = ["."]
 libfuzzer-sys = "0.4.13"
 arbitrary = { version = "1.5.0", features = ["derive"] }
 # Without `parallel`: one thread writes the PDF, which keeps runs reproducible.
-fagus = { path = "../crates/fagus", default-features = false }
-fagus-css = { path = "../crates/fagus-css" }
-# For the invariants target. It turns on `inspect` of fagus, for every target: features add up.
-fagus-invariants = { path = "../crates/fagus-invariants" }
-fagus-dom = { path = "../crates/fagus-dom" }
-fagus-style = { path = "../crates/fagus-style" }
-fagus-text = { path = "../crates/fagus-text" }
-# For the worker target, which includes the protocol code of fagus-cli.
+pdfblaze = { path = "../crates/pdfblaze", default-features = false }
+pdfblaze-css = { path = "../crates/pdfblaze-css" }
+# For the invariants target. It turns on `inspect` of pdfblaze, for every target: features add up.
+pdfblaze-invariants = { path = "../crates/pdfblaze-invariants" }
+pdfblaze-dom = { path = "../crates/pdfblaze-dom" }
+pdfblaze-style = { path = "../crates/pdfblaze-style" }
+pdfblaze-text = { path = "../crates/pdfblaze-text" }
+# For the worker target, which includes the protocol code of pdfblaze-cli.
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.154"
 
-# For the worker target's memory report and trimming (fagus-cli's `memory.rs`).
+# For the worker target's memory report and trimming (pdfblaze-cli's `memory.rs`).
 [target.'cfg(any(target_os = "macos", target_os = "freebsd"))'.dependencies]
 nix = { version = "0.31.4", default-features = false, features = ["resource"] }
 

@@ -1,6 +1,6 @@
 # Worker protocol
 
-`fagus worker` renders documents, and merges PDFs, for a caller over standard input and output. One process serves
+`pdfblaze worker` renders documents, and merges PDFs, for a caller over standard input and output. One process serves
 any number of documents one after another, with fonts loaded and caches warm, so a document costs
 the time it takes to render it and nothing more. The PHP package uses this protocol; any other
 language can too.
@@ -124,7 +124,7 @@ The header of `R`; fields other than `id` and `html` may be left out:
 - `attachments`: `name` and `mime` are required. `relationship` is `source`, `data`,
   `alternative`, `supplement` or `unspecified` (`unspecified` if left out). `description` may be
   left out (or be `null` or empty): PDF/A-3 and PDF/UA require one, so the worker then describes
-  the file by its `name`, as `fagus render --attach` does.
+  the file by its `name`, as `pdfblaze render --attach` does.
 - `facturX`: the invoice XML of a ZUGFeRD or Factur-X invoice; `profile` (`minimum`, `basicwl`,
   `basic`, `en16931`, `extended`, `xrechnung`) is read from the XML if left out (`en16931` if
   the XML declares none). `version` is the `Version` of the Factur-X XMP metadata (`1.0` if left
@@ -456,13 +456,13 @@ with an `E` without `id`, and goes on with the next request. A caller should loo
 
 `F` adds a font to the worker for all later documents; the worker answers with `K` and the number
 of faces it found, or `E` (without `id`). Fonts can also be given on the command line
-(`fagus worker --font-dir fonts`, and `--system-fonts` for the fonts installed on the machine) or
+(`pdfblaze worker --font-dir fonts`, and `--system-fonts` for the fonts installed on the machine) or
 come with a document through `@font-face`. `--sans-serif`, `--serif` and `--monospace` name the
 families of the generic families.
 
 ### Language of form controls
 
-`fagus worker --locale de-DE` sets the language of the texts form controls show of their own
+`pdfblaze worker --locale de-DE` sets the language of the texts form controls show of their own
 (button labels, the placeholders and formats of date fields) in documents that give a control no
 `lang`; without it they are American English, as in Chrome by default. Text without `lang` is
 shaped in that language as well, as Chrome shapes it in the language of its user interface.

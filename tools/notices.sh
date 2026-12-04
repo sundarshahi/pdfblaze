@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Writes THIRD-PARTY-NOTICES: the code and data of others that the fagus binary contains, with
+# Writes THIRD-PARTY-NOTICES: the code and data of others that the pdfblaze binary contains, with
 # their licenses. Run it before a release (docs/releasing.md) and commit the result; the release
 # attaches the file, and the Composer package ships it. Needs cargo-about
 # (cargo install --locked cargo-about --features cli).
@@ -15,19 +15,19 @@ section() { # title, file
   cat <<'TEXT'
 THIRD-PARTY NOTICES
 
-Fagus is licensed under the MIT license or the Apache License 2.0 (LICENSE-MIT, LICENSE-APACHE).
-The fagus binary also contains the code and data of others listed here, each under its own
+Pdfblaze is licensed under the MIT license or the Apache License 2.0 (LICENSE-MIT, LICENSE-APACHE).
+The pdfblaze binary also contains the code and data of others listed here, each under its own
 license: parts ported from Chromium and Blink, data of Unicode, a part ported from HarfBuzz, the
 user agent style sheet of the HTML Standard, the font Inter, the hyphenation dictionaries of Chromium, the Rust API of dav1d-rs, and the Rust crates it is built from.
 
 This software is based in part on the work of the Independent JPEG Group (the JPEG encoder, the
 crate jpeg-encoder below).
 TEXT
-  section "Chromium (Blink): the predefined counter styles and the algorithms of the complex ones, the marks of form controls, the distribution of the height of cells spanning table rows, the spacing of East Asian punctuation and text (fagus-layout, fagus-paint, fagus-style, fagus-text)" crates/fagus-layout/CHROMIUM-LICENSE
-  section "Blink's shapes (Adobe): the geometry of shape-outside (fagus-layout)" crates/fagus-layout/ADOBE-SHAPES-LICENSE
-  section "Unicode Character Database: the vertical orientation of characters and their classes for the spacing of East Asian text (fagus-layout)" crates/fagus-layout/UNICODE-LICENSE
-  section "HarfBuzz: reading Apple's hvgl table (fagus-text)" crates/fagus-text/HARFBUZZ-LICENSE
-  printf '\n################################################################################\n%s\n################################################################################\n\n' "HTML Standard: the user agent style sheet follows its rendering section (fagus-style)"
+  section "Chromium (Blink): the predefined counter styles and the algorithms of the complex ones, the marks of form controls, the distribution of the height of cells spanning table rows, the spacing of East Asian punctuation and text (pdfblaze-layout, pdfblaze-paint, pdfblaze-style, pdfblaze-text)" crates/pdfblaze-layout/CHROMIUM-LICENSE
+  section "Blink's shapes (Adobe): the geometry of shape-outside (pdfblaze-layout)" crates/pdfblaze-layout/ADOBE-SHAPES-LICENSE
+  section "Unicode Character Database: the vertical orientation of characters and their classes for the spacing of East Asian text (pdfblaze-layout)" crates/pdfblaze-layout/UNICODE-LICENSE
+  section "HarfBuzz: reading Apple's hvgl table (pdfblaze-text)" crates/pdfblaze-text/HARFBUZZ-LICENSE
+  printf '\n################################################################################\n%s\n################################################################################\n\n' "HTML Standard: the user agent style sheet follows its rendering section (pdfblaze-style)"
   cat <<'TEXT'
 Copyright © WHATWG (Apple, Google, Mozilla, Microsoft). The HTML Standard is licensed under a
 Creative Commons Attribution 4.0 International License; to the extent portions of it are
@@ -55,8 +55,8 @@ DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF 
 IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT
 OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 TEXT
-  section "Inter, the built-in font (fagus-text)" crates/fagus-text/fonts/Inter-LICENSE.txt
-  printf '\n################################################################################\n%s\n################################################################################\n\n' "dav1d-rs: the Rust API of re_rav1d, which decodes AVIF images (fagus-pdf)"
+  section "Inter, the built-in font (pdfblaze-text)" crates/pdfblaze-text/fonts/Inter-LICENSE.txt
+  printf '\n################################################################################\n%s\n################################################################################\n\n' "dav1d-rs: the Rust API of re_rav1d, which decodes AVIF images (pdfblaze-pdf)"
   cat <<'TEXT'
 MIT License
 
@@ -80,8 +80,8 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 TEXT
-  section "Hyphenation dictionaries of Chromium (fagus-text)" crates/fagus-text/hyphenation/LICENSE.txt
-  printf '\n################################################################################\nRust crates the fagus binary is built from\n################################################################################\n'
-  cargo about generate --frozen -c tools/notices/about.toml -m crates/fagus-cli/Cargo.toml tools/notices/about.hbs
+  section "Hyphenation dictionaries of Chromium (pdfblaze-text)" crates/pdfblaze-text/hyphenation/LICENSE.txt
+  printf '\n################################################################################\nRust crates the pdfblaze binary is built from\n################################################################################\n'
+  cargo about generate --frozen -c tools/notices/about.toml -m crates/pdfblaze-cli/Cargo.toml tools/notices/about.hbs
 } > THIRD-PARTY-NOTICES
 echo "THIRD-PARTY-NOTICES: $(wc -l < THIRD-PARTY-NOTICES) lines"

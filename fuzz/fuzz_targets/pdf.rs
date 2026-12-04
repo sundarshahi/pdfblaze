@@ -3,7 +3,7 @@
 //! with a filter, and writes its pages into the PDF as form `XObject`s.
 #![no_main]
 
-use fagus::Document;
+use pdfblaze::Document;
 use libfuzzer_sys::fuzz_target;
 
 const HTML: &str = "<style>@page { size: 200px; margin: 20px; background: url(i.pdf) 0 0 / 100% 100% }
@@ -19,5 +19,5 @@ fuzz_target!(|data: &[u8]| {
         pdf.extend_from_slice(b"%PDF-1.7\n");
     }
     pdf.extend_from_slice(data);
-    fagus_fuzz::render(&Document::html(HTML).resource("i.pdf", pdf));
+    pdfblaze_fuzz::render(&Document::html(HTML).resource("i.pdf", pdf));
 });

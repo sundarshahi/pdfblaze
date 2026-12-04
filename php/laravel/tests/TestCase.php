@@ -2,27 +2,27 @@
 
 declare(strict_types=1);
 
-namespace Fagus\Laravel\Tests;
+namespace Pdfblaze\Laravel\Tests;
 
-use Fagus\Binary;
-use Fagus\Laravel\FagusServiceProvider;
+use Pdfblaze\Binary;
+use Pdfblaze\Laravel\PdfblazeServiceProvider;
 use Orchestra\Testbench\TestCase as Orchestra;
 
 abstract class TestCase extends Orchestra
 {
     protected function getPackageProviders($app): array
     {
-        return [FagusServiceProvider::class];
+        return [PdfblazeServiceProvider::class];
     }
 
     protected function defineEnvironment($app): void
     {
-        $binary = getenv('FAGUS_BINARY') ?: __DIR__.'/../../../target/release/'.Binary::name();
+        $binary = getenv('PDFBLAZE_BINARY') ?: __DIR__.'/../../../target/release/'.Binary::name();
         if (! is_executable($binary)) {
-            $this->markTestSkipped("No fagus binary at {$binary}; build it with `cargo build --release`.");
+            $this->markTestSkipped("No pdfblaze binary at {$binary}; build it with `cargo build --release`.");
         }
-        $app['config']->set('fagus.binary', $binary);
-        $app['config']->set('fagus.fonts', [__DIR__.'/../../../tests/fonts', __DIR__.'/does-not-exist']);
+        $app['config']->set('pdfblaze.binary', $binary);
+        $app['config']->set('pdfblaze.fonts', [__DIR__.'/../../../tests/fonts', __DIR__.'/does-not-exist']);
         $app['config']->set('view.paths', [__DIR__.'/views']);
     }
 }

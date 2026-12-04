@@ -1,7 +1,7 @@
 <?php
 
 // The PHP engines of the comparison, for bench.php and ../memory/engine.php: renderer() returns a
-// function that renders the document with the engine and returns the PDF. Engines: fagus, dompdf,
+// function that renders the document with the engine and returns the PDF. Engines: pdfblaze, dompdf,
 // mpdf, browsershot.
 
 require __DIR__.'/vendor/autoload.php';
@@ -15,10 +15,10 @@ function renderer(string $engine, string $file): Closure
     $chrome = getenv('CHROME') ?: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 
     return match ($engine) {
-        'fagus' => (function () use ($html, $directory, $repo) {
-            $fagus = new Fagus\Engine($repo.'/target/release/fagus');
+        'pdfblaze' => (function () use ($html, $directory, $repo) {
+            $pdfblaze = new Pdfblaze\Engine($repo.'/target/release/pdfblaze');
 
-            return fn () => Fagus\Fagus::html($html)->baseDirectory($directory)->render($fagus)->bytes();
+            return fn () => Pdfblaze\Pdfblaze::html($html)->baseDirectory($directory)->render($pdfblaze)->bytes();
         })(),
         'dompdf' => function () use ($html, $directory) {
             $options = new Dompdf\Options();

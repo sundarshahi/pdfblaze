@@ -1,9 +1,9 @@
-# What the heap holds at its peak, from the profile `fagus-heap peak` writes, summed by the code of
-# Fagus (or krilla) that allocated it, largest first.
+# What the heap holds at its peak, from the profile `pdfblaze-heap peak` writes, summed by the code of
+# Pdfblaze (or krilla) that allocated it, largest first.
 #
 #   python3 peak.py dhat-heap.json [DEPTH] [ROWS]
 #
-# DEPTH frames of Fagus name each row (1 by default), ROWS rows are printed (30 by default).
+# DEPTH frames of Pdfblaze name each row (1 by default), ROWS rows are printed (30 by default).
 import collections, json, re, sys
 
 profile = json.load(open(sys.argv[1]))
@@ -14,8 +14,8 @@ MB = 2**20
 
 
 def ours(index):
-    """The frame as `function @file:line` if it is code of Fagus or krilla."""
-    match = re.search(r': (.*) \(((fagus|krilla)[^)]*)\)$', frames[index])
+    """The frame as `function @file:line` if it is code of Pdfblaze or krilla."""
+    match = re.search(r': (.*) \(((pdfblaze|krilla)[^)]*)\)$', frames[index])
     return f'{match.group(1)[:60]} @{match.group(2)}' if match else None
 
 

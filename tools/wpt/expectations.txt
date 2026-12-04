@@ -862,7 +862,7 @@ FAIL css/css-break/transform-017.html
 FAIL css/css-break/transform-024-print.html
 FAIL css/css-break/widows-orphans-002.html
 FAIL css/css-break/widows-orphans-020.html
-FAIL css/css-cascade/all-prop-initial-visited.html  # :visited never matches in Fagus (docs/css.md)
+FAIL css/css-cascade/all-prop-initial-visited.html  # :visited never matches in Pdfblaze (docs/css.md)
 FAIL css/css-cascade/scope-implicit-005-print.html  # declarative shadow DOM is not supported
 FAIL css/css-color/at-color-profile-001.html
 FAIL css/css-color/border-color-currentcolor.html

@@ -1,13 +1,13 @@
 # Resources
 
 A document refers to other files: images, stylesheets, fonts, SVG sprites, the documents of
-frames. Fagus loads them only from places you allow. It never goes to the network, never reads a
+frames. pdfblaze loads them only from places you allow. It never goes to the network, never reads a
 file outside the directory you name, and runs no scripts. This page describes where resources
 come from, and so the security model.
 
 ## Where a resource comes from
 
-For every URL in a document, Fagus tries these sources in this order and takes the first that has
+For every URL in a document, pdfblaze tries these sources in this order and takes the first that has
 the resource:
 
 1. **A `data:` URL**: the data in the URL itself, base64 or percent-encoded.
@@ -19,7 +19,7 @@ If none has it, the resource is missing: the document renders without it and the
 diagnostics say so (`resource.not-loaded`).
 
 ```php
-$pdf = Fagus::html($html)
+$pdf = Pdfblaze::html($html)
     ->baseDirectory(__DIR__.'/resources/pdf')
     ->resource('logo.png', $tenant->logo)
     ->resolver(fn (string $url): ?string => $media->find($url))
@@ -28,11 +28,11 @@ $pdf = Fagus::html($html)
 
 ## Read files from a base directory
 
-Without a base directory, Fagus reads no files at all. With one, relative URLs resolve against
+Without a base directory, pdfblaze reads no files at all. With one, relative URLs resolve against
 it, and only files inside it are read:
 
 ```php
-Fagus::html('<link rel="stylesheet" href="css/invoice.css"><img src="images/logo.png" alt="ACME">')
+Pdfblaze::html('<link rel="stylesheet" href="css/invoice.css"><img src="images/logo.png" alt="ACME">')
     ->baseDirectory(__DIR__.'/resources/pdf');
 // reads resources/pdf/css/invoice.css and resources/pdf/images/logo.png
 ```
@@ -42,7 +42,7 @@ escapes are decoded (`my%20logo.png` is `my logo.png`). Data handed over with `r
 resolver are looked up by the URL as written first and, for a URL with a fragment
 (`icons.svg#check`), by the URL without it next; the file is loaded once for all its fragments.
 
-In Laravel the base directory is `public/` unless `base_directory` in `config/fagus.php` says
+In Laravel the base directory is `public/` unless `base_directory` in `config/pdfblaze.php` says
 otherwise.
 
 ## Allow a larger directory with `root()`
@@ -52,7 +52,7 @@ with `root()`, and it must contain the base directory. Use it when the document'
 its own directory:
 
 ```php
-Fagus::html($html)
+Pdfblaze::html($html)
     ->baseDirectory(__DIR__.'/resources/pdf/invoices')
     ->root(__DIR__.'/resources/pdf');
 ```
@@ -70,7 +70,7 @@ Anything that leads outside the root is refused: `..` past the root, absolute fi
 A URL that starts with `/` resolves against the root, as on a web server:
 
 ```php
-Fagus::html('<img src="/images/logo.png" alt="ACME">')
+Pdfblaze::html('<img src="/images/logo.png" alt="ACME">')
     ->baseDirectory(__DIR__.'/public/invoices')
     ->root(__DIR__.'/public');   // reads public/images/logo.png
 ```
@@ -80,16 +80,16 @@ Without `root()`, it resolves against the base directory. In Laravel, with the b
 
 ## Hand over data with `resource()`
 
-`resource($url, $data)` gives Fagus the data for a URL, so it does not have to be a file: a logo
+`resource($url, $data)` gives pdfblaze the data for a URL, so it does not have to be a file: a logo
 from the database, a chart drawn in PHP, a stylesheet built at runtime.
 
 ```php
-Fagus::html('<img src="logo.png" alt="ACME"><img src="chart.svg" alt="Revenue by month">')
+Pdfblaze::html('<img src="logo.png" alt="ACME"><img src="chart.svg" alt="Revenue by month">')
     ->resource('logo.png', $company->logo_png)
     ->resource('chart.svg', $chart->toSvg());
 ```
 
-The URL must match the URL that Fagus asks for:
+The URL must match the URL that pdfblaze asks for:
 
 - In the document, that is the URL as written in the attribute: `<img src="logo.png">` asks for
   `logo.png`, `<img src="./logo.png">` for `./logo.png`.
@@ -108,20 +108,20 @@ A resolver is a callback that gets each URL that was not handed over, as describ
 returns its data or `null`:
 
 ```php
-Fagus::html($html)
+Pdfblaze::html($html)
     ->baseDirectory(resource_path('pdf'))
     ->resolver(function (string $url): ?string {
         if (! str_starts_with($url, 'media://')) {
-            return null;   // let Fagus look for a file
+            return null;   // let pdfblaze look for a file
         }
 
         return Storage::disk('media')->get(substr($url, strlen('media://')));
     });
 ```
 
-Fagus asks the resolver before it looks for a file; after `null`, it tries the file in the root.
+pdfblaze asks the resolver before it looks for a file; after `null`, it tries the file in the root.
 The resolver sees every URL the document refers to that is not a `data:` URL or handed over,
-including `https://…` URLs. It decides what to hand out. Fagus does not go to the network, but
+including `https://…` URLs. It decides what to hand out. pdfblaze does not go to the network, but
 your resolver may, under your own rules: check the host against a list, set a timeout, and keep
 in mind that a document from user input can name any URL. The
 [recipe below](#remote-images-through-the-resolver-with-a-host-allowlist) shows how.
@@ -134,7 +134,7 @@ that time, as it limits the wait for the worker's answers.
 
 ## Remote images through the resolver, with a host allowlist
 
-Fagus fetches nothing, so `<img src="https://cdn.example.com/products/4711.jpg">` is missing from
+pdfblaze fetches nothing, so `<img src="https://cdn.example.com/products/4711.jpg">` is missing from
 the PDF until a resolver answers it. A resolver that fetches whatever URL it gets is a hole in
 your server (server-side request forgery): a document built from user input can name
 `http://169.254.169.254/…`, `http://localhost:9200/…` or a host of your internal network, and
@@ -157,7 +157,7 @@ upload what they like under any path, unless you check the path too.
 In plain PHP, with the cURL extension:
 
 ```php
-use Fagus\Fagus;
+use Pdfblaze\Pdfblaze;
 
 /**
  * The data at an https URL of one of the hosts, or null.
@@ -194,7 +194,7 @@ function fetch_allowed(string $url, array $hosts, int $limit = 5 * 1024 * 1024):
 
 $hosts = ['cdn.example.com', 'media.example.com'];
 
-$pdf = Fagus::html($html)
+$pdf = Pdfblaze::html($html)
     ->resolver(fn (string $url): ?string => fetch_allowed($url, $hosts))
     ->render();
 ```
@@ -202,10 +202,10 @@ $pdf = Fagus::html($html)
 In Laravel, with the HTTP client:
 
 ```php
-use Fagus\Laravel\Facades\Fagus;
+use Pdfblaze\Laravel\Facades\Pdfblaze;
 use Illuminate\Support\Facades\Http;
 
-Fagus::view('catalog.show', $data)->resolver(function (string $url): ?string {
+Pdfblaze::view('catalog.show', $data)->resolver(function (string $url): ?string {
     $hosts = ['cdn.example.com', 'media.example.com'];
     $limit = 5 * 1024 * 1024;
     $parts = parse_url($url);
@@ -243,13 +243,13 @@ URLs at once with [`resolveMany()`](#answer-many-requests-at-once-with-resolvema
 ## Fetch remote images before the render
 
 Where the application knows the URLs before it renders, such as the product images of a catalog,
-it can fetch them all at once and hand them over with `resource()`. Fagus then asks for nothing,
+it can fetch them all at once and hand them over with `resource()`. pdfblaze then asks for nothing,
 and fifty images take as long as the slowest one, not as long as all of them together.
 
 In Laravel, `Http::pool()` sends the requests concurrently:
 
 ```php
-use Fagus\Laravel\Facades\Fagus;
+use Pdfblaze\Laravel\Facades\Pdfblaze;
 use Illuminate\Http\Client\Pool;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
@@ -270,7 +270,7 @@ $responses = Http::pool(fn (Pool $pool) => $urls->map(
     fn (string $url) => $pool->as($url)->withoutRedirecting()->connectTimeout(3)->timeout(5)->get($url),
 )->all());
 
-$pdf = Fagus::view('catalog.show', ['products' => $products]);
+$pdf = Pdfblaze::view('catalog.show', ['products' => $products]);
 foreach ($responses as $url => $response) {
     // A request that failed is an exception in the list, not a response.
     if ($response instanceof Response && $response->status() === 200) {
@@ -289,13 +289,13 @@ with a `resource.not-loaded` diagnostic, unless a resolver or a file answers it.
 ## Answer many requests at once with `resolveMany()`
 
 Where the URLs are not known before the render, as with a stylesheet that names its images or a
-document someone else wrote, `resolveMany()` does the same from inside it. Fagus knows most of a
+document someone else wrote, `resolveMany()` does the same from inside it. pdfblaze knows most of a
 document's resources before it uses them and asks for them together: the linked stylesheets,
 then the first font file of each `@font-face` rule, then the images. The callback gets the URLs,
 at most 64 in one call, fetches them concurrently and returns the data by URL:
 
 ```php
-use Fagus\Laravel\Facades\Fagus;
+use Pdfblaze\Laravel\Facades\Pdfblaze;
 use Illuminate\Http\Client\Pool;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
@@ -311,7 +311,7 @@ $allowed = function (string $url) use ($hosts): bool {
         && ! isset($parts['user']) && ! isset($parts['pass']) && ! isset($parts['port']);
 };
 
-return Fagus::view('catalog.show', $data)
+return Pdfblaze::view('catalog.show', $data)
     ->resolveMany(function (array $urls) use ($allowed): array {
         $urls = array_values(array_filter($urls, $allowed));
         $responses = Http::pool(fn (Pool $pool) => array_map(
@@ -331,14 +331,14 @@ return Fagus::view('catalog.show', $data)
     ->download('catalog.pdf');
 ```
 
-A URL the callback leaves out is not found: Fagus looks for a file inside the root next, so
+A URL the callback leaves out is not found: pdfblaze looks for a file inside the root next, so
 relative URLs and files keep working beside the remote images. The rules of the
 [allowlist](#remote-images-through-the-resolver-with-a-host-allowlist) apply here as there.
 
 In plain PHP, `curl_multi` runs the transfers side by side:
 
 ```php
-use Fagus\Fagus;
+use Pdfblaze\Pdfblaze;
 
 /**
  * The data at the https URLs of the hosts, by URL, fetched concurrently.
@@ -403,7 +403,7 @@ function fetch_all_allowed(array $urls, array $hosts, int $limit = 5 * 1024 * 10
 
 $hosts = ['cdn.example.com', 'media.example.com'];
 
-$pdf = Fagus::html($html)
+$pdf = Pdfblaze::html($html)
     ->resolveMany(fn (array $urls): array => fetch_all_allowed($urls, $hosts))
     ->render();
 ```
@@ -419,7 +419,7 @@ What to know about the calls:
   of at most 1 GiB. Sixty-four product photos are no concern; scans of 20 MB each are better
   handed over as files in the base directory.
 - `resolver()` and `resolveMany()` replace each other; the one called last is asked.
-- Fagus and the package still fetch nothing themselves: no HTTP client comes with them, and the
+- pdfblaze and the package still fetch nothing themselves: no HTTP client comes with them, and the
   rules stay yours ([ADR 9](adr/0009-resources-in-batches.md)).
 
 ## Keep what a resolver fetched with `cache()`
@@ -431,7 +431,7 @@ the URL gets it from the cache, without the callback. Laravel's cache stores are
 ```php
 use Illuminate\Support\Facades\Cache;
 
-Fagus::view('catalog.show', $data)
+Pdfblaze::view('catalog.show', $data)
     ->resolveMany($fetch)
     ->cache(Cache::store('file'), ttl: 3600);
 ```
@@ -442,14 +442,14 @@ In plain PHP, any PSR-16 implementation works, such as `symfony/cache` with its 
 use Symfony\Component\Cache\Adapter\FilesystemAdapter;
 use Symfony\Component\Cache\Psr16Cache;
 
-$cache = new Psr16Cache(new FilesystemAdapter('fagus', 0, __DIR__.'/storage/cache'));
+$cache = new Psr16Cache(new FilesystemAdapter('pdfblaze', 0, __DIR__.'/storage/cache'));
 
-Fagus::html($html)->resolver($fetch)->cache($cache, ttl: 86400);
+Pdfblaze::html($html)->resolver($fetch)->cache($cache, ttl: 86400);
 ```
 
 - `$ttl` is how long an entry lives: seconds, a `DateInterval`, or `null` for the default of the
   cache.
-- The keys are `$prefix` and the SHA-256 of the URL, `fagus.resource.` and 64 hexadecimal digits
+- The keys are `$prefix` and the SHA-256 of the URL, `pdfblaze.resource.` and 64 hexadecimal digits
   by default, since a PSR-16 key may not hold characters such as `:` and `/`. Give documents of
   different tenants different prefixes if the same URL means different data for them.
 - Only what was found is kept. A URL the resolver did not have is asked for again with the next
@@ -500,7 +500,7 @@ files load as resources.
 
 JPEG, PNG, WebP and TIFF images stand as their EXIF or TIFF orientation says, AVIF images as their
 `irot` and `imir` say. `<picture>` sources and `srcset` are chosen as Chrome chooses them; JPEG XL
-sources are skipped, as Fagus cannot decode them, and TIFF sources are taken, as in Safari.
+sources are skipped, as pdfblaze cannot decode them, and TIFF sources are taken, as in Safari.
 
 An image that cannot be used is left out, and a diagnostic says why:
 
@@ -513,8 +513,8 @@ An image that cannot be used is left out, and a diagnostic says why:
 | `image.broken` | image `…` could not be decoded and is left out |
 | `image.broken` | image `…` is a PDF file that could not be read |
 | `image.broken` | image `…` names page 3 of a PDF file of 2 pages |
-| `image.unsupported` | image `…` is a PDF file that needs a password, which Fagus does not open |
-| `image.unsupported` | image `…` is a PDF 2.0 file, newer than the PDF 1.7 Fagus writes |
+| `image.unsupported` | image `…` is a PDF file that needs a password, which pdfblaze does not open |
+| `image.unsupported` | image `…` is a PDF 2.0 file, newer than the PDF 1.7 pdfblaze writes |
 | `image.too-large` | image `…` is a PDF file larger than 128 MiB, or its page holds more than 128 MiB of content |
 
 ## Stylesheets
@@ -552,9 +552,9 @@ and `unicode-range`.
 }
 ```
 
-Fagus loads the first source that Chrome would load and passes over formats and technologies
+pdfblaze loads the first source that Chrome would load and passes over formats and technologies
 Chrome does not load. A font that cannot be loaded is reported ("font `…` could not be loaded"),
-one that is not a font Fagus can read too ("`…` is not a font Fagus can read",
+one that is not a font pdfblaze can read too ("`…` is not a font pdfblaze can read",
 `font.unsupported`). Fonts from directories, generic families and system fonts are described in
 [fonts.md](fonts.md).
 
@@ -569,27 +569,27 @@ A stylesheet of Google Fonts, Bunny Fonts or a similar service is a resource lik
 </style>
 ```
 
-Fagus does not fetch it, so without a resolver the text falls back to the next family and the
+pdfblaze does not fetch it, so without a resolver the text falls back to the next family and the
 diagnostics report the stylesheet as `resource.not-loaded`. A resolver can fetch it:
 
-1. Fagus asks the resolver for the stylesheet's URL, as written in the `<link>` or in an
+1. pdfblaze asks the resolver for the stylesheet's URL, as written in the `<link>` or in an
    `@import url(…)`.
 2. The stylesheet's `@font-face` rules name the font files, on Google Fonts with URLs of
-   `https://fonts.gstatic.com/…`. Fagus asks the resolver for the file of each rule, whether the
+   `https://fonts.gstatic.com/…`. pdfblaze asks the resolver for the file of each rule, whether the
    text uses it or not. Relative URLs in the stylesheet resolve against the stylesheet's URL
    first, as in browsers.
 
 The resolver answers both kinds of URL, for the hosts you allow, with a timeout, and keeps what it
-fetched: Fagus asks again for every document. [`cache()`](#keep-what-a-resolver-fetched-with-cache)
+fetched: pdfblaze asks again for every document. [`cache()`](#keep-what-a-resolver-fetched-with-cache)
 keeps it for you in a PSR-16 cache; the callbacks below keep it themselves.
 
 ```php
-use Fagus\Fagus;
+use Pdfblaze\Pdfblaze;
 
 $hosts = ['fonts.googleapis.com', 'fonts.gstatic.com'];
 $cache = __DIR__.'/storage/web-fonts';
 
-$pdf = Fagus::html($html)
+$pdf = Pdfblaze::html($html)
     ->resolver(function (string $url) use ($hosts, $cache): ?string {
         $host = strtolower((string) parse_url($url, PHP_URL_HOST));
         if (! str_starts_with($url, 'https://') || ! in_array($host, $hosts, true)) {
@@ -617,11 +617,11 @@ $pdf = Fagus::html($html)
 In Laravel, with the HTTP client and the cache:
 
 ```php
-use Fagus\Laravel\Facades\Fagus;
+use Pdfblaze\Laravel\Facades\Pdfblaze;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 
-Fagus::view('invoices.show', $data)->resolver(function (string $url): ?string {
+Pdfblaze::view('invoices.show', $data)->resolver(function (string $url): ?string {
     $hosts = ['fonts.bunny.net', 'fonts.googleapis.com', 'fonts.gstatic.com'];
     $host = strtolower((string) parse_url($url, PHP_URL_HOST));
     if (! str_starts_with($url, 'https://') || ! in_array($host, $hosts, true)) {
@@ -637,7 +637,7 @@ Fagus::view('invoices.show', $data)->resolver(function (string $url): ?string {
 
 Google Fonts chooses the format of the files by the `User-Agent` of the request: WOFF2 in pieces by
 `unicode-range` for a browser, other formats such as TrueType for a client it does not know, such
-as PHP without a `User-Agent`. Fagus reads either.
+as PHP without a `User-Agent`. pdfblaze reads either.
 
 Fonts from a service can change from one request to the next, and every render that misses the
 cache waits for the network. For PDFs that must look the same every time, such as invoices,
@@ -667,7 +667,7 @@ Text files and images in frames show as Chrome shows them.
 ## What is never loaded
 
 - **The network.** URLs with `http:`, `https:`, `ftp:` or a host (`//cdn.example.com/…`) are
-  never fetched by Fagus. Only a resolver of yours can answer them.
+  never fetched by pdfblaze. Only a resolver of yours can answer them.
 - **Files outside the root**, through `..`, absolute paths or symbolic links. A URL with a scheme
   (`file:///etc/passwd`) is never read as a file.
 - **Files at all**, when no base directory is set.
@@ -682,7 +682,7 @@ Links (`<a href="https://…">`) are different: they become links in the PDF and
 Every resource that is missing shows in `$pdf->diagnostics()`:
 
 ```php
-$pdf = Fagus::html($html)->baseDirectory(__DIR__.'/assets')->render();
+$pdf = Pdfblaze::html($html)->baseDirectory(__DIR__.'/assets')->render();
 
 foreach ($pdf->diagnostics() as $diagnostic) {
     echo $diagnostic, "\n";
@@ -701,7 +701,7 @@ to catch missing files in tests. Long `data:` URLs are cut short in the messages
 ## Laravel: assets and Vite
 
 `asset()`, `url()`, `Vite::asset()` and `@vite` write absolute URLs with the host of the
-application (`https://example.com/build/assets/app-4ed993c7.css`), which Fagus does not fetch.
+application (`https://example.com/build/assets/app-4ed993c7.css`), which pdfblaze does not fetch.
 Use one of these instead:
 
 - Root-relative URLs in the view, which resolve against `public/`:
@@ -715,13 +715,13 @@ Use one of these instead:
   ```php
   use Illuminate\Support\Facades\Vite;
 
-  Fagus::view('invoices.show', $data)->stylesheet(Vite::content('resources/css/pdf.css'));
+  Pdfblaze::view('invoices.show', $data)->stylesheet(Vite::content('resources/css/pdf.css'));
   ```
 
 - A resolver that maps the application's URLs to files in `public/`, and only to those:
 
   ```php
-  Fagus::view('invoices.show', $data)->resolver(function (string $url): ?string {
+  Pdfblaze::view('invoices.show', $data)->resolver(function (string $url): ?string {
       $prefix = rtrim(config('app.url'), '/').'/';
       if (! str_starts_with($url, $prefix)) {
           return null;

@@ -60,17 +60,17 @@
   .lines .name { font-weight: 500; }
   .description { color: var(--muted); font-size: 9pt; }
 
-  /* Carry-over rows where the line table breaks, a Fagus extension: the running total comes from
+  /* Carry-over rows where the line table breaks, a Pdfblaze extension: the running total comes from
      the rows' data-carry-over, the page numbers from the page counters. */
   .lines tbody tr { string-set: carry-over attr(data-carry-over); }
-  .lines .carry { -fagus-repeat: at-break; }
+  .lines .carry { -pdfblaze-repeat: at-break; }
   .lines .carry td { border-bottom: 0; padding-top: 3.6mm; }
   .lines .carry-in td { border-bottom: 0.26mm solid var(--rule); padding-top: 2.2mm; }
   .lines td.carry-amount { font-weight: 500; }
   .lines .carry .amount::after { content: string(carry-over); }
-  .lines .continued-on::after { content: "Fortsetzung auf Seite " counter(-fagus-next-page); }
-  .lines .carried-from::after { content: "Übertrag von Seite " counter(-fagus-previous-page); }
-  @supports not (-fagus-repeat: at-break) { .lines .carry { display: none; } }
+  .lines .continued-on::after { content: "Fortsetzung auf Seite " counter(-pdfblaze-next-page); }
+  .lines .carried-from::after { content: "Übertrag von Seite " counter(-pdfblaze-previous-page); }
+  @supports not (-pdfblaze-repeat: at-break) { .lines .carry { display: none; } }
 
   .totals { width: 74.2mm; margin-left: auto; margin-top: 3.1mm; break-inside: avoid; }
   .totals td { padding: 0.47mm 0; }

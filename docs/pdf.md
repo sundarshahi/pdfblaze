@@ -1,28 +1,28 @@
 # The PDF
 
-This page describes the PDF file Fagus writes and the options that change it: metadata, links and
+This page describes the PDF file pdfblaze writes and the options that change it: metadata, links and
 bookmarks, fill-in forms, tagged and accessible PDF, PDF/A, attachments, electronic invoices,
 passwords, digital signatures and the compression of images, and how to merge finished PDFs into
 one. How the pages look is up to the HTML and CSS (see
 [css.md](css.md) and [paged-media.md](paged-media.md)); the methods of the document builder are
 described in [php.md](php.md).
 
-Every PDF Fagus writes is a PDF 1.7 file (PDF 1.4 for PDF/A-1b, PDF 2.0 for PDF/A-4) with:
+Every PDF pdfblaze writes is a PDF 1.7 file (PDF 1.4 for PDF/A-1b, PDF 2.0 for PDF/A-4) with:
 
 - the fonts the text uses, embedded as subsets;
 - the title, language, author, subject and keywords of the document;
 - links and the document outline (bookmarks) from the headings;
 - the logical structure for screen readers (tagged PDF), unless you turn it off;
-- with `forms()`, the fields of an interactive form; with `-fagus-layer`, layers
+- with `forms()`, the fields of an interactive form; with `-pdfblaze-layer`, layers
   ([extensions.md](extensions.md#layers-that-show-on-screen-or-in-print));
 - compressed streams and object streams (not in PDF/A-1b, which PDF 1.4 lacks them for).
 
 ```php
-use Fagus\Conformance;
-use Fagus\Fagus;
-use Fagus\Signature;
+use Pdfblaze\Conformance;
+use Pdfblaze\Pdfblaze;
+use Pdfblaze\Signature;
 
-$pdf = Fagus::html($html)
+$pdf = Pdfblaze::html($html)
     ->pdfA(Conformance::PdfA3b)                  // PDF/A
     ->accessible()                               // PDF/UA-1
     ->attach('timesheet.csv', $csv, 'text/csv', description: 'Timesheet')  // attachments
@@ -34,7 +34,7 @@ $pdf = Fagus::html($html)
 
 ## Set the title, language and other metadata
 
-Fagus takes the metadata from the document, as a browser does. There is no method to set it
+pdfblaze takes the metadata from the document, as a browser does. There is no method to set it
 separately: write it into the HTML.
 
 | PDF field | Comes from |
@@ -45,7 +45,7 @@ separately: write it into the HTML.
 | Subject | `<meta name="description" content="…">` |
 | Keywords | `<meta name="keywords" content="…">`, split at commas |
 | Creator | `<meta name="generator" content="…">`, the application that made the HTML |
-| Producer | `Fagus` |
+| Producer | `Pdfblaze` |
 | Creation and modification date | `created()`, else the current time |
 
 ```html
@@ -121,18 +121,18 @@ are laid out, how large they are, and on which page it starts. HTML and CSS have
 this, so it is an option of the document:
 
 ```php
-use Fagus\PageLayout;
-use Fagus\PageMode;
-use Fagus\Zoom;
+use Pdfblaze\PageLayout;
+use Pdfblaze\PageMode;
+use Pdfblaze\Zoom;
 
 // A manual: the outline beside the pages, scrolling in one column, as wide as the window.
-Fagus::html($html)->initialView(PageMode::Outlines, PageLayout::OneColumn, Zoom::FitWidth);
+Pdfblaze::html($html)->initialView(PageMode::Outlines, PageLayout::OneColumn, Zoom::FitWidth);
 
 // An invoice with its XML: the list of attachments open.
-Fagus::html($html)->facturX($xml)->initialView(PageMode::Attachments);
+Pdfblaze::html($html)->facturX($xml)->initialView(PageMode::Attachments);
 
 // Slides: full screen, one whole page at a time.
-Fagus::html($html)->initialView(PageMode::FullScreen, PageLayout::SinglePage, Zoom::FitPage);
+Pdfblaze::html($html)->initialView(PageMode::FullScreen, PageLayout::SinglePage, Zoom::FitPage);
 ```
 
 | Setting | Values | In the PDF |
@@ -145,7 +145,7 @@ Fagus::html($html)->initialView(PageMode::FullScreen, PageLayout::SinglePage, Zo
 | Center window | on or off | `/ViewerPreferences`: the viewer centers its window on the screen |
 
 What is left out is not written, and the viewer decides. Without the option the PDF is the same,
-byte for byte, as before. Fagus does not open the outline on its own for a document with
+byte for byte, as before. pdfblaze does not open the outline on its own for a document with
 headings: say `outlines` where you want it.
 
 **Viewers follow this to different degrees.** These entries are wishes. Adobe Acrobat follows
@@ -160,7 +160,7 @@ With standards and other options:
 - PDF/A-2, PDF/A-3, PDF/A-4 and PDF/UA-1 allow all of it. Under PDF/UA the viewer still shows
   the title instead of the file name.
 - PDF/A-1b is PDF 1.4, which lacks the page modes `attachments` and `layers` and the page
-  layouts `two-page-left` and `two-page-right`. Fagus leaves such a value out and reports a
+  layouts `two-page-left` and `two-page-right`. pdfblaze leaves such a value out and reports a
   `pdf.view-ignored` warning; the rest of the view is written.
 - A page the document does not have is left out with the same warning, and the PDF opens at its
   first page.
@@ -173,12 +173,12 @@ and [Laravel](laravel.md#document-methods), `--page-mode`, `--page-layout`, `--z
 
 ## Fill-in forms
 
-Chrome prints form controls as they look, and so does Fagus by default. With `forms()`, the
+Chrome prints form controls as they look, and so does pdfblaze by default. With `forms()`, the
 controls become the fields of an interactive form, which a reader fills in in a PDF viewer (an
 AcroForm), and the PDF looks the same as without it:
 
 ```php
-Fagus::html($html)->forms()->save('application.pdf');
+Pdfblaze::html($html)->forms()->save('application.pdf');
 ```
 
 On the command line, the flag is `--forms`; in Rust, `Document::forms(true)`.
@@ -293,9 +293,9 @@ of the logical structure (`Form`) with its widget, and the description is its al
 
 A tagged PDF contains the logical structure of the document: what is a heading, a paragraph, a
 list or a table, in reading order. Screen readers read it, and PDF viewers use it to reflow text
-and to copy tables. Fagus tags every PDF by default.
+and to copy tables. pdfblaze tags every PDF by default.
 
-What Fagus tags:
+What pdfblaze tags:
 
 - headings (`<h1>` to `<h6>`, `role="heading"`) and paragraphs;
 - lists with their labels (the markers) and bodies;
@@ -313,7 +313,7 @@ What Fagus tags:
 - changes of language (`lang` on an element);
 - other blocks: a paragraph when they hold only text, a division when they hold blocks.
 
-What Fagus marks as artifacts, content a reader skips:
+What pdfblaze marks as artifacts, content a reader skips:
 
 - backgrounds, borders and other decoration;
 - margin boxes (headers, footers, page numbers) and running elements, whatever they hold: keep
@@ -332,7 +332,7 @@ A PDF without tags is somewhat smaller and faster to write, which shows with doc
 many table cells. Turn tagging off with `tagged(false)`:
 
 ```php
-Fagus::html($html)->tagged(false)->save('report.pdf');
+Pdfblaze::html($html)->tagged(false)->save('report.pdf');
 ```
 
 In Laravel, the configuration key `tagged` sets the default for all documents. On the command
@@ -342,7 +342,7 @@ line, the flag is `--untagged`. `tagged(false)` has no effect when the PDF must 
 ## Make an accessible PDF (PDF/UA-1)
 
 `accessible()` writes a PDF that conforms to PDF/UA-1 (ISO 14289-1), the standard for accessible
-PDF. The PDF is tagged, has an outline, and Fagus checks what the standard requires of the
+PDF. The PDF is tagged, has an outline, and pdfblaze checks what the standard requires of the
 document itself:
 
 - a title: a `<title>` with text;
@@ -354,11 +354,11 @@ document itself:
   `<h1>` only after an `<h2>`).
 
 ```php
-use Fagus\Exception\RenderException;
-use Fagus\Fagus;
+use Pdfblaze\Exception\RenderException;
+use Pdfblaze\Pdfblaze;
 
 try {
-    $pdf = Fagus::html($html)->accessible()->render();
+    $pdf = Pdfblaze::html($html)->accessible()->render();
 } catch (RenderException $exception) {
     // the document does not meet PDF/UA-1: the document has no language (add `lang` to
     // <html>); the image `logo.png` in line 12 has no alternative text (add `alt`, empty if it
@@ -398,12 +398,12 @@ same exception:
 `accessible()` works together with PDF/A and with electronic invoices:
 
 ```php
-Fagus::html($html)->pdfA(Conformance::PdfA3a)->accessible()->facturX($xml)->save('invoice.pdf');
+Pdfblaze::html($html)->pdfA(Conformance::PdfA3a)->accessible()->facturX($xml)->save('invoice.pdf');
 ```
 
 ## Write PDF/A
 
-PDF/A (ISO 19005) is the standard for archiving. Fagus writes PDF/A-1b, PDF/A-2 and PDF/A-3 in
+PDF/A (ISO 19005) is the standard for archiving. pdfblaze writes PDF/A-1b, PDF/A-2 and PDF/A-3 in
 their levels b, u and a, and PDF/A-4 with its levels e and f:
 
 | Level | `Conformance` | Name | Requires |
@@ -416,19 +416,19 @@ their levels b, u and a, and PDF/A-4 with its levels e and f:
 | PDF/A-3u | `PdfA3u` | `'3u'` | 3b, and all text mapped to Unicode |
 | PDF/A-3a | `PdfA3a` | `'3a'` | 3u, tagged, with a language and alternative text for images |
 | PDF/A-4 | `PdfA4` | `'4'` | PDF 2.0, all text mapped to Unicode |
-| PDF/A-4e | `PdfA4e` | `'4e'` | 4, for engineering documents (allows 3D content, which Fagus does not write) |
+| PDF/A-4e | `PdfA4e` | `'4e'` | 4, for engineering documents (allows 3D content, which pdfblaze does not write) |
 | PDF/A-4f | `PdfA4f` | `'4f'` | 4, and allows attachments of any type |
 
 ```php
-use Fagus\Conformance;
-use Fagus\Fagus;
+use Pdfblaze\Conformance;
+use Pdfblaze\Pdfblaze;
 
-Fagus::html($html)->pdfA(Conformance::PdfA2b)->save('archive.pdf');
-Fagus::html($html)->pdfA('3a')->save('archive.pdf');  // the name, in any case
-Fagus::html($html)->pdfA()->save('archive.pdf');      // PDF/A-3b
+Pdfblaze::html($html)->pdfA(Conformance::PdfA2b)->save('archive.pdf');
+Pdfblaze::html($html)->pdfA('3a')->save('archive.pdf');  // the name, in any case
+Pdfblaze::html($html)->pdfA()->save('archive.pdf');      // PDF/A-3b
 ```
 
-A name that is not a level throws a `Fagus\Exception\InvalidArgumentException` that lists the
+A name that is not a level throws a `Pdfblaze\Exception\InvalidArgumentException` that lists the
 levels. On the command line, the flag is `--pdfa 3b`.
 
 Which level to choose: PDF/A-2b or PDF/A-3b where an archive only asks for PDF/A, PDF/A-3 for
@@ -449,7 +449,7 @@ What changes in a PDF/A file:
   gradients become images, and repeating linear gradients are written out period by period (one
   with more than 2000 periods in its box becomes its average color). Blurred shadows are images
   that viewers must not smooth.
-- PDF/A-2 allows only PDF/A files as attachments, which Fagus does not check, so it refuses
+- PDF/A-2 allows only PDF/A files as attachments, which pdfblaze does not check, so it refuses
   every attachment: ``PDF/A-2 allows only PDF/A files as attachments; attach `timesheet.csv` to a
   PDF/A-3 document instead``. Use PDF/A-3, which requires a description for each attached file
   (see below). PDF/A-4 refuses them the same way (attach them to PDF/A-4f), and PDF/A-1 allows
@@ -469,14 +469,14 @@ decoration); the document has no language (add `lang` to <html>)
 PDF/A-1 (ISO 19005-1) is based on PDF 1.4. The file has a classic cross-reference table and no
 object streams, so it is somewhat larger. PDF/A-1 forbids transparency: no `opacity` below 1, no
 translucent colors, no images with transparent pixels, no blend modes, masks or soft shadows.
-Fagus draws what it can without transparency and refuses the rest:
+pdfblaze draws what it can without transparency and refuses the rest:
 
 - Content that does not show (`opacity: 0`, a clip that encloses nothing) is clipped away instead
   of drawn transparent.
 - `isolation` changes nothing where nothing is transparent, and is left out.
 - A PNG, GIF or WebP image with an alpha channel whose pixels are all opaque is embedded without
   that channel. GIF images always have one in the PDF otherwise.
-- Everything else that is transparent is refused. Fagus does not flatten it onto what lies below
+- Everything else that is transparent is refused. pdfblaze does not flatten it onto what lies below
   (which would mean drawing that, text included, as pixels) and does not leave it out.
 
 The message names what is transparent and the first page where it is:
@@ -497,7 +497,7 @@ images, or write PDF/A-2b, which keeps them.
 PDF/A-1b goes with neither attachments (PDF/A-1 allows none) nor `accessible()`: PDF/UA-1 builds
 on PDF 1.7, and the PDF is refused with ``PDF/A-1b and PDF/UA-1 need different PDF versions and
 cannot be written together (PDF/UA-1 goes with PDF/A-2 and PDF/A-3)``. A Factur-X invoice is
-raised to PDF/A-3b (see below). The PDF is tagged unless `tagged(false)`; Fagus writes no PDF/A-1a.
+raised to PDF/A-3b (see below). The PDF is tagged unless `tagged(false)`; pdfblaze writes no PDF/A-1a.
 
 ### PDF/A-4
 
@@ -505,20 +505,20 @@ PDF/A-4 (ISO 19005-4:2020) is based on PDF 2.0. The file starts with `%PDF-2.0`,
 is only in XMP: PDF 2.0 deprecates the document information dictionary, which PDF/A-4 forbids, so
 the title, author and dates are XMP properties alone. The XMP names `pdfaid:part` 4 and
 `pdfaid:rev` 2020, and `pdfaid:conformance` only for the levels e (`E`) and f (`F`). PDF/A-4 has
-no levels b, u or a: all text must be mapped to Unicode, and tagging is recommended (Fagus tags
+no levels b, u or a: all text must be mapped to Unicode, and tagging is recommended (pdfblaze tags
 unless `tagged(false)`). As with the levels a, characters from the private use area (the icons of
 icon fonts) are refused, since they have no meaning as text.
 
 - PDF/A-4f allows attachments of any type, like PDF/A-3. The plain level allows only PDF/A files,
-  which Fagus does not check, and refuses attachments: ``PDF/A-4 allows only PDF/A files as
+  which pdfblaze does not check, and refuses attachments: ``PDF/A-4 allows only PDF/A files as
   attachments; attach `timesheet.csv` to a PDF/A-4f document instead``.
-- PDF/A-4e is meant for engineering documents with 3D and rich media, which Fagus does not
+- PDF/A-4e is meant for engineering documents with 3D and rich media, which pdfblaze does not
   write: the file is a PDF/A-4 file that says it is 4e.
 - Factur-X 1.07 (ZUGFeRD 2.3) requires PDF/A-3, so an invoice is not written as PDF/A-4, not even
   PDF/A-4f: `facturX()` with a PDF/A-4 level fails with ``the invoice must be PDF/A-3, not
   PDF/A-4f (choose 3b, 3u or 3a)``.
 - PDF/UA-1, which `accessible()` writes, builds on PDF 1.7. PDF/UA-2, which goes with PDF 2.0,
-  Fagus does not write yet, so `accessible()` with PDF/A-4 fails with ``PDF/A-4 and PDF/UA-1 need
+  pdfblaze does not write yet, so `accessible()` with PDF/A-4 fails with ``PDF/A-4 and PDF/UA-1 need
   different PDF versions and cannot be written together (PDF/UA-1 goes with PDF/A-2 and
   PDF/A-3)``. For an accessible archive, use PDF/A-2a or PDF/A-3a with `accessible()`.
 
@@ -527,10 +527,10 @@ icon fonts) are refused, since they have no meaning as text.
 `attach()` adds a file to the PDF, which PDF viewers list in their attachments panel:
 
 ```php
-use Fagus\Fagus;
-use Fagus\Relationship;
+use Pdfblaze\Pdfblaze;
+use Pdfblaze\Relationship;
 
-Fagus::html($html)
+Pdfblaze::html($html)
     ->pdfA('3b')
     ->attach('timesheet.csv', $csv, 'text/csv', Relationship::Supplement, 'Stundenzettel')
     ->save('invoice.pdf');
@@ -565,10 +565,10 @@ with the invoice as XML (UN/CEFACT Cross Industry Invoice) attached for machines
 makes such a file from your HTML and the XML your application writes:
 
 ```php
-Fagus::html($html)->facturX($invoiceXml)->save('invoice.pdf');
+Pdfblaze::html($html)->facturX($invoiceXml)->save('invoice.pdf');
 ```
 
-Fagus then:
+pdfblaze then:
 
 - attaches the XML as `factur-x.xml` (as `xrechnung.xml` for the XRechnung profile), with the MIME
   type `text/xml`, the description "Factur-X/ZUGFeRD invoice" (unless you give another, see
@@ -601,9 +601,9 @@ can name the profile yourself; if the XML declares another one, the warning
 `invoice.profile-mismatch` says so:
 
 ```php
-use Fagus\InvoiceProfile;
+use Pdfblaze\InvoiceProfile;
 
-Fagus::html($html)->facturX($xml, InvoiceProfile::XRechnung)->save('invoice.pdf');
+Pdfblaze::html($html)->facturX($xml, InvoiceProfile::XRechnung)->save('invoice.pdf');
 ```
 
 ### The version and the description
@@ -612,14 +612,14 @@ Fagus::html($html)->facturX($xml, InvoiceProfile::XRechnung)->save('invoice.pdf'
 attached XML:
 
 ```php
-Fagus::html($html)
+Pdfblaze::html($html)
     ->facturX($xml, InvoiceProfile::XRechnung, version: '3.0', description: 'XRechnung Invoice')
     ->save('invoice.pdf');
 ```
 
 For the XRechnung profile, the Factur-X specification (1.07.2, which is ZUGFeRD 2.3.2, section
 7.7) describes `Version` as the major and minor version of the invoice data specification, that is
-of XRechnung. Fagus does not derive it from the XML: it writes `1.0` unless you give a version.
+of XRechnung. pdfblaze does not derive it from the XML: it writes `1.0` unless you give a version.
 
 An empty version or description is refused: `facturX()` throws an `InvalidArgumentException`. One
 with control characters fails at rendering ("the document does not meet Factur-X: the invoice
@@ -627,7 +627,7 @@ description contains control characters"). On the command line the options are
 `--factur-x-version` and `--factur-x-description`, in Rust `factur_x_version()` and
 `factur_x_description()`.
 
-Fagus does not check the content of the XML, and it does not compare it with the HTML. Your
+pdfblaze does not check the content of the XML, and it does not compare it with the HTML. Your
 application writes both from the same data; validate the result as described below.
 
 ### A complete example
@@ -783,9 +783,9 @@ is [tests/corpus/invoice/factur-x.xml](../tests/corpus/invoice/factur-x.xml), an
 
 require 'vendor/autoload.php';
 
-use Fagus\Fagus;
+use Pdfblaze\Pdfblaze;
 
-$pdf = Fagus::html(file_get_contents(__DIR__.'/invoice.html'))
+$pdf = Pdfblaze::html(file_get_contents(__DIR__.'/invoice.html'))
     ->facturX(file_get_contents(__DIR__.'/invoice.xml'))
     ->created(new DateTimeImmutable('2026-11-01 09:00', new DateTimeZone('Europe/Berlin')))
     ->render();
@@ -802,9 +802,9 @@ profile EN 16931 in its metadata. For an invoice that is also accessible, ask fo
 PDF/UA-1; the HTML above meets both:
 
 ```php
-use Fagus\Conformance;
+use Pdfblaze\Conformance;
 
-Fagus::html($html)
+Pdfblaze::html($html)
     ->pdfA(Conformance::PdfA3a)
     ->accessible()
     ->facturX($xml)
@@ -814,9 +814,9 @@ Fagus::html($html)
 In Laravel, the same methods follow the view:
 
 ```php
-use Fagus\Laravel\Facades\Fagus;
+use Pdfblaze\Laravel\Facades\Pdfblaze;
 
-return Fagus::view('invoices.show', ['invoice' => $invoice])
+return Pdfblaze::view('invoices.show', ['invoice' => $invoice])
     ->facturX($xml)
     ->download("{$invoice->number}.pdf");
 ```
@@ -824,12 +824,12 @@ return Fagus::view('invoices.show', ['invoice' => $invoice])
 On the command line:
 
 ```sh
-fagus render invoice.html -o invoice.pdf --factur-x invoice.xml
+pdfblaze render invoice.html -o invoice.pdf --factur-x invoice.xml
 ```
 
 ### Validate the result
 
-Fagus checks PDF/A and PDF/UA while it writes the file, but not the invoice XML. Two free tools
+pdfblaze checks PDF/A and PDF/UA while it writes the file, but not the invoice XML. Two free tools
 check the result:
 
 - [veraPDF](https://verapdf.org) checks PDF/A and PDF/UA. It reads the PDF/A level from the
@@ -851,14 +851,14 @@ check the result:
 
 The repository's script `tools/validate.sh` renders every document of the test corpus as
 PDF/A-1b, 2b, 2u, 3b, 3a, 4, 4e and 4f, as PDF/UA-1 and as Factur-X invoices (the invoices also
-signed with test keys), and checks them with both tools (documents that Fagus refuses for a level, such as those with transparency for
+signed with test keys), and checks them with both tools (documents that pdfblaze refuses for a level, such as those with transparency for
 PDF/A-1b, are left out of it):
 
 ```sh
 VERAPDF=/path/to/verapdf MUSTANG=/path/to/Mustang-CLI.jar tools/validate.sh /tmp/validate
 ```
 
-It uses `target/release/fagus`, or the binary in `FAGUS`. With veraPDF 1.30.3 and Mustang
+It uses `target/release/pdfblaze`, or the binary in `PDFBLAZE`. With veraPDF 1.30.3 and Mustang
 2.26.0 every file passes.
 
 ## Protect the PDF with a password
@@ -867,10 +867,10 @@ It uses `target/release/fagus`, or the binary in `FAGUS`. With veraPDF 1.30.3 an
 revision 6). It takes a user password, an owner password and permissions:
 
 ```php
-use Fagus\Fagus;
-use Fagus\Permission;
+use Pdfblaze\Pdfblaze;
+use Pdfblaze\Permission;
 
-Fagus::html($html)
+Pdfblaze::html($html)
     ->encrypt(
         userPassword: 'open sesame',
         ownerPassword: 'change me',
@@ -882,7 +882,7 @@ Fagus::html($html)
 - The **user password** is needed to open the PDF. Without one, the PDF opens without a password,
   but with only the permissions given.
 - The **owner password** opens the PDF too, and lifts the restrictions of the permissions. Without
-  one, Fagus uses a random password that nobody knows, so the restrictions stay. Giving both the
+  one, pdfblaze uses a random password that nobody knows, so the restrictions stay. Giving both the
   same password lifts the restrictions for everyone who can open the file.
 - The **permissions** say what a reader with the user password (or with none, if there is none)
   may do. Without the argument, everything is allowed; with an empty list, nothing beyond reading.
@@ -901,7 +901,7 @@ makes a PDF that opens for everyone but cannot be printed, copied from or change
 | `Permission::Assemble` (`assemble`) | Inserting, deleting and rotating pages, changing bookmarks |
 
 Screen readers and other assistive technology may always extract the text: PDF 2.0 says to allow
-it in every encrypted file, and Fagus does. No permission takes it away, so `accessible()` and
+it in every encrypted file, and pdfblaze does. No permission takes it away, so `accessible()` and
 `encrypt()` go together (see below).
 
 What to know about encrypted PDFs:
@@ -932,7 +932,7 @@ What to know about encrypted PDFs:
   encrypted (PDF/A forbids encryption)``. Encrypt a copy of the archived invoice if you need
   one.
 - PDF/UA (`accessible()`) allows encryption, as long as assistive technology may extract the
-  text (ISO 14289-1, §7.16), which every encrypted PDF of Fagus allows, whatever the
+  text (ISO 14289-1, §7.16), which every encrypted PDF of pdfblaze allows, whatever the
   permissions. The XMP metadata, with the PDF/UA identification and the title, is encrypted
   like everything else and readable once the PDF is opened, with the user password or without
   one where there is none; PDF/UA does not ask for more. veraPDF reads encrypted files only
@@ -962,10 +962,10 @@ invisible unless you place it (see [Visible signatures](#visible-signatures)): P
 it in their signature panel.
 
 ```php
-use Fagus\Fagus;
-use Fagus\Signature;
+use Pdfblaze\Pdfblaze;
+use Pdfblaze\Signature;
 
-Fagus::html($html)
+Pdfblaze::html($html)
     ->pdfA('3b')
     ->sign(Signature::fromPkcs12('/run/secrets/signing.p12', $password)
         ->reason('Rechnung')
@@ -1005,7 +1005,7 @@ What the signature contains:
 - An invisible signature field (a widget of no size) on the first page, in the document's form,
   or the visible field it is placed in.
 
-Fagus adds the signature to the finished PDF as an incremental update: the file as it would be
+pdfblaze adds the signature to the finished PDF as an incremental update: the file as it would be
 without the signature, then the signature field, the signature and a cross-reference section of
 their own. The signature covers every byte before and after its value. Signing works with every
 PDF/A level (PDF/A-1, -2, -3 and -4 allow signatures), with tagged PDF and with Factur-X
@@ -1034,8 +1034,8 @@ later changes the document allows. Viewers such as Acrobat show it as *certified
 certification as broken when a change goes beyond what it allows.
 
 ```php
-use Fagus\Certification;
-use Fagus\Signature;
+use Pdfblaze\Certification;
+use Pdfblaze\Signature;
 
 $signature = Signature::fromPkcs12($path, $password)->certify(Certification::FillForms);
 ```
@@ -1049,7 +1049,7 @@ $signature = Signature::fromPkcs12($path, $password)->certify(Certification::Fil
 Validation data and document timestamps (B-LT, B-LTA) may follow every certification; only in
 PDF/A-1, which requires an appearance for every field, does the archive timestamp's (empty)
 appearance count as a change that `NoChanges` forbids, for validators such as pyHanko. A
-certification signature must be the first signature of the PDF, which it is when Fagus signs the
+certification signature must be the first signature of the PDF, which it is when pdfblaze signs the
 PDF it renders. On the command line, `--sign-certify fill-forms`.
 
 ### Visible signatures
@@ -1067,7 +1067,7 @@ $html = <<<'HTML'
     </div>
     HTML;
 
-Fagus::html($html)
+Pdfblaze::html($html)
     ->sign(Signature::fromPkcs12($path, $password)->visibleOn('signature'))
     ->save('invoice.pdf');
 ```
@@ -1096,13 +1096,13 @@ OCSP responses or certificate revocation lists (CRLs), in the document security 
 incremental update after the signature. Level B-LTA adds a document timestamp after that, which
 proves when the validation data was there and can be renewed before its algorithms grow weak.
 
-Fagus does not go to the network: `revocation()` takes a callback that gets a
-`Fagus\RevocationRequest` for each certificate of the signature and of its timestamp but the
+pdfblaze does not go to the network: `revocation()` takes a callback that gets a
+`Pdfblaze\RevocationRequest` for each certificate of the signature and of its timestamp but the
 roots, and returns what the certificate's OCSP responder or CRL distribution point answered:
 
 ```php
-use Fagus\RevocationRequest;
-use Fagus\Signature;
+use Pdfblaze\RevocationRequest;
+use Pdfblaze\Signature;
 use Illuminate\Support\Facades\Http;
 
 $signature = Signature::fromPkcs12($path, $password)
@@ -1134,7 +1134,7 @@ $signature = Signature::fromPkcs12($path, $password)
 
 The callback returns a list of OCSP responses and CRLs (DER), any number of each, and may add
 certificates the check needs, such as that of an OCSP responder that its response does not
-hold; an empty list for a certificate whose status cannot be had. Fagus fails with ``the
+hold; an empty list for a certificate whose status cannot be had. pdfblaze fails with ``the
 revocation data is neither an OCSP response nor a CRL`` for anything else, and with ``the OCSP
 responder did not answer the request`` for an OCSP response that says so; it does not check the
 answers further. B-LT needs a timestamp too (`timestamp()`): without one, the validation data is
@@ -1154,12 +1154,12 @@ not: they carry the authority's time, the responder's, and random initialization
 ### Keys in a hardware security module or key management service
 
 Keys that must not leave a hardware security module (HSM) or a key management service (AWS KMS,
-Azure Key Vault, Google Cloud KMS) sign through a callback. Fagus computes the SHA-256 digest of
+Azure Key Vault, Google Cloud KMS) sign through a callback. pdfblaze computes the SHA-256 digest of
 what is signed (the signed attributes of the signature), the callback signs it and returns the
 signature; you give the certificates:
 
 ```php
-use Fagus\Signature;
+use Pdfblaze\Signature;
 
 $signature = Signature::withSigner(
     certificates: [file_get_contents('signer.pem'), file_get_contents('intermediate.pem')],
@@ -1173,7 +1173,7 @@ callback gets the 32 bytes of the digest and the algorithm, which follows from t
 (`'ECDSA-P256-SHA256'`). It returns the signature of the digest as it is, without hashing it
 again: for RSA the PKCS#1 v1.5 signature, for ECDSA the DER-encoded signature or the 64 bytes of
 r and s. Key management services call this signing a digest (AWS KMS: `MessageType` `DIGEST`).
-Fagus checks the signature against the certificate and fails with ``the signer's RSA-SHA256
+pdfblaze checks the signature against the certificate and fails with ``the signer's RSA-SHA256
 signature does not match the certificate`` if it does not fit, for example because the digest was
 hashed once more.
 
@@ -1192,13 +1192,13 @@ $signer = function (string $digest) use ($key): string {
 ### Timestamps (PAdES B-T)
 
 A timestamp from a time-stamping authority (TSA) proves that the signature existed at that time,
-which keeps it valid after the signer's certificate has expired. Fagus does not go to the
+which keeps it valid after the signer's certificate has expired. pdfblaze does not go to the
 network, so a callback asks the authority: it gets the SHA-256 digest of the signature and
 returns the authority's answer (RFC 3161), the timestamp token or the whole response.
 `Signature::timestampRequest()` makes the request to send:
 
 ```php
-use Fagus\Signature;
+use Pdfblaze\Signature;
 use Illuminate\Support\Facades\Http;
 
 $signature = Signature::fromPkcs12($path, $password)->timestamp(
@@ -1222,27 +1222,27 @@ $signature = Signature::fromPkcs12($path, $password)->timestamp(
 ```
 
 FreeTSA is a free public authority, good for trying it out; qualified timestamps (eIDAS) come
-from qualified trust service providers, often with a login. Fagus checks that the token is a
+from qualified trust service providers, often with a login. pdfblaze checks that the token is a
 timestamp of the signature and fails with ``the timestamp is not one of this signature`` if it is
 not. It reserves 12 KiB for the token; should an authority's be larger, it signs once more with
 room for it, so the callbacks may be called twice for one document.
 
 ### Sign a finished PDF
 
-`Fagus::sign()` signs a PDF that is finished already, made by Fagus earlier or by any other
+`Pdfblaze::sign()` signs a PDF that is finished already, made by pdfblaze earlier or by any other
 program: an invoice stored when it was issued and signed later, once the key is at hand, or a PDF
 from another system that must leave signed. The PDF is signed as it is, as an incremental update:
 its bytes stay the start of the signed file, so a hash or an archive copy of it still matches what
 the signature covers.
 
 ```php
-use Fagus\Fagus;
-use Fagus\Signature;
+use Pdfblaze\Pdfblaze;
+use Pdfblaze\Signature;
 
 $signature = Signature::fromPkcs12('/run/secrets/signing.p12', $password)->reason('Rechnung');
 
-Fagus::sign($storedPdf, $signature)->save('invoice-signed.pdf');       // PDF bytes or a Pdf
-Fagus::signFile('storage/invoice.pdf', $signature)->save('signed.pdf'); // a file, read now
+Pdfblaze::sign($storedPdf, $signature)->save('invoice-signed.pdf');       // PDF bytes or a Pdf
+Pdfblaze::signFile('storage/invoice.pdf', $signature)->save('signed.pdf'); // a file, read now
 ```
 
 Everything of [Sign the PDF](#sign-the-pdf) applies: PAdES B-B to B-LTA, a key in a PKCS#12 file
@@ -1273,7 +1273,7 @@ differs:
   PDF keeps its encryption and its permissions. A signature
   adds a form field, which the permissions of the PDF may forbid (they must allow changing it
   and adding annotations, bits 4 and 6 of `/P`): then only the owner password signs it. Only PDFs
-  encrypted with AES-256, as Fagus and current programs encrypt them, can be signed, not those
+  encrypted with AES-256, as pdfblaze and current programs encrypt them, can be signed, not those
   with AES-128 or RC4.
 
 The same size and time limits apply as to a merge: the PDF, and what its streams decode to, count
@@ -1286,30 +1286,30 @@ predictor; the page tree is walked, page by page. A PDF that cannot be signed th
 |---|---|
 | ``the PDF's cross-reference sections could not be read`` | It is no PDF or it is damaged, or its cross-reference streams use another filter than Flate |
 | `the PDF is encrypted, and its password was not given` | `password()` is missing, and the PDF does not open without one |
-| `the PDF is encrypted, and not with AES-256 and the passwords given` | `password()` is wrong, or the PDF is encrypted with AES-128 or RC4, which Fagus cannot sign |
+| `the PDF is encrypted, and not with AES-256 and the passwords given` | `password()` is wrong, or the PDF is encrypted with AES-128 or RC4, which pdfblaze cannot sign |
 | `the permissions of the encrypted PDF do not allow adding a signature field: it needs its owner password` | The user password opened it, and its permissions forbid changing it or adding annotations |
 | `the PDF is certified to allow no changes, so it cannot be signed again` | A certification of `NoChanges` |
 | `a signature of the PDF locks it against changes, so it cannot be signed again` | A signed field whose lock, or whose signature's `FieldMDP` reference, has `/P 1` |
 | `the certification of the PDF cannot be read` | Its permissions name a certification without a `DocMDP` reference or with a `/P` that is none |
 | `the PDF is certified already` | `certify()` for a PDF with a certification |
 | `a certification signature must be the first signature of the PDF` | `certify()` for a PDF signed already |
-| ``a signature can only show in an element of HTML Fagus renders: give an area of a page instead`` | `visibleOn()` |
+| ``a signature can only show in an element of HTML pdfblaze renders: give an area of a page instead`` | `visibleOn()` |
 | `the area of the signature is not on a page of the PDF (page 3)` | `visibleAt()` names a page the PDF lacks |
 | `the boxes of the page are too large for a visible signature (beyond ±16,777,216 units)` | A media or crop box beyond 2^24 units, where numbers no longer keep whole units; pages are up to 14,400 units (ISO 32000-1, Annex C), larger ones in larger units (`/UserUnit`) |
 | `the page tree of the PDF is inconsistent: a node has 3 pages under it, but /Count 2` | Readers would not agree which page is which; a page or a node twice, or a tree nested more than 64 deep, is refused too |
 | `the structure tree of the PDF has no element to tag the visible signature in` | A tagged PDF whose structure tree a visible signature cannot be added to (its root is in the catalog and has several elements); sign it invisibly |
 
-Signing a finished PDF needs a binary of 1.4.0 or later; on the command line it is `fagus sign`
-([cli.md](cli.md#sign-a-pdf-file)), in Rust `fagus::sign` ([rust.md](rust.md#sign-a-finished-pdf)),
-and in Laravel `Fagus::sign()` returns a `PendingSign` ([laravel.md](laravel.md#sign-a-finished-pdf)).
+Signing a finished PDF needs a binary of 1.4.0 or later; on the command line it is `pdfblaze sign`
+([cli.md](cli.md#sign-a-pdf-file)), in Rust `pdfblaze::sign` ([rust.md](rust.md#sign-a-finished-pdf)),
+and in Laravel `Pdfblaze::sign()` returns a `PendingSign` ([laravel.md](laravel.md#sign-a-finished-pdf)).
 
 ### On the command line and in Rust
 
-`fagus render --sign-p12 signing.p12` signs with a PKCS#12 file; the password comes from the
-environment variable `FAGUS_SIGN_PASSWORD` or a file (`--sign-password-file`), not from the
+`pdfblaze render --sign-p12 signing.p12` signs with a PKCS#12 file; the password comes from the
+environment variable `PDFBLAZE_SIGN_PASSWORD` or a file (`--sign-password-file`), not from the
 command line, where other users of the machine could read it (see [cli.md](cli.md)).
 `--sign-certify` certifies the signature, `--sign-element` and `--sign-area` place it. The command line does not
-timestamp and adds no validation data. In Rust, `Document::sign` takes a `fagus::Signature`,
+timestamp and adds no validation data. In Rust, `Document::sign` takes a `pdfblaze::Signature`,
 with the traits `Signer`, `Timestamper` and `Revocation` for keys, authorities and responders
 outside (see [rust.md](rust.md)).
 
@@ -1329,18 +1329,18 @@ validation data in the file alone.
 
 ## Merge PDFs
 
-`Fagus::merge()` puts the pages of finished PDFs one after another into a new PDF: the invoices of
+`Pdfblaze::merge()` puts the pages of finished PDFs one after another into a new PDF: the invoices of
 a batch for printing, the letters of a dunning run, an invoice with its terms. The PDFs can come
-from Fagus or from any other program. The fagus binary merges them in the worker, as it renders,
+from pdfblaze or from any other program. The pdfblaze binary merges them in the worker, as it renders,
 so no other library is needed.
 
 ```php
-use Fagus\Fagus;
+use Pdfblaze\Pdfblaze;
 
 // Every page of each PDF: rendered Pdf objects or the bytes of PDF files.
-Fagus::merge([$invoice1, $invoice2, $invoice3])->save('batch.pdf');
+Pdfblaze::merge([$invoice1, $invoice2, $invoice3])->save('batch.pdf');
 
-Fagus::merge()
+Pdfblaze::merge()
     ->add($invoice)                                  // a Pdf from render(), or PDF bytes
     ->addFile('storage/terms.pdf', pages: '1-2')     // a file, read now
     ->title('Invoice 2026-0042')
@@ -1364,9 +1364,9 @@ A page may be taken more than once, and the same PDF may be added more than once
 terms after each invoice: it is sent to the worker and read once. `title()`, `author()`,
 `language()` and `created()` set the metadata of the merged PDF; nothing is taken from the PDFs
 merged. The result is a `Pdf`, as from `render()`, with `bytes()`, `pages()`, `save()`,
-`inline()` and `download()`. In Laravel, `Fagus::merge()` also takes `PendingPdf`s and returns a
+`inline()` and `download()`. In Laravel, `Pdfblaze::merge()` also takes `PendingPdf`s and returns a
 `PendingMerge` with responses and storage ([laravel.md](laravel.md#merge-pdfs)); on the command
-line, `fagus merge` merges files ([cli.md](cli.md#merge-pdf-files)).
+line, `pdfblaze merge` merges files ([cli.md](cli.md#merge-pdf-files)).
 
 ### Keep the links and the tags
 
@@ -1374,7 +1374,7 @@ A merge leaves out the links and the tags of the PDFs unless it is asked to keep
 1.3.0):
 
 ```php
-Fagus::merge([$letter, $report, $terms])
+Pdfblaze::merge([$letter, $report, $terms])
     ->keepLinks()   // the links of the pages
     ->keepTags()    // the tags: the merged PDF of PDF/UA-1 files is PDF/UA-1
     ->title('Letters 2026-11')
@@ -1393,7 +1393,7 @@ alternative text (`/Contents`):
 
 `keepTags()` keeps the tags, the logical structure that screen readers read ([Tagged
 PDF](#tagged-pdf)). The structure tree of each PDF becomes a `Part` of the merged PDF's
-`Document` (the `Document` of a PDF Fagus rendered becomes the `Part`), with the language of the
+`Document` (the `Document` of a PDF pdfblaze rendered becomes the `Part`), with the language of the
 PDF, so that a letter in German and one in English are each read in their language. A part holds
 the elements of the pages the merge takes; an element whose content is all on pages it leaves out
 is left out, but for what the rest needs: the headings stay, empty, so that their levels go on in
@@ -1409,7 +1409,7 @@ PDF of `keepTags()` is PDF/UA-1 as well and says so. PDF/UA-1 then needs a `titl
 It also throws one where the tags of a page it takes cannot be kept whole, rather than declare
 PDF/UA-1 for a PDF that is not: marked content without an element that keeps it (in a form
 XObject, under an element without a type, deeper than 256 levels), a kept link without a tag,
-or PDF/UA-1 files without a structure tree. PDFs Fagus rendered as PDF/UA-1 never have those.
+or PDF/UA-1 files without a structure tree. PDFs pdfblaze rendered as PDF/UA-1 never have those.
 Keep the links too, so that links stay links:
 
 | PDFs | `keepTags()` gives |
@@ -1421,7 +1421,7 @@ Keep the links too, so that links stay links:
 The tags of PDFs of other programs are kept as well, with their role maps (a type two PDFs map
 differently becomes, in the later one, what it stands for there), attributes and IDs (made
 unique where a PDF is added twice). Marked content in form XObjects, which some programs use, is
-not kept; Fagus does not write any. Elements without a type are left out, and where two elements
+not kept; pdfblaze does not write any. Elements without a type are left out, and where two elements
 claim the same marked content or link, the first one keeps it.
 
 ### What a merged PDF keeps and what it leaves out
@@ -1482,7 +1482,7 @@ A PDF contains its creation date, by default the current time, so two renderings
 document differ. With a fixed date, the same input gives a byte-identical file:
 
 ```php
-Fagus::html($html)
+Pdfblaze::html($html)
     ->created(new DateTimeImmutable('2026-11-01 09:00', new DateTimeZone('Europe/Berlin')))
     ->save('invoice.pdf');
 ```
@@ -1492,7 +1492,7 @@ Fagus::html($html)
 (`2026-11-01T09:00:00+01:00`), which is converted to UTC (see [cli.md](cli.md)). The PDF holds the
 date in UTC.
 
-The output is the same for the same HTML, resources, fonts, options and version of Fagus, on
+The output is the same for the same HTML, resources, fonts, options and version of pdfblaze, on
 every platform. Fonts installed on the machine (`systemFonts: true`) make it depend on the
 machine, and an encrypted PDF differs every time: its keys are random (see
 [Protect the PDF with a password](#protect-the-pdf-with-a-password)). A [merged PDF](#merge-pdfs)
@@ -1500,7 +1500,7 @@ has no creation date unless you give it one.
 
 ## File size and compression
 
-Fagus keeps files small without options to set:
+pdfblaze keeps files small without options to set:
 
 - fonts are embedded as subsets, with only the glyphs the document uses;
 - page contents, fonts and images are compressed (Flate); all other objects go into compressed
@@ -1528,7 +1528,7 @@ WebP photo of 18 KB (480 × 320 pixels) becomes 200 KB in the PDF. `imageQuality
 which PDF stores as they are:
 
 ```php
-Fagus::html($html)->imageQuality(80)->save('catalog.pdf');
+Pdfblaze::html($html)->imageQuality(80)->save('catalog.pdf');
 ```
 
 The quality goes from 1 (the smallest file) to 100 (the best picture); 80 is a good value for
@@ -1558,7 +1558,7 @@ What becomes a JPEG, and what does not:
 | A CMYK JPEG without an ICC profile, which is converted to sRGB | A JPEG of the quality |
 | Images with a `filter` | A JPEG of the quality where the filtered pixels are all opaque (a blur or shadow makes transparent ones) |
 | SVG, and pages of PDF files | Vector graphics, as always. Raster images inside an SVG image stay without loss |
-| Shadows, gradients and SVG filters that Fagus draws as pixels | Without loss |
+| Shadows, gradients and SVG filters that pdfblaze draws as pixels | Without loss |
 
 The JPEGs are baseline JPEGs that every viewer reads. Below a quality of 90 their color has half
 the resolution of their brightness (4:2:0, as cameras save photos), from 90 on the full
@@ -1579,13 +1579,13 @@ The option does not scale images down: a photo of 12 megapixels stays one of 12 
 Scale large photos to the size they are printed at before you hand them to the document.
 
 On the command line the option is `--image-quality 80`, in Rust `Document::image_quality(80)`,
-and in Laravel the `image_quality` key of `config/fagus.php` sets it for every document. The
+and in Laravel the `image_quality` key of `config/pdfblaze.php` sets it for every document. The
 JPEG encoder is the crate [jpeg-encoder](https://github.com/vstroebel/jpeg-encoder); this
 software is based in part on the work of the Independent JPEG Group.
 
 ## Images in the PDF
 
-Fagus reads PNG, JPEG, GIF, WebP, AVIF, BMP, TIFF and SVG images, and pages of PDF files. Other formats (JPEG XL, ICO …)
+pdfblaze reads PNG, JPEG, GIF, WebP, AVIF, BMP, TIFF and SVG images, and pages of PDF files. Other formats (JPEG XL, ICO …)
 report `image.unsupported` and are left out; `<picture>` and `srcset` skip JPEG XL sources, as
 Chrome chooses among the formats it can show. An image of more than 200 megapixels reports
 `image.too-large`, one that does not decode `image.broken`.
@@ -1598,8 +1598,8 @@ How images go into the PDF:
   see [Make photos smaller](#make-photos-smaller)); transparency becomes a soft mask.
   A PNG whose `gAMA` chunk Chrome corrects for is corrected the same way. An animated GIF shows
   its first frame.
-- AVIF as its pixels, decoded by Fagus, compressed without loss (see [AVIF](#avif)).
-- BMP and TIFF as their pixels, decoded by Fagus, compressed without loss. BMP is read as Chrome
+- AVIF as its pixels, decoded by pdfblaze, compressed without loss (see [AVIF](#avif)).
+- BMP and TIFF as their pixels, decoded by pdfblaze, compressed without loss. BMP is read as Chrome
   reads it; TIFF, which Chrome does not show, as Safari shows it: its first image, gray, RGB, CMYK
   (converted to RGB as CMYK JPEGs) or YCbCr, uncompressed or compressed with LZW, Deflate,
   PackBits, CCITT Group 4 or JPEG. Palette and Lab TIFFs and CCITT Group 3 report `image.broken`.
@@ -1609,7 +1609,7 @@ How images go into the PDF:
   XObject, with its text, vector graphics, fonts and images as they are in the file, as large as
   its crop box (see [Use a PDF as page template](paged-media.md#use-a-pdf-as-page-template)).
   Its links, annotations and tags are left out, and filters (`filter`, shadows) do not change it.
-- At their full resolution: Fagus does not scale images down, with `imageQuality()` either.
+- At their full resolution: pdfblaze does not scale images down, with `imageQuality()` either.
   Scale large photos before you hand them to the document.
 - Without interpolation (`/Interpolate`), as Chrome writes them: viewers decide how to smooth.
 
@@ -1642,20 +1642,20 @@ as other images are.
 
 ## Gradients, filters and differences from Chrome
 
-Fagus draws what it can as vectors, which stay sharp at any zoom and print resolution:
+pdfblaze draws what it can as vectors, which stay sharp at any zoom and print resolution:
 
 - Linear, radial and conic gradients are PDF shadings. They interpolate between their stops in
   sRGB as Chrome's PDF output does, whatever color space the gradient names, with color hints
   mixed in the named space. Where Chrome prints a gradient with translucent stops in another color
-  space (`in oklch`) as an image, Fagus samples it into a shading. A conic gradient with more than
+  space (`in oklch`) as an image, pdfblaze samples it into a shading. A conic gradient with more than
   96 stops (a repeating one of short periods) and every conic gradient in PDF/A is an image.
-- `filter`: Chrome prints filtered content as an image. Fagus applies color filters to the colors
+- `filter`: Chrome prints filtered content as an image. pdfblaze applies color filters to the colors
   of what the box draws and keeps text and shapes as vectors where they stay sharp; `blur()` and
   SVG filters without a vector form are drawn as pixels.
 - `mix-blend-mode`, `background-blend-mode` and `isolation` are PDF blend modes in transparency
   groups; `mask` and `clip-path` are soft masks and clipping paths.
 - `@page` backgrounds paint their colors and images but no gradients, as in Chrome.
 
-Other places where Fagus deliberately prints differently from Chrome (the A4 default page size,
+Other places where pdfblaze deliberately prints differently from Chrome (the A4 default page size,
 the language of form controls, fonts in margin boxes) are listed in [css.md](css.md),
 [paged-media.md](paged-media.md) and [fonts.md](fonts.md).

@@ -5,33 +5,33 @@
 ### The plugin is blocked
 
 ```text
-nforst/fagus contains a Composer plugin which is blocked by your allow-plugins config. You may add it to the list if you consider it safe.
+sundarshahi/pdfblaze contains a Composer plugin which is blocked by your allow-plugins config. You may add it to the list if you consider it safe.
 ```
 
 Composer runs without asking (in CI, in Docker builds, with `--no-interaction`) and
 `composer.json` does not allow the plugin. Allow it and commit the change:
 
 ```sh
-composer config allow-plugins.nforst/fagus true
+composer config allow-plugins.sundarshahi/pdfblaze true
 ```
 
-If you answered `n` when Composer asked, `composer.json` has `"nforst/fagus": false`; the plugin
+If you answered `n` when Composer asked, `composer.json` has `"sundarshahi/pdfblaze": false`; the plugin
 then never runs and the engine reports that the binary was not found. Change it to `true`, or
-install the binary with `vendor/bin/fagus-install`.
+install the binary with `vendor/bin/pdfblaze-install`.
 
 ### The binary was not found
 
 ```text
-The fagus binary was not found. Install it with `vendor/bin/fagus-install` (in Laravel: `php artisan fagus:install`), set its path in the Engine or in the FAGUS_BINARY environment variable, or put it on the PATH.
+The pdfblaze binary was not found. Install it with `vendor/bin/pdfblaze-install` (in Laravel: `php artisan pdfblaze:install`), set its path in the Engine or in the PDFBLAZE_BINARY environment variable, or put it on the PATH.
 ```
 
-There is no binary in the package, `FAGUS_BINARY` is not set and there is no `fagus` on the
+There is no binary in the package, `PDFBLAZE_BINARY` is not set and there is no `pdfblaze` on the
 `PATH`. Usually the plugin did not run (`--no-plugins`, blocked) or could not install the binary;
-`composer install` then printed a warning that starts with `fagus:`. Run the installer to see why:
+`composer install` then printed a warning that starts with `pdfblaze:`. Run the installer to see why:
 
 ```sh
-vendor/bin/fagus-install
-php artisan fagus:install
+vendor/bin/pdfblaze-install
+php artisan pdfblaze:install
 ```
 
 Copying `vendor/` from a machine of another platform also leaves the wrong binary behind; run the
@@ -40,46 +40,46 @@ installer on the target ([deployment.md](deployment.md#docker)).
 ### A binary that is given does not exist
 
 ```text
-The fagus binary `/usr/local/bin/fagus` could not be started. It does not exist or is not executable.
+The pdfblaze binary `/usr/local/bin/pdfblaze` could not be started. It does not exist or is not executable.
 ```
 
-The path in `FAGUS_BINARY`, in `new Engine(binary: …)` or in `config/fagus.php` is wrong, or the
+The path in `PDFBLAZE_BINARY`, in `new Engine(binary: …)` or in `config/pdfblaze.php` is wrong, or the
 file is not executable (`chmod +x`). A binary that is given is never replaced by another one.
 
 ### `proc_open()` is disabled
 
 ```text
-The fagus binary `/app/vendor/nforst/fagus/php/fagus/bin/fagus` could not be started. PHP does not allow proc_open() (disable_functions).
+The pdfblaze binary `/app/vendor/sundarshahi/pdfblaze/php/pdfblaze/bin/pdfblaze` could not be started. PHP does not allow proc_open() (disable_functions).
 ```
 
 Remove `proc_open` (and `proc_get_status`, `proc_close`, `proc_terminate`) from
-`disable_functions` in `php.ini`. Fagus runs the binary as a process and needs them.
+`disable_functions` in `php.ini`. pdfblaze runs the binary as a process and needs them.
 
 ### A development version
 
 ```text
-fagus: nforst/fagus is installed as a development version (dev-main). The binary is the one of release 1.1.0 and may not know what the branch added. Build it from the branch with `cargo build --release` and set FAGUS_BINARY to it.
+pdfblaze: sundarshahi/pdfblaze is installed as a development version (dev-main). The binary is the one of release 1.1.0 and may not know what the branch added. Build it from the branch with `cargo build --release` and set PDFBLAZE_BINARY to it.
 ```
 
 You installed a branch (such as `dev-main`) rather than a release. A branch lists the binaries of
 the last release, so the plugin installs that release's binary and Composer succeeds, also with
-`FAGUS_INSTALL_STRICT`. The binary is older than the PHP code and ignores options the branch
-added. Require a release, or build the binary from the branch and set `FAGUS_BINARY`
+`PDFBLAZE_INSTALL_STRICT`. The binary is older than the PHP code and ignores options the branch
+added. Require a release, or build the binary from the branch and set `PDFBLAZE_BINARY`
 ([deployment.md](deployment.md#use-a-binary-of-your-own)).
 
 ```text
-This version of nforst/fagus (0.0.1) is a development version without built binaries. Build the binary with `cargo build --release` and set FAGUS_BINARY to it.
+This version of sundarshahi/pdfblaze (0.0.1) is a development version without built binaries. Build the binary with `cargo build --release` and set PDFBLAZE_BINARY to it.
 ```
 
 This copy of the package lists no binaries at all, as a fork can that builds its own. The plugin
-installs nothing, and `vendor/bin/fagus-install` and `php artisan fagus:install` fail with this
-message. Build the binary and set `FAGUS_BINARY`; where `FAGUS_INSTALL_STRICT` is set, turn it off
-with `FAGUS_INSTALL_STRICT=0` for that installation.
+installs nothing, and `vendor/bin/pdfblaze-install` and `php artisan pdfblaze:install` fail with this
+message. Build the binary and set `PDFBLAZE_BINARY`; where `PDFBLAZE_INSTALL_STRICT` is set, turn it off
+with `PDFBLAZE_INSTALL_STRICT=0` for that installation.
 
 ### An unsupported platform
 
 ```text
-There is no fagus binary for Linux on armv7l. Build it from source with `cargo build --release` and set FAGUS_BINARY to it.
+There is no pdfblaze binary for Linux on armv7l. Build it from source with `cargo build --release` and set PDFBLAZE_BINARY to it.
 ```
 
 Releases have binaries for Linux (x64, arm64, glibc and musl), macOS (x64, arm64), Windows (x64)
@@ -89,31 +89,31 @@ built from source.
 ### The download failed
 
 ```text
-The fagus binary could not be downloaded from https://github.com/nforst/fagus/releases/download/v0.2.0/fagus-x86_64-unknown-linux-gnu. The server answered 404.
+The pdfblaze binary could not be downloaded from https://github.com/sundarshahi/pdfblaze/releases/download/v0.2.0/pdfblaze-x86_64-unknown-linux-gnu. The server answered 404.
 ```
 
 - **From a private fork**, downloads without a token fail with 404. Give Composer a token
-  (`composer config --global github-oauth.github.com <token>`) or set `FAGUS_GITHUB_TOKEN`.
-- **Without access to GitHub**, point `FAGUS_DOWNLOAD_URL` at a directory or URL with the files
+  (`composer config --global github-oauth.github.com <token>`) or set `PDFBLAZE_GITHUB_TOKEN`.
+- **Without access to GitHub**, point `PDFBLAZE_DOWNLOAD_URL` at a directory or URL with the files
   of the release ([deployment.md](deployment.md#servers-without-access-to-github)).
-- With `FAGUS_DOWNLOAD_URL` set to a directory, the message ends in "The file cannot be read."
-  when the file `fagus-<target>` is not there.
+- With `PDFBLAZE_DOWNLOAD_URL` set to a directory, the message ends in "The file cannot be read."
+  when the file `pdfblaze-<target>` is not there.
 
 ### The checksum does not match
 
 ```text
-The downloaded fagus-x86_64-unknown-linux-gnu is not the binary of this release: its SHA-256 is 3f1c…, expected 9a07…. It was not installed.
+The downloaded pdfblaze-x86_64-unknown-linux-gnu is not the binary of this release: its SHA-256 is 3f1c…, expected 9a07…. It was not installed.
 ```
 
 The file is not the binary of the package's release: a file of another release in
-`FAGUS_DOWNLOAD_URL`, a proxy that changed the download, or a broken download. Nothing was
-installed. Put the files of the matching release into `FAGUS_DOWNLOAD_URL`, or use
-`FAGUS_BINARY` for a binary of your own.
+`PDFBLAZE_DOWNLOAD_URL`, a proxy that changed the download, or a broken download. Nothing was
+installed. Put the files of the matching release into `PDFBLAZE_DOWNLOAD_URL`, or use
+`PDFBLAZE_BINARY` for a binary of your own.
 
 ### The binary cannot be written
 
 ```text
-The fagus binary could not be written to `/app/vendor/nforst/fagus/php/fagus/bin/fagus`. Check that the directory is writable; on Windows, also stop the processes that run the binary (queue workers, Octane), which keep it locked.
+The pdfblaze binary could not be written to `/app/vendor/sundarshahi/pdfblaze/php/pdfblaze/bin/pdfblaze`. Check that the directory is writable; on Windows, also stop the processes that run the binary (queue workers, Octane), which keep it locked.
 ```
 
 The user that runs Composer cannot write into `vendor/`, or, on Windows, a running worker locks
@@ -122,10 +122,10 @@ the old binary.
 ### Another protocol
 
 ```text
-The fagus binary `/usr/local/bin/fagus` (version 2.0.0) speaks protocol 2; this package, nforst/fagus 0.2.0, needs protocol 1. Install the binary of the package's release with `vendor/bin/fagus-install` (in Laravel: `php artisan fagus:install`), or point FAGUS_BINARY at the binary of version 0.2.0.
+The pdfblaze binary `/usr/local/bin/pdfblaze` (version 2.0.0) speaks protocol 2; this package, sundarshahi/pdfblaze 0.2.0, needs protocol 1. Install the binary of the package's release with `vendor/bin/pdfblaze-install` (in Laravel: `php artisan pdfblaze:install`), or point PDFBLAZE_BINARY at the binary of version 0.2.0.
 ```
 
-`FAGUS_BINARY` or the `PATH` points to a binary of another major release. Use the binary of the
+`PDFBLAZE_BINARY` or the `PATH` points to a binary of another major release. Use the binary of the
 package's release.
 
 ### Another release
@@ -133,17 +133,17 @@ package's release.
 A warning in the error log (in Laravel, in Laravel's log), once per process:
 
 ```text
-The fagus binary `/usr/local/bin/fagus` is version 0.1.0, this package nforst/fagus 0.2.0. Both speak protocol 1, so documents render, but a binary of another release ignores options newer than itself and may lay out differently. Install the binary of the package's release with `vendor/bin/fagus-install` (in Laravel: `php artisan fagus:install`), or point FAGUS_BINARY at the binary of version 0.2.0.
+The pdfblaze binary `/usr/local/bin/pdfblaze` is version 0.1.0, this package sundarshahi/pdfblaze 0.2.0. Both speak protocol 1, so documents render, but a binary of another release ignores options newer than itself and may lay out differently. Install the binary of the package's release with `vendor/bin/pdfblaze-install` (in Laravel: `php artisan pdfblaze:install`), or point PDFBLAZE_BINARY at the binary of version 0.2.0.
 ```
 
 The binary works, but an option that came after its release (such as the Factur-X `version`
 before 0.2.0) is ignored without an error. Install the binary of the package's release, or
-update the binary that `FAGUS_BINARY` names when you update the package.
+update the binary that `PDFBLAZE_BINARY` names when you update the package.
 
 ### A binary that cannot encrypt
 
 ```text
-The fagus binary cannot encrypt PDFs and wrote the PDF without a password. Install the binary of the same release.
+The pdfblaze binary cannot encrypt PDFs and wrote the PDF without a password. Install the binary of the same release.
 ```
 
 `encrypt()` was called, but the binary is older than encryption and left the passwords out. The
@@ -152,20 +152,20 @@ PDF is not handed out. Use the binary of the package's release.
 ### A binary that cannot merge
 
 ```text
-The fagus binary `/usr/local/bin/fagus` (version 1.1.1) cannot merge PDFs, which needs version 1.2.0 or later. Install the binary of the package's release with `vendor/bin/fagus-install` (in Laravel: `php artisan fagus:install`), or point FAGUS_BINARY at the binary of version 1.2.0.
+The pdfblaze binary `/usr/local/bin/pdfblaze` (version 1.1.1) cannot merge PDFs, which needs version 1.2.0 or later. Install the binary of the package's release with `vendor/bin/pdfblaze-install` (in Laravel: `php artisan pdfblaze:install`), or point PDFBLAZE_BINARY at the binary of version 1.2.0.
 ```
 
-`Fagus::merge()` was rendered with a binary older than merging ([pdf.md](pdf.md#merge-pdfs)).
+`Pdfblaze::merge()` was rendered with a binary older than merging ([pdf.md](pdf.md#merge-pdfs)).
 Nothing is sent to it, and it goes on rendering documents. Use the binary of the package's
 release.
 
 ### A binary that cannot keep links or tags
 
 ```text
-The fagus binary `/usr/local/bin/fagus` (version 1.2.1) cannot keep the links and tags of merged PDFs, which needs version 1.3.0 or later. Install the binary of the package's release with `vendor/bin/fagus-install` (in Laravel: `php artisan fagus:install`), or point FAGUS_BINARY at the binary of version 1.3.0.
+The pdfblaze binary `/usr/local/bin/pdfblaze` (version 1.2.1) cannot keep the links and tags of merged PDFs, which needs version 1.3.0 or later. Install the binary of the package's release with `vendor/bin/pdfblaze-install` (in Laravel: `php artisan pdfblaze:install`), or point PDFBLAZE_BINARY at the binary of version 1.3.0.
 ```
 
-`keepLinks()` or `keepTags()` of `Fagus::merge()` with a binary that merges but would leave the
+`keepLinks()` or `keepTags()` of `Pdfblaze::merge()` with a binary that merges but would leave the
 links and tags out ([pdf.md](pdf.md#keep-the-links-and-the-tags)). Nothing is sent to it. Use the
 binary of the package's release.
 
@@ -174,12 +174,12 @@ binary of the package's release.
 ### The worker did not answer in time
 
 ```text
-The fagus worker did not answer within 60 seconds and was stopped.
+The pdfblaze worker did not answer within 60 seconds and was stopped.
 ```
 
 A document took longer than the engine's `timeout` (60 seconds by default) between two answers.
 The worker was stopped; the next document starts a new one. Raise the timeout
-(`new Engine(timeout: 120.0)`, `'timeout'` in `config/fagus.php`), render the document in a
+(`new Engine(timeout: 120.0)`, `'timeout'` in `config/pdfblaze.php`), render the document in a
 queue, or find what makes it slow with `$pdf->timings()` on a smaller version of it. Windows
 has no timeout.
 
@@ -212,7 +212,7 @@ happen there.
 ### The worker stopped
 
 ```text
-The fagus worker stopped. It exited with code 1. Error: reading fonts in /app/resources/fonts
+The pdfblaze worker stopped. It exited with code 1. Error: reading fonts in /app/resources/fonts
 ```
 
 The worker process ended. The message carries its exit code and the end of what it wrote to its
@@ -288,7 +288,7 @@ Encryption needs a user password or an owner password.
 ```
 
 `encrypt()` got neither password, or only empty ones. It throws a
-`Fagus\Exception\InvalidArgumentException` when it is called. An unknown permission, such as
+`Pdfblaze\Exception\InvalidArgumentException` when it is called. An unknown permission, such as
 `'everything'`, throws one too, with the list of permissions.
 
 ### A password that cannot be used
@@ -308,16 +308,16 @@ shows it. See [pdf.md](pdf.md#protect-the-pdf-with-a-password).
 Unknown PDF/A level '4z'. The levels are '1b', '2b', '2u', '2a', '3b', '3u', '3a', '4', '4e', '4f'.
 ```
 
-`pdfA()` got a string that is not a level. It throws a `Fagus\Exception\InvalidArgumentException`
+`pdfA()` got a string that is not a level. It throws a `Pdfblaze\Exception\InvalidArgumentException`
 when it is called, before anything is rendered. Pass one of the levels, or a `Conformance` case.
 
 ### A binary that cannot sign finished PDFs
 
 ```text
-The fagus binary `/usr/local/bin/fagus` (version 1.3.0) cannot sign finished PDFs, which needs version 1.4.0 or later. Install the binary of the package's release with `vendor/bin/fagus-install` (in Laravel: `php artisan fagus:install`), or point FAGUS_BINARY at the binary of version 1.4.0.
+The pdfblaze binary `/usr/local/bin/pdfblaze` (version 1.3.0) cannot sign finished PDFs, which needs version 1.4.0 or later. Install the binary of the package's release with `vendor/bin/pdfblaze-install` (in Laravel: `php artisan pdfblaze:install`), or point PDFBLAZE_BINARY at the binary of version 1.4.0.
 ```
 
-`Fagus::sign()` was rendered with a binary older than signing finished PDFs
+`Pdfblaze::sign()` was rendered with a binary older than signing finished PDFs
 ([pdf.md](pdf.md#sign-a-finished-pdf)). Nothing is sent to it, and it goes on rendering
 documents. Use the binary of the package's release.
 
@@ -327,15 +327,15 @@ documents. Use the binary of the package's release.
 the PDF's cross-reference sections could not be read
 ```
 
-A `RenderException` from `Fagus::sign()`: the PDF is no PDF or damaged, or its cross-reference
-streams use another filter than Flate. `qpdf in.pdf out.pdf` writes it anew, which Fagus then
+A `RenderException` from `Pdfblaze::sign()`: the PDF is no PDF or damaged, or its cross-reference
+streams use another filter than Flate. `qpdf in.pdf out.pdf` writes it anew, which pdfblaze then
 reads, but only for a PDF that is not signed yet: writing a file anew breaks its signatures.
 
 ```text
 the PDF is encrypted, and not with AES-256 and the passwords given
 ```
 
-The password is wrong, or the PDF is encrypted with AES-128 or RC4, which Fagus cannot sign.
+The password is wrong, or the PDF is encrypted with AES-128 or RC4, which pdfblaze cannot sign.
 `qpdf --password=… --encrypt --user-password=… --owner-password=… --bits=256 -- in.pdf out.pdf`
 encrypts it with AES-256 instead (for a PDF that is not signed yet).
 
@@ -355,7 +355,7 @@ are wrong, a page the area of a visible signature names that the PDF lacks
 the PDF at index 1 is encrypted; only PDFs without encryption can be merged
 ```
 
-A `RenderException` from `Fagus::merge()`: the PDF at that index among those added (from 0) is
+A `RenderException` from `Pdfblaze::merge()`: the PDF at that index among those added (from 0) is
 encrypted, is no PDF or damaged beyond repair (``the PDF at index 0 cannot be read: …``), or
 lacks a page that `pages` names (`the PDF at index 2 has 3 pages, not page 5`). See
 [pdf.md](pdf.md#when-a-pdf-cannot-be-merged). With `keepTags()`, PDF/UA-1 files need a `title()`
@@ -381,15 +381,15 @@ The directory does not exist or is not writable. `save()` does not create direct
 internal error while rendering: …
 ```
 
-Fagus stopped where it should not. This is a bug; please report it with the document.
+pdfblaze stopped where it should not. This is a bug; please report it with the document.
 
 ## Read diagnostics
 
-Every `Pdf` carries the diagnostics of its document: what Fagus ignored or could not load, with
+Every `Pdf` carries the diagnostics of its document: what pdfblaze ignored or could not load, with
 the position in the source.
 
 ```php
-$pdf = Fagus::html($html)->baseDirectory(__DIR__.'/assets')->render();
+$pdf = Pdfblaze::html($html)->baseDirectory(__DIR__.'/assets')->render();
 
 foreach ($pdf->diagnostics() as $diagnostic) {
     echo $diagnostic, "\n";
@@ -408,7 +408,7 @@ first `<style>` element, the URL of a linked or imported stylesheet, the name gi
 
 | Code | Meaning |
 |---|---|
-| `css.unknown-property` | A property Fagus does not know; the declaration is ignored. |
+| `css.unknown-property` | A property pdfblaze does not know; the declaration is ignored. |
 | `css.invalid-value` | A value the property does not take; the declaration is ignored. |
 | `css.parse-error` | A rule or declaration that cannot be parsed; it is ignored. |
 | `css.unparsable` | Rules or declarations the CSS parser cannot handle are left out. |
@@ -418,13 +418,13 @@ first `<style>` element, the URL of a linked or imported stylesheet, the name gi
 | `image.unsupported` | An image is not PNG, JPEG, GIF, WebP, BMP, TIFF, AVIF, SVG or PDF, or not a valid SVG, or a PDF that needs a password or is PDF 2.0. |
 | `image.too-large` | An image has more than 200 megapixels, or a PDF image more than 128 MiB of data or content. |
 | `image.broken` | An image could not be decoded and is left out, or a PDF image names a page its file does not have. |
-| `font.unsupported` | A file is not a font Fagus can read, or an installed font has no glyphs it can draw. |
+| `font.unsupported` | A file is not a font pdfblaze can read, or an installed font has no glyphs it can draw. |
 | `font.missing-glyph` | No font has a glyph for some characters; they are drawn as empty boxes ([fonts.md](fonts.md)). |
 | `frame.limit` | The documents in frames reach their limit; later frames show nothing. |
 | `layout.too-many-pages` | The document reaches the limit of 10,000 pages; what follows is left out. |
 | `limit.memory` | The document needs more memory than its budget and is not rendered (severity `error`; [The document exceeded its limits](#the-document-exceeded-its-limits)). |
 | `limit.time` | The document took longer than its time limit and is not rendered (severity `error`). |
-| `pdf.layers-unsupported` | PDF/A-1 has no layers: what `-fagus-layer` puts on one is printed as if it had none ([extensions.md](extensions.md#layers-that-show-on-screen-or-in-print)). |
+| `pdf.layers-unsupported` | PDF/A-1 has no layers: what `-pdfblaze-layer` puts on one is printed as if it had none ([extensions.md](extensions.md#layers-that-show-on-screen-or-in-print)). |
 | `pdf.layer-shown` | PDF/A and PDF/UA do not let layers depend on printing: a layer with `screen` or `print` shows in both. |
 | `pdf.view-ignored` | Part of the initial view is left out: a page mode or page layout that PDF/A-1b (PDF 1.4) does not have, a page to open at that the document does not have, or a zoom that is not a positive number ([pdf.md](pdf.md#choose-how-the-pdf-opens)). |
 | `pdf.conformance-raised` | Factur-X needs PDF/A-3; a PDF/A-2 level was raised to the PDF/A-3 level of the same letter, PDF/A-1b to PDF/A-3b. |
@@ -436,38 +436,38 @@ reported either.
 
 ## It looks different from Chrome
 
-Fagus aims to print like Chrome on Linux. When a PDF differs from Chrome's, check these first.
+pdfblaze aims to print like Chrome on Linux. When a PDF differs from Chrome's, check these first.
 
-- **Fonts.** Chrome uses the fonts installed on the machine; Fagus does not by default, so that
-  every machine prints the same. A family Fagus does not have falls back, in the end to the
+- **Fonts.** Chrome uses the fonts installed on the machine; pdfblaze does not by default, so that
+  every machine prints the same. A family pdfblaze does not have falls back, in the end to the
   built-in Inter, and so does text without a `font-family`, which Chrome sets in a serif font
   ([Why is my text in Inter, or in the wrong font?](#why-is-my-text-in-inter-or-in-the-wrong-font)).
   Load the fonts with `@font-face`, put them in a font directory, or turn on
   `systemFonts` ([fonts.md](fonts.md)). Look for `resource.not-loaded` diagnostics of fonts.
-- **Paper size.** Without `@page { size }`, Fagus prints A4; Chrome uses the paper size of its
+- **Paper size.** Without `@page { size }`, pdfblaze prints A4; Chrome uses the paper size of its
   print settings, which is Letter in the United States. Set the size in the document:
   `@page { size: A4 }` or `@page { size: letter }`.
 - **Margins.** Chrome's print dialog has its own margin settings. Set `@page { margin: … }` in
   the document and choose "Default" margins in Chrome to compare.
-- **Print media.** Fagus applies `@media print` rules and never `@media screen` ones, as Chrome
+- **Print media.** pdfblaze applies `@media print` rules and never `@media screen` ones, as Chrome
   does when it prints. A page that looks right in the browser window can differ in print: compare
   with Chrome's print preview, not with the window. Tailwind's `print:` variants apply.
 - **Width of the page.** Media queries and viewport units see the page area, not a browser
-  window: A4 with Fagus's default margins is about 720 px wide, below Tailwind's `md` breakpoint
+  window: A4 with pdfblaze's default margins is about 720 px wide, below Tailwind's `md` breakpoint
   (768 px). In Chrome's print preview, the page area is below it too.
-- **Backgrounds.** Fagus prints backgrounds and shadows. Turn on "Background graphics" in
+- **Backgrounds.** pdfblaze prints backgrounds and shadows. Turn on "Background graphics" in
   Chrome's print dialog to compare.
 - **Headers and footers.** Chrome adds the date, title and URL in its own headers and footers;
-  turn them off in the print dialog. Fagus prints only the margin boxes of `@page`.
-- **Scripts.** Fagus runs no JavaScript. Content that scripts create in the browser (charts,
+  turn them off in the print dialog. pdfblaze prints only the margin boxes of `@page`.
+- **Scripts.** pdfblaze runs no JavaScript. Content that scripts create in the browser (charts,
   client-side templates) is missing; render it on the server.
 - **Remote resources.** Images, fonts and stylesheets with `https://` URLs are not loaded
   ([resources.md](resources.md)).
-- **Form controls.** Fagus writes the texts of form controls (button labels, date formats) in
+- **Form controls.** pdfblaze writes the texts of form controls (button labels, date formats) in
   the language of the control's `lang`, else the engine's `locale`; Chrome writes them in the
   language of its user interface.
 
-[css.md](css.md) lists where Fagus deliberately differs from Chrome, and
+[css.md](css.md) lists where pdfblaze deliberately differs from Chrome, and
 [paged-media.md](paged-media.md) describes pages, margins and headers.
 
 ## FAQ
@@ -489,8 +489,8 @@ See [paged-media.md](paged-media.md).
 
 ### Why is my text in Inter, or in the wrong font?
 
-Fagus uses only the fonts you give it. A family it does not have falls back to the built-in Inter,
-and so do `serif` and text without any `font-family`: Fagus has no serif font. With fonts in a font
+pdfblaze uses only the fonts you give it. A family it does not have falls back to the built-in Inter,
+and so do `serif` and text without any `font-family`: pdfblaze has no serif font. With fonts in a font
 directory, the fallback is the first font found there instead (in alphabetical order of the
 files' paths), which may not be the one you expect. Name the family in your CSS
 (`body { font-family: "Source Serif 4" }`), or set the generic families on the engine
@@ -500,7 +500,7 @@ files' paths), which may not be the one you expect. Name the family in your CSS
 new Engine(fontDirectories: [...], serif: 'Source Serif 4', sansSerif: 'Inter');
 ```
 
-In Laravel, set `families` in `config/fagus.php`.
+In Laravel, set `families` in `config/pdfblaze.php`.
 
 ### How do I force a page break?
 
@@ -514,39 +514,39 @@ Mostly because of photos. A PDF keeps the pixels of PNG, WebP and AVIF images wi
 which takes many times the room of a WebP or AVIF photo. `imageQuality(80)` (`--image-quality 80`,
 `image_quality` in Laravel's configuration) writes opaque images as JPEGs instead; images with
 transparent pixels stay as they are, so save photos without an alpha channel
-([pdf.md](pdf.md#make-photos-smaller)). JPEG files are embedded as they are either way. Fagus
+([pdf.md](pdf.md#make-photos-smaller)). JPEG files are embedded as they are either way. Pdfblaze
 does not scale images down: a photo straight from a camera has far more pixels than a page
 shows, so scale it first. Without images, `tagged(false)` saves the tags of large tables
 ([pdf.md](pdf.md#file-size-and-compression)).
 
 ### Can I fetch images from a URL?
 
-Not through Fagus. Hand them over with `resource()`, or answer the URLs with a `resolver()` that
+Not through pdfblaze. Hand them over with `resource()`, or answer the URLs with a `resolver()` that
 fetches what you allow
 ([resources.md](resources.md#remote-images-through-the-resolver-with-a-host-allowlist)); for many
 images, [fetch them before the render](resources.md#fetch-remote-images-before-the-render) or
 [many at once with `resolveMany()`](resources.md#answer-many-requests-at-once-with-resolvemany).
 
-### Can Fagus render a page of my running site?
+### Can pdfblaze render a page of my running site?
 
-No. Fagus renders HTML that you give it. Render the view on the server (in Laravel,
-`Fagus::view()`), and make its files available through the base directory.
+No. pdfblaze renders HTML that you give it. Render the view on the server (in Laravel,
+`Pdfblaze::view()`), and make its files available through the base directory.
 
 ### Migrating from Dompdf
 
-Dompdf supports CSS 2.1 with some additions, without flex or grid. With Fagus, layouts with flex,
+Dompdf supports CSS 2.1 with some additions, without flex or grid. With pdfblaze, layouts with flex,
 grid, `calc()` and custom properties work as in Chrome, so the table-based workarounds can go.
 
-| Dompdf | Fagus |
+| Dompdf | pdfblaze |
 |---|---|
-| `$dompdf->loadHtml($html); $dompdf->render(); $dompdf->output()` | `Fagus::html($html)->render()->bytes()` |
+| `$dompdf->loadHtml($html); $dompdf->render(); $dompdf->output()` | `Pdfblaze::html($html)->render()->bytes()` |
 | `$dompdf->setPaper('A4', 'landscape')` | `@page { size: A4 landscape }` |
-| `$dompdf->stream('invoice.pdf')` | `Fagus::html($html)->name('invoice.pdf')->inline()` (Laravel), or send `bytes()` |
+| `$dompdf->stream('invoice.pdf')` | `Pdfblaze::html($html)->name('invoice.pdf')->inline()` (Laravel), or send `bytes()` |
 | `chroot` | `baseDirectory()` and `root()` |
 | `isRemoteEnabled` | not available; `resource()` or `resolver()` |
 | `<script type="text/php">` for page numbers | `counter(page)` and `counter(pages)` in `@page` margin boxes |
 | `isPhpEnabled`, `isJavascriptEnabled` | not available |
-| barryvdh/laravel-dompdf: `Pdf::loadView('invoice', $data)->download('invoice.pdf')` | `Fagus::view('invoice', $data)->download('invoice.pdf')` |
+| barryvdh/laravel-dompdf: `Pdf::loadView('invoice', $data)->download('invoice.pdf')` | `Pdfblaze::view('invoice', $data)->download('invoice.pdf')` |
 | `->stream()` | `->inline()`, or return the `PendingPdf` |
 | `->save($path)` | `->save($path)`, or `->store($path, $disk)` |
 
@@ -556,13 +556,13 @@ cache go into a font directory.
 ### Migrating from mPDF
 
 mPDF has its own HTML and CSS support, with page features written as custom tags and
-placeholders. Fagus uses standard CSS for them.
+placeholders. pdfblaze uses standard CSS for them.
 
-| mPDF | Fagus |
+| mPDF | pdfblaze |
 |---|---|
 | `new Mpdf(['format' => 'A4', 'margin_left' => 20, …])` | `@page { size: A4; margin: 20mm }` |
-| `$mpdf->WriteHTML($html); $mpdf->Output('invoice.pdf', 'F')` | `Fagus::html($html)->save('invoice.pdf')` |
-| `$mpdf->Output('', 'S')` | `Fagus::html($html)->render()->bytes()` |
+| `$mpdf->WriteHTML($html); $mpdf->Output('invoice.pdf', 'F')` | `Pdfblaze::html($html)->save('invoice.pdf')` |
+| `$mpdf->Output('', 'S')` | `Pdfblaze::html($html)->render()->bytes()` |
 | `SetHTMLHeader()`, `SetHTMLFooter()`, `<htmlpageheader>` | `@page` margin boxes with running elements |
 | `{PAGENO}`, `{nbpg}` | `counter(page)`, `counter(pages)` |
 | `<pagebreak>` | `break-before: page` |
@@ -578,23 +578,23 @@ placeholders. Fagus uses standard CSS for them.
 ### Migrating from Browsershot, Snappy or other browser-based tools
 
 Browsershot (and spatie/laravel-pdf on top of it) runs Chrome through Puppeteer and Node;
-Snappy runs wkhtmltopdf, an old WebKit. Fagus needs neither. HTML and CSS that print well in
-Chrome print the same in Fagus; what changes is everything around them:
+Snappy runs wkhtmltopdf, an old WebKit. pdfblaze needs neither. HTML and CSS that print well in
+Chrome print the same in pdfblaze; what changes is everything around them:
 
-| Browsershot / laravel-pdf / Snappy | Fagus |
+| Browsershot / laravel-pdf / Snappy | pdfblaze |
 |---|---|
-| `Browsershot::html($html)->format('A4')->margins(…)->save('x.pdf')` | `@page { size: A4; margin: … }` and `Fagus::html($html)->save('x.pdf')` |
-| `Pdf::view('invoice', $data)->format('a4')->name('invoice.pdf')` | `Fagus::view('invoice', $data)->name('invoice.pdf')` |
+| `Browsershot::html($html)->format('A4')->margins(…)->save('x.pdf')` | `@page { size: A4; margin: … }` and `Pdfblaze::html($html)->save('x.pdf')` |
+| `Pdf::view('invoice', $data)->format('a4')->name('invoice.pdf')` | `Pdfblaze::view('invoice', $data)->name('invoice.pdf')` |
 | `->showBackground()` | not needed: backgrounds always print |
 | `->headerHtml()`, `->footerHtml()`, `--header-html` with `pageNumber` and `totalPages` | `@page` margin boxes with `counter(page)` and `counter(pages)` |
-| `->emulateMedia('screen')` | not available: Fagus applies print styles; move rules out of `@media screen` |
+| `->emulateMedia('screen')` | not available: pdfblaze applies print styles; move rules out of `@media screen` |
 | `->waitUntilNetworkIdle()`, `->setDelay()`, JavaScript | not available: no network, no scripts |
-| `Browsershot::url('https://…')`, `$snappy->generate($url, …)` | render the HTML yourself and pass it to `Fagus::html()` |
-| `$snappy->getOutputFromHtml($html)` | `Fagus::html($html)->render()->bytes()` |
+| `Browsershot::url('https://…')`, `$snappy->generate($url, …)` | render the HTML yourself and pass it to `Pdfblaze::html()` |
+| `$snappy->getOutputFromHtml($html)` | `Pdfblaze::html($html)->render()->bytes()` |
 | Assets loaded from the running site | files through `baseDirectory()`, or `resource()` and `resolver()` |
 
-With spatie/laravel-pdf, you can also keep the code as it is and switch to its `fagus` driver
-(see [laravel.md](laravel.md#use-fagus-with-spatielaravel-pdf)).
+With spatie/laravel-pdf, you can also keep the code as it is and switch to its `pdfblaze` driver
+(see [laravel.md](laravel.md#use-pdfblaze-with-spatielaravel-pdf)).
 
 For Snappy and wkhtmltopdf, [Coming from wkhtmltopdf](from-wkhtmltopdf.md) maps its flags to CSS and to the PHP API.
 

@@ -1,12 +1,12 @@
 # Rust library
 
-The crate `fagus` is the engine the PHP package and the command line tool are built on. Use it to
+The crate `pdfblaze` is the engine the PHP package and the command line tool are built on. Use it to
 render PDFs inside a Rust program, without a separate process.
 
 ```rust
-let mut engine = fagus::Engine::new();
+let mut engine = pdfblaze::Engine::new();
 engine.add_font_dir("fonts")?;
-let output = engine.render(&fagus::Document::html(html).base_directory("assets"))?;
+let output = engine.render(&pdfblaze::Document::html(html).base_directory("assets"))?;
 std::fs::write("invoice.pdf", output.pdf)?;
 ```
 
@@ -18,11 +18,11 @@ with `rev`:
 
 ```toml
 [dependencies]
-fagus = { git = "https://github.com/nforst/fagus", tag = "v0.2.0" }
+pdfblaze = { git = "https://github.com/sundarshahi/pdfblaze", tag = "v0.2.0" }
 ```
 
 A checkout of the repository works as a path dependency:
-`fagus = { path = "../fagus/crates/fagus" }`.
+`pdfblaze = { path = "../pdfblaze/crates/pdfblaze" }`.
 
 The crate needs Rust 1.97 or newer (edition 2024); CI builds and tests it with 1.97.0 as well as
 with the current release. Its code has no `unsafe`.
@@ -35,7 +35,7 @@ with the current release. Its code has no `unsafe`.
 
 Without it (`default-features = false`), each document is written on one thread. With it,
 `RAYON_NUM_THREADS` or your own `rayon::ThreadPoolBuilder::build_global()` sets the size of the
-pool; the `fagus` binary uses two threads.
+pool; the `pdfblaze` binary uses two threads.
 
 ## The engine
 
@@ -68,7 +68,7 @@ from the call to `render`. They never change the output of a document that stays
 ```rust
 use std::time::Duration;
 
-engine.set_limits(fagus::Limits::new().memory(Some(1 << 30)).time(Some(Duration::from_secs(20))));
+engine.set_limits(pdfblaze::Limits::new().memory(Some(1 << 30)).time(Some(Duration::from_secs(20))));
 ```
 
 ## Documents
@@ -145,7 +145,7 @@ The types they take:
   `contact_info` and `time(Date)` set what the signature says (the time defaults to the creation
   date); `timestamp(timestamper)` timestamps it (PAdES B-T) through the trait `Timestamper`
   (closures `Fn(&[u8]) -> Result<Vec<u8>, String>`), which gets the SHA-256 digest of the
-  signature and returns the RFC 3161 answer of an authority. `fagus::timestamp_request(&digest)`
+  signature and returns the RFC 3161 answer of an authority. `pdfblaze::timestamp_request(&digest)`
   makes the request to send. `certify(Certification::FillForms)` makes it a certification
   signature (`NoChanges`, `FillForms`, `Annotate`). `visible_on(id)` shows it in the box of an
   element, `visible_at(page, x, y, width, height)` in an area of a page (from 1, in points from
@@ -163,14 +163,14 @@ A document's metadata comes from its HTML (`<title>`, `<html lang>`, `<meta>`), 
 ## Load resources
 
 A resource is looked for as a `data:` URL, among the resources handed over with `resource()`,
-through the loader, and last as a file inside the base directory or root. Fagus itself never goes
+through the loader, and last as a file inside the base directory or root. pdfblaze itself never goes
 to the network. Implement `ResourceLoader` to serve resources from a database, a cache or the
 network, under your own rules:
 
 ```rust
 use std::sync::Arc;
 
-use fagus::{Document, ResourceLoader};
+use pdfblaze::{Document, ResourceLoader};
 
 /// Answers with the files of the application's storage.
 struct Storage;
@@ -196,7 +196,7 @@ frames ask for their resources by their URLs resolved against the frame's URL.
 
 A render knows most of its resources before it uses them, and asks for them together with
 `load_many`: the linked style sheets of the document, then the first font file of each
-`@font-face` rule, then the images, at most `fagus::BATCH` (64) URLs at a time. The default
+`@font-face` rule, then the images, at most `pdfblaze::BATCH` (64) URLs at a time. The default
 implementation calls `load` for one after the other. A loader that fetches from a slow place
 implements it to fetch them concurrently:
 
@@ -262,7 +262,7 @@ With `report_layout(true)`, `output.layout` tells where each element with an `id
 PDF points from the top left corner of each page box (before `page-orientation` and `transform`):
 
 ```rust
-use fagus::{Document, RowSection};
+use pdfblaze::{Document, RowSection};
 
 let output = engine.render(&Document::html(html).report_layout(true))?;
 let layout = output.layout.expect("asked for");
@@ -293,7 +293,7 @@ its layout.
 
 ## Errors
 
-`render` fails with `fagus::Error`:
+`render` fails with `pdfblaze::Error`:
 
 | Variant | When |
 |---|---|
@@ -301,27 +301,27 @@ its layout.
 | `Error::Font` | A font could not be read (also from `add_font_dir` and `add_font_data`) |
 | `Error::MemoryBudget { budget, held }` | The document needs more memory than its budget (`budget` bytes); `held` names what its parts held then, in bytes, the largest first |
 | `Error::TimeLimit { limit }` | The document took longer than its time limit |
-| `Error::Internal(String)` | A bug in Fagus: rendering stopped with a panic, which the engine caught |
+| `Error::Internal(String)` | A bug in Pdfblaze: rendering stopped with a panic, which the engine caught |
 
-The types inside are exported too: `Error::Pdf` holds a `fagus::PdfError`, either
+The types inside are exported too: `Error::Pdf` holds a `pdfblaze::PdfError`, either
 `PdfError::Conformance { standard, problems }` (the standard, like `PDF/UA-1`, and the problems in
 words, separated by semicolons), `PdfError::Write(String)`, `PdfError::Sign(String)` (the
 signature could not be made: a wrong password, a signer that failed) or one of a
 [merge](#merge-pdfs); `Error::Font` holds a
-`fagus::FontError`, `FontError::InvalidFont` or `FontError::Io(std::io::Error)`. The three enums
+`pdfblaze::FontError`, `FontError::InvalidFont` or `FontError::Io(std::io::Error)`. The three enums
 are `#[non_exhaustive]`: a `match` over them needs a `_` arm. Their `Display` gives the whole
 message:
 
 ```rust
 match engine.render(&document.accessible()) {
     Ok(output) => std::fs::write("letter.pdf", output.pdf)?,
-    Err(fagus::Error::Pdf(error)) => eprintln!("refused: {error}"),
+    Err(pdfblaze::Error::Pdf(error)) => eprintln!("refused: {error}"),
     Err(error) => return Err(error.into()),
 }
 // refused: the document does not meet PDF/UA-1: the document has no title (add a <title>); …
 ```
 
-`render_with_diagnostics` fails with a `fagus::Failure` instead, which keeps the diagnostics
+`render_with_diagnostics` fails with a `pdfblaze::Failure` instead, which keeps the diagnostics
 found before the failure (an image that could not be loaded may explain why PDF/UA refuses the
 document; for `MemoryBudget` and `TimeLimit` it holds the diagnostic `limit.memory` or
 `limit.time`). Its `error` is the `Error` that `render` returns, and it displays as that error:
@@ -341,13 +341,13 @@ match engine.render_with_diagnostics(&document.accessible()) {
 ## Merge PDFs
 
 `Merge` puts the pages of finished PDFs one after another into a new PDF, on the calling thread,
-without an engine. `fagus::merge` merges every page of each PDF; the builder takes some pages of
+without an engine. `pdfblaze::merge` merges every page of each PDF; the builder takes some pages of
 a PDF and the metadata of the merged PDF:
 
 ```rust
-use fagus::{Date, Merge, PageRanges};
+use pdfblaze::{Date, Merge, PageRanges};
 
-let output = fagus::merge([std::fs::read("1.pdf")?, std::fs::read("2.pdf")?])?;
+let output = pdfblaze::merge([std::fs::read("1.pdf")?, std::fs::read("2.pdf")?])?;
 std::fs::write("batch.pdf", &output.pdf)?;
 
 let terms = std::sync::Arc::new(std::fs::read("terms.pdf")?);
@@ -386,16 +386,16 @@ ones, and where it cannot keep their tags whole. What the merged PDF keeps and w
 
 ## Sign a finished PDF
 
-`Sign` signs a finished PDF, made by Fagus earlier or by any other program, on the calling thread,
+`Sign` signs a finished PDF, made by pdfblaze earlier or by any other program, on the calling thread,
 without an engine. The PDF is signed as it is, as an incremental update, so that it stays byte
-for byte the start of the signed one. `fagus::sign` signs with a signature; the builder takes the
+for byte the start of the signed one. `pdfblaze::sign` signs with a signature; the builder takes the
 passwords of an encrypted PDF, the time and the limits:
 
 ```rust
-use fagus::{Encryption, Sign, Signature};
+use pdfblaze::{Encryption, Sign, Signature};
 
 let signature = Signature::pkcs12(&std::fs::read("signing.p12")?, "secret")?.reason("Rechnung");
-let output = fagus::sign(std::fs::read("invoice.pdf")?, &signature)?;
+let output = pdfblaze::sign(std::fs::read("invoice.pdf")?, &signature)?;
 std::fs::write("invoice-signed.pdf", &output.pdf)?;
 
 let output = Sign::new(std::fs::read("encrypted.pdf")?, signature.visible_at(1, 380.0, 40.0, 180.0, 50.0))
@@ -425,7 +425,7 @@ engine, shared by reference or in an `Arc`, renders documents from many threads 
 let pdfs = std::thread::scope(|scope| {
     let handles: Vec<_> = invoices
         .iter()
-        .map(|html| scope.spawn(|| engine.render(&fagus::Document::html(html.as_str()))))
+        .map(|html| scope.spawn(|| engine.render(&pdfblaze::Document::html(html.as_str()))))
         .collect();
     handles
         .into_iter()
@@ -475,7 +475,7 @@ date. `assets/` holds `invoice.html`, `invoice.xml` and `fonts/` (the HTML and X
 in [pdf.md](pdf.md#a-complete-example) fit):
 
 ```rust
-use fagus::{Attachment, Date, Document, Engine, Relationship, Severity};
+use pdfblaze::{Attachment, Date, Document, Engine, Relationship, Severity};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut engine = Engine::new();
@@ -508,5 +508,5 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 }
 ```
 
-The command line tool in `crates/fagus-cli` is a larger example of the same API, and
+The command line tool in `crates/pdfblaze-cli` is a larger example of the same API, and
 [cli.md](cli.md) describes it.

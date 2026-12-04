@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace Fagus\Laravel\Tests;
+namespace Pdfblaze\Laravel\Tests;
 
 use Closure;
-use Fagus\Laravel\Facades\Fagus;
-use Fagus\Laravel\FagusServiceProvider;
-use Fagus\Laravel\LaravelPdf\FagusDriver;
-use Fagus\Laravel\PdfFactory;
-use Fagus\Laravel\PendingPdf;
+use Pdfblaze\Laravel\Facades\Pdfblaze;
+use Pdfblaze\Laravel\PdfblazeServiceProvider;
+use Pdfblaze\Laravel\LaravelPdf\PdfblazeDriver;
+use Pdfblaze\Laravel\PdfFactory;
+use Pdfblaze\Laravel\PendingPdf;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 use Orchestra\Testbench\Attributes\DefineEnvironment;
@@ -31,30 +31,30 @@ final class LaravelPdfTest extends TestCase
 
     protected function getPackageProviders($app): array
     {
-        return [PdfServiceProvider::class, FagusServiceProvider::class];
+        return [PdfServiceProvider::class, PdfblazeServiceProvider::class];
     }
 
     #[Test]
-    public function it_renders_views_with_the_fagus_driver(): void
+    public function it_renders_views_with_the_pdfblaze_driver(): void
     {
-        $bytes = Pdf::view('invoice', ['number' => 'RE-1', 'lines' => ['Beratung']])->driver('fagus')->generatePdfContent();
+        $bytes = Pdf::view('invoice', ['number' => 'RE-1', 'lines' => ['Beratung']])->driver('pdfblaze')->generatePdfContent();
 
         $this->assertStringStartsWith('%PDF-', $bytes);
-        $this->assertSame(self::drawn(Fagus::view('invoice', ['number' => 'RE-1', 'lines' => ['Beratung']])), self::drawn($bytes));
+        $this->assertSame(self::drawn(Pdfblaze::view('invoice', ['number' => 'RE-1', 'lines' => ['Beratung']])), self::drawn($bytes));
     }
 
     #[Test]
-    #[DefineEnvironment('withFagusAsDefault')]
+    #[DefineEnvironment('withPdfblazeAsDefault')]
     public function the_configuration_can_make_it_the_default_driver(): void
     {
-        $this->assertInstanceOf(FagusDriver::class, $this->app->make(PdfDriver::class));
-        $this->assertSame($this->app->make('laravel-pdf.driver.fagus'), $this->app->make(PdfDriver::class));
+        $this->assertInstanceOf(PdfblazeDriver::class, $this->app->make(PdfDriver::class));
+        $this->assertSame($this->app->make('laravel-pdf.driver.pdfblaze'), $this->app->make(PdfDriver::class));
         $this->assertStringStartsWith('%PDF-', Pdf::html('<p>Hallo</p>')->generatePdfContent());
     }
 
-    protected function withFagusAsDefault($app): void
+    protected function withPdfblazeAsDefault($app): void
     {
-        $app['config']->set('laravel-pdf.driver', 'fagus');
+        $app['config']->set('laravel-pdf.driver', 'pdfblaze');
     }
 
     #[Test]
@@ -76,7 +76,7 @@ final class LaravelPdfTest extends TestCase
     {
         $html = '<style>@page { size: A5; margin: 10mm }</style><p>Hallo</p>';
 
-        $this->assertSame(['0 0 420 594.96'], self::mediaBoxes(Pdf::html($html)->driver('fagus')->generatePdfContent()));
+        $this->assertSame(['0 0 420 594.96'], self::mediaBoxes(Pdf::html($html)->driver('pdfblaze')->generatePdfContent()));
         $this->assertSame('', $this->stylesheetOf(Pdf::html($html)));
     }
 
@@ -85,12 +85,12 @@ final class LaravelPdfTest extends TestCase
     {
         $html = '<style>@page { size: A5; margin: 10mm }</style><p>Hallo</p>';
 
-        $this->assertSame(['0 0 841.92 594.96'], self::mediaBoxes(Pdf::html($html)->driver('fagus')->format(Format::A4)->landscape()->generatePdfContent()));
-        $this->assertSame(['0 0 612 792'], self::mediaBoxes(Pdf::html($html)->driver('fagus')->format('Letter')->portrait()->generatePdfContent()));
-        $this->assertSame(['0 0 297.12 420'], self::mediaBoxes(Pdf::html($html)->driver('fagus')->format(Format::A6)->generatePdfContent()));
-        $this->assertSame(['0 0 162 1416.96'], self::mediaBoxes(Pdf::html($html)->driver('fagus')->paperSize(57, 500)->generatePdfContent()));
-        $this->assertSame(['0 0 1416.96 162'], self::mediaBoxes(Pdf::html($html)->driver('fagus')->paperSize(57, 500)->landscape()->generatePdfContent()));
-        $this->assertSame(['0 0 841.92 594.96'], self::mediaBoxes(Pdf::html('<p>Hallo</p>')->driver('fagus')->landscape()->generatePdfContent()), 'A4, turned');
+        $this->assertSame(['0 0 841.92 594.96'], self::mediaBoxes(Pdf::html($html)->driver('pdfblaze')->format(Format::A4)->landscape()->generatePdfContent()));
+        $this->assertSame(['0 0 612 792'], self::mediaBoxes(Pdf::html($html)->driver('pdfblaze')->format('Letter')->portrait()->generatePdfContent()));
+        $this->assertSame(['0 0 297.12 420'], self::mediaBoxes(Pdf::html($html)->driver('pdfblaze')->format(Format::A6)->generatePdfContent()));
+        $this->assertSame(['0 0 162 1416.96'], self::mediaBoxes(Pdf::html($html)->driver('pdfblaze')->paperSize(57, 500)->generatePdfContent()));
+        $this->assertSame(['0 0 1416.96 162'], self::mediaBoxes(Pdf::html($html)->driver('pdfblaze')->paperSize(57, 500)->landscape()->generatePdfContent()));
+        $this->assertSame(['0 0 841.92 594.96'], self::mediaBoxes(Pdf::html('<p>Hallo</p>')->driver('pdfblaze')->landscape()->generatePdfContent()), 'A4, turned');
     }
 
     #[Test]
@@ -103,8 +103,8 @@ final class LaravelPdfTest extends TestCase
 
         $html = '<p>Hallo</p>';
         $this->assertSame(
-            self::drawn(Fagus::html($html)->stylesheet('@page { size: 80.5mm 200mm; margin: 10mm 5.25mm 12mm 5.25mm }')),
-            self::drawn($builder->driver('fagus')->generatePdfContent()),
+            self::drawn(Pdfblaze::html($html)->stylesheet('@page { size: 80.5mm 200mm; margin: 10mm 5.25mm 12mm 5.25mm }')),
+            self::drawn($builder->driver('pdfblaze')->generatePdfContent()),
         );
     }
 
@@ -112,13 +112,13 @@ final class LaravelPdfTest extends TestCase
     public function it_shows_the_header_and_footer_on_every_page(): void
     {
         $builder = Pdf::html(self::TWO_PAGES)
-            ->driver('fagus')
+            ->driver('pdfblaze')
             ->margins(30, 20, 25, 20)
             ->headerView('header', ['city' => 'Berlin'])
             ->footerView('footer');
 
-        // What the documentation of Fagus writes for a header and footer with HTML.
-        $expected = Fagus::html(str_replace('<body>', '<body>'
+        // What the documentation of Pdfblaze writes for a header and footer with HTML.
+        $expected = Pdfblaze::html(str_replace('<body>', '<body>'
             .'<div class="head"><div class="letterhead"><strong>ACME GmbH</strong><span>Berlin</span></div></div>'
             .'<div class="foot"><div style="font-size: 8pt; text-align: right">Seite <span class="n"></span> von <span class="t"></span></div></div>', self::TWO_PAGES))
             ->stylesheet('@page { margin: 30mm 20mm 25mm 20mm; @top-center { content: element(head) } @bottom-center { content: element(foot) } }'
@@ -130,7 +130,7 @@ final class LaravelPdfTest extends TestCase
         $this->assertSame(2, $pdf->pages(), 'the header and footer are not in the flow');
         $this->assertSame(self::drawn($expected), self::drawn($pdf->bytes()));
         $this->assertNotSame(
-            self::drawn(Pdf::html(self::TWO_PAGES)->driver('fagus')->margins(30, 20, 25, 20)->generatePdfContent()),
+            self::drawn(Pdf::html(self::TWO_PAGES)->driver('pdfblaze')->margins(30, 20, 25, 20)->generatePdfContent()),
             self::drawn($pdf->bytes()),
         );
     }
@@ -149,16 +149,16 @@ final class LaravelPdfTest extends TestCase
     public function it_saves_to_paths_and_disks(): void
     {
         Storage::fake('local');
-        $path = sys_get_temp_dir().'/fagus-laravel-pdf-'.bin2hex(random_bytes(4)).'.pdf';
+        $path = sys_get_temp_dir().'/pdfblaze-laravel-pdf-'.bin2hex(random_bytes(4)).'.pdf';
 
         try {
-            Pdf::view('invoice', ['number' => 'RE-2', 'lines' => []])->driver('fagus')->save($path);
+            Pdf::view('invoice', ['number' => 'RE-2', 'lines' => []])->driver('pdfblaze')->save($path);
             $this->assertStringStartsWith('%PDF-', (string) file_get_contents($path));
         } finally {
             @unlink($path);
         }
 
-        Pdf::view('invoice', ['number' => 'RE-2', 'lines' => []])->driver('fagus')->disk('local')->save('rechnungen/re-2.pdf');
+        Pdf::view('invoice', ['number' => 'RE-2', 'lines' => []])->driver('pdfblaze')->disk('local')->save('rechnungen/re-2.pdf');
         Storage::disk('local')->assertExists('rechnungen/re-2.pdf');
         $this->assertStringStartsWith('%PDF-', (string) Storage::disk('local')->get('rechnungen/re-2.pdf'));
     }
@@ -168,7 +168,7 @@ final class LaravelPdfTest extends TestCase
     {
         Storage::fake('local');
 
-        Pdf::view('invoice', ['number' => 'RE-3', 'lines' => []])->driver('fagus')->disk('local')->saveQueued('rechnungen/re-3.pdf');
+        Pdf::view('invoice', ['number' => 'RE-3', 'lines' => []])->driver('pdfblaze')->disk('local')->saveQueued('rechnungen/re-3.pdf');
 
         Storage::disk('local')->assertExists('rechnungen/re-3.pdf');
     }
@@ -176,8 +176,8 @@ final class LaravelPdfTest extends TestCase
     #[Test]
     public function it_downloads_and_shows_pdfs(): void
     {
-        Route::get('/download', fn (): PdfBuilder => Pdf::view('invoice', ['number' => 'RE-4', 'lines' => []])->driver('fagus')->download('re-4.pdf'));
-        Route::get('/inline', fn (): PdfBuilder => Pdf::view('invoice', ['number' => 'RE-4', 'lines' => []])->driver('fagus')->name('re-4'));
+        Route::get('/download', fn (): PdfBuilder => Pdf::view('invoice', ['number' => 'RE-4', 'lines' => []])->driver('pdfblaze')->download('re-4.pdf'));
+        Route::get('/inline', fn (): PdfBuilder => Pdf::view('invoice', ['number' => 'RE-4', 'lines' => []])->driver('pdfblaze')->name('re-4'));
 
         $download = $this->get('/download');
         $download->assertOk();
@@ -194,26 +194,26 @@ final class LaravelPdfTest extends TestCase
     #[Test]
     public function it_tags_and_describes_pdfs(): void
     {
-        $this->app['config']->set('fagus.tagged', false);
-        $this->app->forgetInstance('fagus');
+        $this->app['config']->set('pdfblaze.tagged', false);
+        $this->app->forgetInstance('pdfblaze');
         $this->app->forgetInstance(PdfFactory::class);
-        $this->app->forgetInstance('laravel-pdf.driver.fagus');
+        $this->app->forgetInstance('laravel-pdf.driver.pdfblaze');
 
         $tagged = static fn (string $bytes): bool => str_contains(self::decoded($bytes), '/StructTreeRoot');
-        $this->assertFalse($tagged(Pdf::html('<p>Hallo</p>')->driver('fagus')->generatePdfContent()));
-        $this->assertTrue($tagged(Pdf::html('<p>Hallo</p>')->driver('fagus')->tagged()->generatePdfContent()));
+        $this->assertFalse($tagged(Pdf::html('<p>Hallo</p>')->driver('pdfblaze')->generatePdfContent()));
+        $this->assertTrue($tagged(Pdf::html('<p>Hallo</p>')->driver('pdfblaze')->tagged()->generatePdfContent()));
 
-        $bytes = Pdf::html('<p>Hallo</p>')->driver('fagus')->meta(title: 'Rechnung RE-5', author: 'ACME GmbH')->generatePdfContent();
+        $bytes = Pdf::html('<p>Hallo</p>')->driver('pdfblaze')->meta(title: 'Rechnung RE-5', author: 'ACME GmbH')->generatePdfContent();
         $this->assertStringContainsString('/Title (Rechnung RE-5)', $bytes);
     }
 
     #[Test]
     public function it_reads_files_from_the_base_directory(): void
     {
-        $this->app['config']->set('fagus.base_directory', __DIR__.'/../../../tests');
-        $this->app->forgetInstance('fagus');
+        $this->app['config']->set('pdfblaze.base_directory', __DIR__.'/../../../tests');
+        $this->app->forgetInstance('pdfblaze');
         $this->app->forgetInstance(PdfFactory::class);
-        $this->app->forgetInstance('laravel-pdf.driver.fagus');
+        $this->app->forgetInstance('laravel-pdf.driver.pdfblaze');
 
         $pdf = $this->pendingOf(Pdf::html('<img src="corpus/images/logo.png" width="40">'))->strict()->render();
 
@@ -225,7 +225,7 @@ final class LaravelPdfTest extends TestCase
     {
         $refused = function (PdfBuilder $builder, string $message): void {
             try {
-                $builder->driver('fagus')->generatePdfContent();
+                $builder->driver('pdfblaze')->generatePdfContent();
                 $this->fail("Expected an exception: {$message}");
             } catch (CouldNotGeneratePdf $exception) {
                 $this->assertStringContainsString($message, $exception->getMessage());
@@ -238,19 +238,19 @@ final class LaravelPdfTest extends TestCase
         $refused(Pdf::html('<p>Hallo</p>')->format('b5'), 'does not know the format [b5]');
         $refused(Pdf::html('<p>Hallo</p>')->margins(10, unit: 'em'), 'does not know the unit [em]');
 
-        $this->assertStringStartsWith('%PDF-', Pdf::html('<p>Hallo</p>')->driver('fagus')->scale(1.0)->generatePdfContent());
+        $this->assertStringStartsWith('%PDF-', Pdf::html('<p>Hallo</p>')->driver('pdfblaze')->scale(1.0)->generatePdfContent());
     }
 
     /**
-     * The Fagus document that the driver makes of a builder.
+     * The Pdfblaze document that the driver makes of a builder.
      */
     private function pendingOf(PdfBuilder $builder): PendingPdf
     {
-        $driver = $this->app->make('laravel-pdf.driver.fagus');
+        $driver = $this->app->make('laravel-pdf.driver.pdfblaze');
         $options = (fn (): PdfOptions => $this->buildOptions())->call($builder);
         $pending = fn (): PendingPdf => $this->pending($builder->getHtml(), $builder->getHeaderHtml(), $builder->getFooterHtml(), $options);
 
-        return Closure::bind($pending, $driver, FagusDriver::class)();
+        return Closure::bind($pending, $driver, PdfblazeDriver::class)();
     }
 
     /**

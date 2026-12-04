@@ -12,7 +12,7 @@ days=36500
 password=fagus-test-only
 
 openssl req -x509 -newkey rsa:2048 -noenc -keyout ca.key -out ca.pem -days $days \
-  -subj "/O=Fagus tests/CN=Fagus Test CA (test only)" \
+  -subj "/O=Pdfblaze tests/CN=Pdfblaze Test CA (test only)" \
   -addext "basicConstraints=critical,CA:TRUE" -addext "keyUsage=critical,keyCertSign,cRLSign"
 
 signer() { # name key-options subject extensions
@@ -21,15 +21,15 @@ signer() { # name key-options subject extensions
     -extfile <(printf '%s\n' "$4")
   rm "$1.csr"
 }
-signer rsa rsa:2048 "/O=Fagus tests/CN=Fagus Test Signer RSA (test only)" \
+signer rsa rsa:2048 "/O=Pdfblaze tests/CN=Pdfblaze Test Signer RSA (test only)" \
   "basicConstraints=critical,CA:FALSE
 keyUsage=critical,digitalSignature,nonRepudiation"
 openssl ecparam -name prime256v1 -out p256.param
-signer ecdsa ec:p256.param "/O=Fagus tests/CN=Fagus Test Signer ECDSA (test only)" \
+signer ecdsa ec:p256.param "/O=Pdfblaze tests/CN=Pdfblaze Test Signer ECDSA (test only)" \
   "basicConstraints=critical,CA:FALSE
 keyUsage=critical,digitalSignature,nonRepudiation"
 rm p256.param
-signer tsa rsa:2048 "/O=Fagus tests/CN=Fagus Test Time-Stamping Authority (test only)" \
+signer tsa rsa:2048 "/O=Pdfblaze tests/CN=Pdfblaze Test Time-Stamping Authority (test only)" \
   "basicConstraints=critical,CA:FALSE
 keyUsage=critical,digitalSignature
 extendedKeyUsage=critical,timeStamping"

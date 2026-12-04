@@ -5,11 +5,11 @@
 
 ## Context
 
-The PHP package runs Fagus as a worker process: it starts `fagus worker` with the first document,
+The PHP package runs pdfblaze as a worker process: it starts `pdfblaze worker` with the first document,
 sends requests through a pipe in the frames of the [worker protocol](../protocol.md) and keeps
-the process for the next documents. [Issue #3](https://github.com/nforst/fagus/issues/3) asks for a
-C shared library instead (a `cdylib` with something like `fagus_render` and `fagus_free`), so that
-PHP calls Fagus in its own process through [FFI](https://www.php.net/manual/en/book.ffi.php),
+the process for the next documents. [Issue #3](https://github.com/sundarshahi/pdfblaze/issues/3) asks for a
+C shared library instead (a `cdylib` with something like `pdfblaze_render` and `pdfblaze_free`), so that
+PHP calls pdfblaze in its own process through [FFI](https://www.php.net/manual/en/book.ffi.php),
 without the extra process, the pipe and the framing, and so that other languages can use it the
 same way.
 
@@ -48,7 +48,7 @@ The worker gives things that a library in the caller's process cannot:
   compression) ends the worker, and the PHP package answers with an `EngineException` and starts
   a new one. In-process it ends the PHP-FPM worker, or the Octane or queue worker, with the
   request and whatever else it was doing.
-- **The sandbox.** On Linux, `fagus worker` gives up the network, starting programs and writing
+- **The sandbox.** On Linux, `pdfblaze worker` gives up the network, starting programs and writing
   files (Landlock, seccomp) and can be held to some directories (`--allow-read`). A library
   cannot do that to the process that loads it, which needs all of these.
 - **Memory.** The worker hands freed memory back after each document on Linux (`malloc_trim`),
@@ -73,12 +73,12 @@ advises against. Shared hosting, where a library would help most, seldom lets us
 and the FFI extension is not always there: the official Docker images build it only on request
 (`docker-php-ext-install ffi`). Hosts that forbid `proc_open()` tend to forbid FFI as well. The
 issue's author is on Laravel 9; the package needs PHP 8.3 and Laravel 13
-([ADR 5](0005-public-api-and-deprecations.md)), and a library would let older PHP call Fagus
+([ADR 5](0005-public-api-and-deprecations.md)), and a library would let older PHP call Pdfblaze
 directly, without the package.
 
 On the Rust side, every library crate forbids `unsafe` (`#![forbid(unsafe_code)]`) and the
 workspace denies it; the one exception is the call of `malloc_trim` in
-`crates/fagus-cli/src/memory.rs`. A C interface cannot be written without unsafe code: exported
+`crates/pdfblaze-cli/src/memory.rs`. A C interface cannot be written without unsafe code: exported
 symbols (`#[unsafe(no_mangle)]`), raw pointers from the caller, memory handed out and given back.
 
 A C interface would also be public API in the sense of ADR 5: the signatures of its functions,
@@ -87,29 +87,29 @@ mistake in it stays for the whole major.
 
 ## Decision
 
-- Fagus offers a C library from 1.0.0 on, **experimental**: the crate `crates/fagus-ffi`, a shared
+- pdfblaze offers a C library from 1.0.0 on, **experimental**: the crate `crates/pdfblaze-ffi`, a shared
   library (`cdylib`) and a static one (`staticlib`) with the header
-  `crates/fagus-ffi/include/fagus.h`, written by hand and checked against the code by a test. It
-  is not covered by ADR 5 and the 1.x stability promise: `fagus_abi()` returns 0, and any
-  release may change it. A later record makes it stable (and `fagus_abi()` 1), if people use it
+  `crates/pdfblaze-ffi/include/pdfblaze.h`, written by hand and checked against the code by a test. It
+  is not covered by ADR 5 and the 1.x stability promise: `pdfblaze_abi()` returns 0, and any
+  release may change it. A later record makes it stable (and `pdfblaze_abi()` 1), if people use it
   and its shape holds up.
 - The release workflow builds the shared library for Linux (x64 and arm64, glibc 2.17), macOS
-  (x64 and arm64) and Windows (x64), as `fagus-ffi-<target>.tar.gz` with `fagus.h` and the
+  (x64 and arm64) and Windows (x64), as `pdfblaze-ffi-<target>.tar.gz` with `pdfblaze.h` and the
   licenses, with an SBOM, a sum in `SHA256SUMS` and the attestations of the binaries. Not for
   musl: its static targets make no shared library, and there it is built from source with
   `-crt-static` off.
-- The PHP package does not use it. The worker stays the way the package runs Fagus: warm, the two
+- The PHP package does not use it. The worker stays the way the package runs Pdfblaze: warm, the two
   render as fast, and the worker's isolation, sandbox and memory handling are worth more than the
   start it costs under PHP-FPM, which a queue worker or Octane avoids.
 - The interface takes the render request of the worker protocol: the JSON header of `R` and its
   data blocks one after another, and answers with the header of `P` or `E` as JSON and the PDF.
-  The options are the protocol's, kept in one place: `request.rs` of `fagus-cli` turns a request
+  The options are the protocol's, kept in one place: `request.rs` of `pdfblaze-cli` turns a request
   into a document and the result into an answer, for the worker and, included as it is, for the
   library (as the fuzz target includes the worker). A new protocol field reaches both at once.
-  The engine takes the options of `fagus worker`, as JSON; one it does not know is refused.
-- The surface is small and opaque: `fagus_version`, `fagus_abi`, `fagus_protocol`,
-  `fagus_engine_new`, `fagus_engine_free`, `fagus_render`, `fagus_result_ok`,
-  `fagus_result_header`, `fagus_result_pdf`, `fagus_result_free`, `fagus_string_free`. Engines and
+  The engine takes the options of `pdfblaze worker`, as JSON; one it does not know is refused.
+- The surface is small and opaque: `pdfblaze_version`, `pdfblaze_abi`, `pdfblaze_protocol`,
+  `pdfblaze_engine_new`, `pdfblaze_engine_free`, `pdfblaze_render`, `pdfblaze_result_ok`,
+  `pdfblaze_result_header`, `pdfblaze_result_pdf`, `pdfblaze_result_free`, `pdfblaze_string_free`. Engines and
   answers are opaque pointers read through functions, never structs whose layout would be API.
   What the library hands out goes back to it through the function for it. Every function checks
   for null and catches panics (`catch_unwind`), so that none unwinds into C; a render never
@@ -117,10 +117,10 @@ mistake in it stays for the whole major.
 - No callbacks in this version. `ask`, and signatures with `certificates`, `timestamp` or
   `revocation`, are answered with an error. Resources come with the request (`resources`, `data:`
   URLs) or from the files of `base` and `root`; signatures with a PKCS#12 file work.
-- The unsafe code is in one file, `crates/fagus-ffi/src/abi.rs`, allowed there with a reason. The
+- The unsafe code is in one file, `crates/pdfblaze-ffi/src/abi.rs`, allowed there with a reason. The
   crate denies it everywhere else, every other crate keeps forbidding it, and each unsafe block
   says what makes it sound. A crate of its own keeps the exception out of the engine, which stays
-  free of unsafe code for every user of the `fagus` crate.
+  free of unsafe code for every user of the `pdfblaze` crate.
 - The library starts its thread pool with the first document, not with the first engine, so that
   an engine made before a `fork()` does not leave the children a pool without threads.
 - Tests call the interface through raw pointers from Rust and build and run a C program against
@@ -130,7 +130,7 @@ mistake in it stays for the whole major.
 
 ## Consequences
 
-People who want Fagus in-process, from PHP or from another language, can download it and try it,
+People who want pdfblaze in-process, from PHP or from another language, can download it and try it,
 and what they report decides what it becomes. Under PHP-FPM it saves the start of the worker in
 each request; nothing else measured favours it.
 
@@ -143,7 +143,7 @@ library on macOS arm64). The static library (220 MB on macOS, every dependency i
 released; C programs that want it build it.
 
 What would make it more than experimental: users who build on it; callbacks a caller can answer
-safely, which needs the engine to render on the thread that called `fagus_render` so that a C
+safely, which needs the engine to render on the thread that called `pdfblaze_render` so that a C
 function pointer is called there; a file of declarations that PHP's `FFI::load()` reads (it takes
 no `#include` or `#ifndef`); and, if the PHP package should use it, an opt-in engine with the same
 `Document` and `Pdf`, which would make the interface API of the package and needs its own record.

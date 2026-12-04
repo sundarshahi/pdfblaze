@@ -1,5 +1,5 @@
 # cargo-about configuration for THIRD-PARTY-NOTICES (tools/notices.sh): the licenses of the crates
-# the fagus binary is built from.
+# the pdfblaze binary is built from.
 accepted = [
     "MIT",
     "Apache-2.0",

@@ -30,7 +30,7 @@ def cpu_total(s):
 
 def is_engine(name):
     n = name.lower()
-    return 'fagus' in n or 'chrome' in n
+    return 'pdfblaze' in n or 'chrome' in n
 
 
 def names(s):
@@ -44,7 +44,7 @@ def names(s):
 
 
 def snapshot(s):
-    """The tree's memory, and that of the engine processes alone (fagus, Chrome)."""
+    """The tree's memory, and that of the engine processes alone (pdfblaze, Chrome)."""
     nm = names(s)
     eng = [p for p in s if is_engine(nm[p])]
     return {

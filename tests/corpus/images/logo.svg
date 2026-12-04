@@ -7,5 +7,5 @@
   </defs>
   <rect width="240" height="80" rx="16" fill="url(#g)"/>
   <path d="M24 56 L44 20 L64 56 Z" fill="#fff" opacity="0.9"/>
-  <text x="80" y="52" font-family="Inter" font-weight="700" font-size="30" fill="#fff">Fagus</text>
+  <text x="80" y="52" font-family="Inter" font-weight="700" font-size="30" fill="#fff">Pdfblaze</text>
 </svg>

@@ -5,7 +5,7 @@
 
 ## Context
 
-Fagus is a long-running project with many decisions whose reasons get lost if they only live in conversations.
+pdfblaze is a long-running project with many decisions whose reasons get lost if they only live in conversations.
 
 ## Decision
 

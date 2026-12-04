@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html>
 <head>
-<!-- Quittio's default template as its Blade views write it for mPDF, with the mPDF constructs in standard CSS and Fagus extensions (see README.md). -->
+<!-- Quittio's default template as its Blade views write it for mPDF, with the mPDF constructs in standard CSS and Pdfblaze extensions (see README.md). -->
 <meta charset="utf-8">
 <style>
     @font-face { font-family: inter; src: url(../../fonts/Inter-Regular.ttf); font-weight: 400; font-style: normal; }
@@ -87,11 +87,11 @@
     .slip-page { page: slip; position: relative; height: 0; }
     body { margin: 0; }
     .lines tbody tr[data-carry-over] { string-set: carry-over attr(data-carry-over); }
-    .lines .carry { -fagus-repeat: at-break; }
+    .lines .carry { -pdfblaze-repeat: at-break; }
     .mpdf-amount::after { content: string(carry-over); }
-    .mpdf-next::after { content: counter(-fagus-next-page); }
-    .mpdf-previous::after { content: counter(-fagus-previous-page); }
-    @supports not (-fagus-repeat: at-break) { .lines .carry { display: none; } }
+    .mpdf-next::after { content: counter(-pdfblaze-next-page); }
+    .mpdf-previous::after { content: counter(-pdfblaze-previous-page); }
+    @supports not (-pdfblaze-repeat: at-break) { .lines .carry { display: none; } }
 </style>
 </head>
 <body>

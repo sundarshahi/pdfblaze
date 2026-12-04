@@ -10,21 +10,21 @@ declare(strict_types=1);
  * Fifty images and 20 ms each by default. `resolver()` is asked for one URL after the other and
  * waits for each; `resolveMany()` gets the URLs together and waits once for all of them, as a
  * callback does that fetches them concurrently (`Http::pool()`, `curl_multi`). The binary is
- * FAGUS_BINARY, or the release build of this repository; one older than 1.2.0 asks `resolveMany()`
+ * PDFBLAZE_BINARY, or the release build of this repository; one older than 1.2.0 asks `resolveMany()`
  * for one URL after the other too, which shows the time before.
  */
 
 require __DIR__.'/../../vendor/autoload.php';
 
-use Fagus\Binary;
-use Fagus\Document;
-use Fagus\Engine;
+use Pdfblaze\Binary;
+use Pdfblaze\Document;
+use Pdfblaze\Engine;
 
 $images = (int) ($argv[1] ?? 50);
 $delay = (int) ($argv[2] ?? 20);
 $runs = (int) ($argv[3] ?? 5);
 
-$binary = getenv('FAGUS_BINARY') ?: __DIR__.'/../../target/release/'.Binary::name();
+$binary = getenv('PDFBLAZE_BINARY') ?: __DIR__.'/../../target/release/'.Binary::name();
 $engine = new Engine($binary, onWarning: static function (string $warning): void {});
 
 $html = '<style>img { width: 20mm; height: 20mm }</style>';

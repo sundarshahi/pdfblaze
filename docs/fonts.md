@@ -1,8 +1,8 @@
 # Fonts
 
-Fagus uses only the fonts you give it. It does not look at the fonts installed on the machine
+pdfblaze uses only the fonts you give it. It does not look at the fonts installed on the machine
 unless you ask it to, so a document prints the same on your laptop, in CI and on the production
-server. This page describes where fonts come from, how CSS finds them, and what Fagus embeds in the
+server. This page describes where fonts come from, how CSS finds them, and what pdfblaze embeds in the
 PDF.
 
 Fonts come from four places, in this order:
@@ -10,16 +10,16 @@ Fonts come from four places, in this order:
 1. `@font-face` rules of the document.
 2. Fonts you configure: font directories and fonts added with `addFont()`.
 3. The fonts installed on the system, only if you turn them on.
-4. Inter, built into Fagus, for anything no other font covers.
+4. Inter, built into pdfblaze, for anything no other font covers.
 
 ## The built-in font
 
-Fagus brings Inter in regular and bold (SIL Open Font License 1.1). A document renders without any
+pdfblaze brings Inter in regular and bold (SIL Open Font License 1.1). A document renders without any
 fonts of your own: text in a family that no font has, and characters that no other font covers, are
 set in Inter. Italics are made up by slanting the regular face.
 
 This includes the default: a document that sets no `font-family` asks for `serif`, as in a
-browser, and Fagus has no serif font, so it is set in Inter, or in the first font of your font
+browser, and pdfblaze has no serif font, so it is set in Inter, or in the first font of your font
 directories if there are any. To choose the font, set `font-family` on `body`, or
 [set the generic families](#set-the-generic-families).
 
@@ -36,10 +36,10 @@ A font directory makes its fonts available to every document by their family nam
 fonts are in a browser.
 
 ```php
-use Fagus\Engine;
-use Fagus\Fagus;
+use Pdfblaze\Engine;
+use Pdfblaze\Pdfblaze;
 
-Fagus::useEngine(new Engine(
+Pdfblaze::useEngine(new Engine(
     fontDirectories: [__DIR__.'/resources/fonts'],
 ));
 ```
@@ -50,12 +50,12 @@ Fagus::useEngine(new Engine(
 </style>
 ```
 
-In Laravel, list the directories under `fonts` in `config/fagus.php`. The default is
+In Laravel, list the directories under `fonts` in `config/pdfblaze.php`. The default is
 `resources/fonts`, so fonts you put there work without configuration. Directories that do not exist
 are skipped.
 
 ```php
-// config/fagus.php
+// config/pdfblaze.php
 'fonts' => [
     resource_path('fonts'),
     storage_path('app/fonts'),
@@ -65,12 +65,12 @@ are skipped.
 On the command line, `--font-dir` adds a directory and can be repeated:
 
 ```sh
-fagus render invoice.html -o invoice.pdf --font-dir resources/fonts
+pdfblaze render invoice.html -o invoice.pdf --font-dir resources/fonts
 ```
 
 Details:
 
-- Fagus reads files ending in `.ttf`, `.otf`, `.ttc`, `.otc`, `.woff` and `.woff2`, in the
+- pdfblaze reads files ending in `.ttf`, `.otf`, `.ttc`, `.otc`, `.woff` and `.woff2`, in the
   directory and its subdirectories. Files that are not fonts are skipped.
 - The family name is the one stored in the font file (the name your operating system's font viewer
   shows), not the file name. All weights and styles of a family can be in one directory; CSS font
@@ -88,12 +88,12 @@ Details:
 of faces in the file (a collection has several).
 
 ```php
-use Fagus\Fagus;
+use Pdfblaze\Pdfblaze;
 
-$faces = Fagus::engine()->addFont(file_get_contents(__DIR__.'/resources/fonts/HouseFont.otf'));
+$faces = Pdfblaze::engine()->addFont(file_get_contents(__DIR__.'/resources/fonts/HouseFont.otf'));
 ```
 
-In Laravel, use the facade's engine: `Fagus::engine()->addFont($bytes)`. The engine keeps the font
+In Laravel, use the facade's engine: `Pdfblaze::engine()->addFont($bytes)`. The engine keeps the font
 and hands it to a new worker whenever one starts. Prefer font directories for fonts you always need:
 `addFont()` sends the font through the pipe to the worker each time a worker starts.
 
@@ -101,7 +101,7 @@ and hands it to a new worker whenever one starts. Prefer font directories for fo
 
 A document can bring its own fonts. The URLs resolve like those of images: against the base
 directory, from resources handed over, or through the resolver (see [Resources](resources.md)).
-Fagus never loads fonts from the network, so a `<link>` to Google Fonts works only through a
+pdfblaze never loads fonts from the network, so a `<link>` to Google Fonts works only through a
 resolver that fetches it ([Resources](resources.md#load-web-fonts-through-the-resolver)); for
 output that stays the same, download the font files and serve them locally.
 
@@ -122,7 +122,7 @@ output that stays the same, download the font files and serve them locally.
 ```
 
 ```php
-Fagus::html($html)
+Pdfblaze::html($html)
     ->baseDirectory(__DIR__.'/resources/pdf')   // fonts/Brand-Regular.woff2 is read from here
     ->save('invoice.pdf');
 ```
@@ -145,7 +145,7 @@ What works, as in Chrome:
   A weight range in the rule (`font-weight: 100 900`) limits the weights, without one the font's
   axis does.
 
-A font that cannot be loaded is reported as `resource.not-loaded`, a file that is not a font Fagus
+A font that cannot be loaded is reported as `resource.not-loaded`, a file that is not a font Pdfblaze
 can read as `font.unsupported`; the next source or the next family in `font-family` takes over.
 Fonts are cached by the engine, so a template that loads the same font for every document reads it
 once.
@@ -154,7 +154,7 @@ once.
 
 Chrome loads the faces of `@font-face` rules while it lays out the document, and not again for the
 page margins. A face that the content of the document never uses is therefore missing in the margin
-boxes, and their text falls back to the next family in its `font-family`. Fagus does the same, so
+boxes, and their text falls back to the next family in its `font-family`. pdfblaze does the same, so
 that headers and footers look as they do in Chrome.
 
 ```html
@@ -175,14 +175,14 @@ document's content, or load the font from a font directory or with `addFont()` i
 
 ## Set the generic families
 
-The generic families `serif`, `sans-serif` and `monospace` have no fonts of their own in Fagus.
-Tell Fagus which families they stand for:
+The generic families `serif`, `sans-serif` and `monospace` have no fonts of their own in pdfblaze.
+Tell pdfblaze which families they stand for:
 
 ```php
-use Fagus\Engine;
-use Fagus\Fagus;
+use Pdfblaze\Engine;
+use Pdfblaze\Pdfblaze;
 
-Fagus::useEngine(new Engine(
+Pdfblaze::useEngine(new Engine(
     fontDirectories: [__DIR__.'/resources/fonts'],
     sansSerif: 'Inter',
     serif: 'Source Serif 4',
@@ -191,7 +191,7 @@ Fagus::useEngine(new Engine(
 ```
 
 ```php
-// config/fagus.php (Laravel)
+// config/pdfblaze.php (Laravel)
 'families' => [
     'sans-serif' => 'Inter',
     'serif' => 'Source Serif 4',
@@ -199,9 +199,9 @@ Fagus::useEngine(new Engine(
 ],
 ```
 
-On the command line, `fagus render` and the worker take `--sans-serif`, `--serif` and `--monospace`.
+On the command line, `pdfblaze render` and the worker take `--sans-serif`, `--serif` and `--monospace`.
 
-Where a family is not set, Fagus chooses:
+Where a family is not set, pdfblaze chooses:
 
 | CSS | Font |
 |---|---|
@@ -233,15 +233,15 @@ new Engine(systemFonts: true);
 ```
 
 ```php
-// config/fagus.php, or FAGUS_SYSTEM_FONTS=true in .env
+// config/pdfblaze.php, or PDFBLAZE_SYSTEM_FONTS=true in .env
 'system_fonts' => true,
 ```
 
 ```sh
-fagus render page.html -o page.pdf --system-fonts
+pdfblaze render page.html -o page.pdf --system-fonts
 ```
 
-Fagus then finds fonts where Chrome finds them:
+pdfblaze then finds fonts where Chrome finds them:
 
 - **macOS:** `/System/Library/Fonts`, `/Library/Fonts` and `~/Library/Fonts`.
 - **Linux:** the directories fontconfig lists, else `/usr/share/fonts`, `/usr/local/share/fonts`
@@ -272,7 +272,7 @@ With system fonts:
   Chrome, so Tailwind's default `font-sans` stack gets the system font.
 - The built-in Inter no longer answers to the name Inter unless Inter is installed or added.
 - Installed fonts are indexed when the worker starts and read only when a document uses them.
-- A face whose glyphs Fagus cannot draw is passed over for the next font, with a `font.unsupported`
+- A face whose glyphs pdfblaze cannot draw is passed over for the next font, with a `font.unsupported`
   warning.
 
 The output then depends on the fonts of the machine. Leave system fonts off on servers, and use it
@@ -281,7 +281,7 @@ covers.
 
 ## Fall back for missing characters
 
-When the font of the text lacks a character, Fagus looks for it as Chrome does:
+When the font of the text lacks a character, pdfblaze looks for it as Chrome does:
 
 1. in the other families of the element's `font-family` list, in order;
 2. with system fonts on: in the standard font of the text's language, then in the fonts the system
@@ -321,8 +321,8 @@ body { font-family: "Inter", "Noto Sans JP", sans-serif; }
 
 ## Bold, italic and small capitals
 
-Fagus picks the closest face of a family by width, style and weight, as CSS font matching
-describes. Where a family has no bold or italic face, Fagus makes one up as Chrome does: bold by
+pdfblaze picks the closest face of a family by width, style and weight, as CSS font matching
+describes. Where a family has no bold or italic face, pdfblaze makes one up as Chrome does: bold by
 stroking the outlines, italic by slanting them. `font-synthesis` controls this:
 
 ```css
@@ -331,7 +331,7 @@ stroking the outlines, italic by slanting them. `font-synthesis` controls this:
 ```
 
 `font-variant-caps: small-caps` uses the font's small capitals (`smcp`); where the font has none,
-Fagus makes them from capitals at 70 % of the size, as Chrome does.
+pdfblaze makes them from capitals at 70 % of the size, as Chrome does.
 
 ## OpenType features
 
@@ -358,7 +358,7 @@ The `lang` attribute matters for fonts and text:
 
 - Text is shaped in its language, so a font's localized forms (`locl`) apply: Bulgarian or
   Serbian Cyrillic letter forms, or EB Garamond's German `f`, which takes no `fi` ligature.
-- `hyphens: auto` needs `lang` to hyphenate. Fagus has Chrome's hyphenation dictionaries for 48
+- `hyphens: auto` needs `lang` to hyphenate. pdfblaze has Chrome's hyphenation dictionaries for 48
   languages (see [CSS reference](css.md#hyphenation)).
 - Quotation marks of `<q>` follow the language.
 - With system fonts on, the generic families and fallback fonts depend on it.
@@ -376,7 +376,7 @@ file chosen" of file inputs, the placeholders and formats of date and time field
 12-hour time), the decimal separator of number fields, and the "Details" of a `<details>` without a
 summary.
 
-Chrome writes these in the language of its user interface. Fagus writes them as Chrome does in the
+Chrome writes these in the language of its user interface. pdfblaze writes them as Chrome does in the
 language of the control instead: its `lang` (inherited, as from `<html lang="de">`), else the
 engine's `locale`, else American English.
 
@@ -385,15 +385,15 @@ new Engine(locale: 'de-DE');
 ```
 
 ```php
-// config/fagus.php, or FAGUS_LOCALE=de-DE in .env
-'locale' => env('FAGUS_LOCALE'),
+// config/pdfblaze.php, or PDFBLAZE_LOCALE=de-DE in .env
+'locale' => env('PDFBLAZE_LOCALE'),
 ```
 
 ```sh
-fagus render form.html -o form.pdf --locale de-DE
+pdfblaze render form.html -o form.pdf --locale de-DE
 ```
 
-Fagus has Chrome's texts and formats for English (`en-US`, `en-GB`, `en-AU`, `en-IN`), German,
+pdfblaze has Chrome's texts and formats for English (`en-US`, `en-GB`, `en-AU`, `en-IN`), German,
 French (`fr`, `fr-CA`), Spanish (`es`, `es-419` and `es-MX`), Italian, Dutch, Portuguese (`pt-BR`,
 `pt-PT`) and Polish. A `lang` of another language leaves the choice to the `locale`.
 
@@ -404,7 +404,7 @@ language falls back to the `locale` where the document has no `lang`.
 ## Fonts in the PDF
 
 Every font a document uses is embedded in the PDF as a subset that holds only the glyphs used, so a
-PDF with a large font stays small. Make sure the license of your fonts allows embedding: Fagus
+PDF with a large font stays small. Make sure the license of your fonts allows embedding: Pdfblaze
 embeds fonts whatever their license flags say, except in PDF/A, which refuses a font whose flags
 restrict embedding.
 
@@ -421,13 +421,13 @@ Embedded subsets are also what PDF/A requires, so PDF/A needs no extra font sett
 
 With system fonts off (the default), the fonts of a document are exactly the built-in Inter, your
 font directories, the fonts added with `addFont()` and the document's `@font-face` rules. Hyphenation
-dictionaries and line breaking rules are built into Fagus. A document therefore renders the same PDF
+dictionaries and line breaking rules are built into pdfblaze. A document therefore renders the same PDF
 on Linux, macOS, Windows and FreeBSD, as long as the fonts and the document are the same.
 
 For byte-identical files, also fix the creation date:
 
 ```php
-Fagus::html($html)->created(new DateTimeImmutable('2026-11-02 12:00'))->save('invoice.pdf');
+Pdfblaze::html($html)->created(new DateTimeImmutable('2026-11-02 12:00'))->save('invoice.pdf');
 ```
 
 Commit your fonts with the application (for example in `resources/fonts`) rather than relying on

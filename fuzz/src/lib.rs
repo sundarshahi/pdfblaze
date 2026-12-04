@@ -3,13 +3,13 @@
 //!
 //! libFuzzer's panic hook aborts the process on a panic, even one the engine would catch, so a
 //! panic anywhere in the engine is reported as a crash. Only the panics of the CSS parser that
-//! `fagus_css::guarded` expects are not.
+//! `pdfblaze_css::guarded` expects are not.
 
 use std::sync::OnceLock;
 
 use std::time::Duration;
 
-use fagus::{Date, Document, Engine, Error, Limits};
+use pdfblaze::{Date, Document, Engine, Error, Limits};
 
 /// The memory budget and time limit of each document, below the limits `run.sh` gives libFuzzer
 /// (`-rss_limit_mb=4096`, `-timeout=60`): an input that needs more ends as the engine ends such
@@ -20,7 +20,7 @@ pub const LIMITS: Limits = Limits::new()
     .time(Some(Duration::from_secs(20)));
 
 /// The engine the targets render with, made once: the fonts of `tests/fonts` and those built
-/// into Fagus, never the system's, so that runs do not depend on the machine.
+/// into Pdfblaze, never the system's, so that runs do not depend on the machine.
 pub fn engine() -> &'static Engine {
     static ENGINE: OnceLock<Engine> = OnceLock::new();
     ENGINE.get_or_init(|| {
@@ -48,9 +48,9 @@ pub fn render(document: &Document) {
 }
 
 /// Renders `document` twice and checks what holds for the layout of every document
-/// (`fagus_invariants`): the first invariant that does not hold is a panic with where it broke.
+/// (`pdfblaze_invariants`): the first invariant that does not hold is a panic with where it broke.
 pub fn check(document: &Document) {
-    if let Err(violation) = fagus_invariants::check(engine(), document) {
+    if let Err(violation) = pdfblaze_invariants::check(engine(), document) {
         panic!("{violation}");
     }
 }

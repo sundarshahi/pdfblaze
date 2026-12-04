@@ -2,32 +2,32 @@
 
 declare(strict_types=1);
 
-namespace Fagus\Laravel\Console;
+namespace Pdfblaze\Laravel\Console;
 
-use Fagus\Exception\FagusException;
-use Fagus\Installer;
+use Pdfblaze\Exception\PdfblazeException;
+use Pdfblaze\Installer;
 use Illuminate\Console\Command;
 
 /**
- * Installs the fagus binary of the release that nforst/fagus belongs to, for this platform.
+ * Installs the pdfblaze binary of the release that sundarshahi/pdfblaze belongs to, for this platform.
  */
 final class InstallCommand extends Command
 {
-    protected $signature = 'fagus:install {directory? : Where to put the binary; by default where the engine finds it}';
+    protected $signature = 'pdfblaze:install {directory? : Where to put the binary; by default where the engine finds it}';
 
-    protected $description = 'Install the fagus binary for this platform';
+    protected $description = 'Install the pdfblaze binary for this platform';
 
     public function handle(): int
     {
         $directory = $this->argument('directory');
         try {
             $path = (new Installer)->install(is_string($directory) ? $directory : null);
-        } catch (FagusException $exception) {
+        } catch (PdfblazeException $exception) {
             $this->components->error($exception->getMessage());
 
             return self::FAILURE;
         }
-        $this->components->info("The fagus binary is installed at {$path}.");
+        $this->components->info("The pdfblaze binary is installed at {$path}.");
 
         return self::SUCCESS;
     }

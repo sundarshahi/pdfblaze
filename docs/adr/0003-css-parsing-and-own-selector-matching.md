@@ -10,9 +10,9 @@ lightningcss (MPL-2.0) parses stylesheets into typed values, including modern co
 ## Decision
 
 - Stylesheets are parsed with lightningcss.
-- Selector matching is implemented in `fagus-css` on top of the parsed `parcel_selectors` components: compounds are matched right to left, `&` is resolved against the parent rule, `:has()` is matched by searching the relevant subtree.
-- The cascade (origins, layers, importance, specificity, order, inheritance, custom properties) is implemented in `fagus-style`.
+- Selector matching is implemented in `pdfblaze-css` on top of the parsed `parcel_selectors` components: compounds are matched right to left, `&` is resolved against the parent rule, `:has()` is matched by searching the relevant subtree.
+- The cascade (origins, layers, importance, specificity, order, inheritance, custom properties) is implemented in `pdfblaze-style`.
 
 ## Consequences
 
-Fagus controls matching performance (rule hash buckets, ancestor Bloom filter, sharing) and supports `:has()` and nesting. If lightningcss turns out to lack something important, the fallback is `cssparser` with own property grammars or Stylo; this is re-evaluated after the spike.
+pdfblaze controls matching performance (rule hash buckets, ancestor Bloom filter, sharing) and supports `:has()` and nesting. If lightningcss turns out to lack something important, the fallback is `cssparser` with own property grammars or Stylo; this is re-evaluated after the spike.

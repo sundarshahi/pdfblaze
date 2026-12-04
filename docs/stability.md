@@ -1,11 +1,11 @@
 # Stability and upgrades
 
-What you can rely on when you update Fagus, what a release may change and how you hear about
+What you can rely on when you update pdfblaze, what a release may change and how you hear about
 what goes away. The reasons are in [ADR 5](adr/0005-public-api-and-deprecations.md).
 
 ## Versions
 
-Fagus follows [Semantic Versioning](https://semver.org). The PHP package, the binary, the Rust
+pdfblaze follows [Semantic Versioning](https://semver.org). The PHP package, the binary, the Rust
 crate and the worker protocol are released together, with one version number.
 
 - **Before 1.0**, a minor release such as 0.2.0 could change the API. The
@@ -23,13 +23,13 @@ What these pages describe is the public API:
 
 - **PHP and Laravel:** the classes, methods, enums and exceptions of [PHP API](php.md), with the
   names of their parameters; the facade, `PendingPdf`, `PendingMerge`, `PendingSign`, the configuration keys and the commands of
-  [Laravel](laravel.md); `Installer` and `vendor/bin/fagus-install`; the environment variables
-  (`FAGUS_BINARY`, `FAGUS_DOWNLOAD_URL`, `FAGUS_GITHUB_TOKEN`, `FAGUS_INSTALL_STRICT` with
-  `extra.fagus.install-strict` in `composer.json`, and those of `config/fagus.php`
-  such as `FAGUS_SYSTEM_FONTS`, `FAGUS_LOCALE` and `FAGUS_SANDBOX`). Not covered: anything marked
-  `@internal`, the namespace `Fagus\Internal`, and where the installer puts the binary inside
-  the package: ask `Installer::install()` for its path, or set `FAGUS_BINARY`.
-- **Rust:** the crate `fagus` with the types it exports and its features ([Rust library](rust.md)),
+  [Laravel](laravel.md); `Installer` and `vendor/bin/pdfblaze-install`; the environment variables
+  (`PDFBLAZE_BINARY`, `PDFBLAZE_DOWNLOAD_URL`, `PDFBLAZE_GITHUB_TOKEN`, `PDFBLAZE_INSTALL_STRICT` with
+  `extra.pdfblaze.install-strict` in `composer.json`, and those of `config/pdfblaze.php`
+  such as `PDFBLAZE_SYSTEM_FONTS`, `PDFBLAZE_LOCALE` and `PDFBLAZE_SANDBOX`). Not covered: anything marked
+  `@internal`, the namespace `Pdfblaze\Internal`, and where the installer puts the binary inside
+  the package: ask `Installer::install()` for its path, or set `PDFBLAZE_BINARY`.
+- **Rust:** the crate `pdfblaze` with the types it exports and its features ([Rust library](rust.md)),
   see [below](#the-rust-crate). The other crates of the repository are internal and change in
   any release.
 - **Command line:** the commands, options, defaults and exit codes of [Command line](cli.md), and
@@ -39,7 +39,7 @@ What these pages describe is the public API:
   only with a major release, so every binary of a major speaks the same protocol. The PHP
   package supports the binary of its own release; with a binary of another release it renders
   but warns (`onWarning`), since that binary ignores options newer than itself.
-- **CSS:** the [extensions](extensions.md) with the `-fagus-` prefix.
+- **CSS:** the [extensions](extensions.md) with the `-pdfblaze-` prefix.
 - **Not the C library.** The [C library](ffi.md) is experimental: its functions and options may
   change in any release ([ADR 8](adr/0008-c-library-experimental.md)).
 - **Diagnostics:** the codes, such as `css.invalid-value`, and what they mean
@@ -48,16 +48,16 @@ What these pages describe is the public API:
   release may turn a warning into an error or the other way round.
 
 A minor release may add methods, optional parameters, enum cases, options, configuration keys,
-extensions and diagnostics codes. If you `match` over an enum of Fagus, give it a `default` arm.
+extensions and diagnostics codes. If you `match` over an enum of pdfblaze, give it a `default` arm.
 
 ## The Rust crate
 
-`fagus` is not published on crates.io: use it as a Git dependency pinned to a release tag
+`pdfblaze` is not published on crates.io: use it as a Git dependency pinned to a release tag
 ([Rust library](rust.md#add-the-crate)). A crate on crates.io may only depend on crates there,
-so publishing `fagus` would mean publishing the seven internal crates it is built from as well,
+so publishing `pdfblaze` would mean publishing the seven internal crates it is built from as well,
 which are not API and change in any release. Publishing may come later if there is demand.
 
-So that a minor release can add a variant or a field, the enums of `fagus` and its structs with
+So that a minor release can add a variant or a field, the enums of `pdfblaze` and its structs with
 public fields that may grow are `#[non_exhaustive]`: a `match` over such an enum needs a `_` arm,
 and structs such as `Attachment` and `Date` are made with their constructors
 (`Attachment::new`, `Date::new`), not with struct literals. `Severity` is the exception: its
@@ -65,14 +65,14 @@ three values stay within a major release. The list is in [Rust library](rust.md#
 
 ## What may change in any release
 
-The output. Fagus prints as Chrome does, and every release gets closer:
+The output. pdfblaze prints as Chrome does, and every release gets closer:
 
-- Layout, line and page breaks, and the page count may change, because Fagus follows Chrome or the
+- Layout, line and page breaks, and the page count may change, because pdfblaze follows Chrome or the
   specifications more closely or fixes a bug, also where a document relied on the bug.
 - CSS that was ignored may take effect.
 - The bytes of the PDF change between releases, even with a fixed `created()` date. Within one
   release, the same document, fonts and date give the same bytes ([The PDF](pdf.md)).
-- A document may get other diagnostics: fewer as Fagus learns CSS, more as it learns to check
+- A document may get other diagnostics: fewer as pdfblaze learns CSS, more as it learns to check
   things. Strict mode (`strict()`, `--strict`) can fail after an update on a document that passed
   before.
 
@@ -96,7 +96,7 @@ use instead. It keeps working until the next major release. You notice it:
 - in CSS, as a `css.deprecated` diagnostic.
 
 The changelog lists deprecations under *Deprecated*. A major release comes with
-[UPGRADING.md](https://github.com/nforst/fagus/blob/main/UPGRADING.md), which lists every
+[UPGRADING.md](https://github.com/sundarshahi/pdfblaze/blob/main/UPGRADING.md), which lists every
 breaking change and what to do; its section for 1.0 already collects what changed since 0.1.0,
 and its section *Next major* collects the breaking changes planned for the next major release as
 soon as they are decided.
@@ -121,5 +121,5 @@ upgrade. Older minor releases get none: an update within a major needs no change
 
 - Read the changelog of every version between yours and the new one.
 - Let Composer install the binary: the package works with the binary of its own release. A binary
-  of another release through `FAGUS_BINARY` may ignore newer options ([Deployment](deployment.md)).
-- Run your templates with `strict()` or `fagus render --strict` in CI to see new diagnostics.
+  of another release through `PDFBLAZE_BINARY` may ignore newer options ([Deployment](deployment.md)).
+- Run your templates with `strict()` or `pdfblaze render --strict` in CI to see new diagnostics.

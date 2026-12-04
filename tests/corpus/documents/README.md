@@ -149,7 +149,7 @@ Documents as applications print them, each written the way such documents usuall
   margins on left and right pages, chapters that start on a right page, running heads from the
   chapter titles (`string-set`, `string()`) and page numbers in the contents and in references
   (`target-counter()`). Chrome knows neither `string()` nor `target-counter()` and leaves the
-  running heads, the contents' page numbers and the references' "(S. x)" out, which Fagus prints.
+  running heads, the contents' page numbers and the references' "(S. x)" out, which pdfblaze prints.
 - `receipt-payment.html`: a card payment receipt in the style of payment providers' hosted receipts
   on a Letter page: a banner of a gradient that the card overlaps with a negative margin, a round
   icon, three facts in a flex row, a card brand drawn by `::after`, a summary table with rules of
@@ -545,7 +545,7 @@ the fonts they name; the first two use the unchanged Bootstrap builds in `vendor
   paragraphs, a bundle with indented rows and a hidden one, a totals table of
   `table-layout: fixed` with cells of 50 % and padding in a cell spanning two columns (Chrome
   scales its percentage columns down to the room there is), and a footer placed absolutely below
-  the page area; its `counter(page)` in the footer, which Chrome leaves at 0, Fagus counts;
+  the page area; its `counter(page)` in the footer, which Chrome leaves at 0, pdfblaze counts;
 - `packing-slip-shopify.html`: a packing slip laid out like Shopify's default packing-slip
   template, with a stylesheet of its own, on a Letter page: a header of `display: -webkit-box`
   before `display: flex`, the addresses in a flex row, line items as flex rows of a thumbnail with
@@ -593,7 +593,7 @@ the fonts they name; the first two use the unchanged Bootstrap builds in `vendor
   `text-wrap: balance`;
 - `annual-report-long.html`: a 36-page annual report with a full-bleed cover on a named page
   without margins, a table of contents with dotted leaders and page numbers from
-  `target-counter()` (which only Fagus prints; Chrome drops the whole `content`), a running
+  `target-counter()` (which only pdfblaze prints; Chrome drops the whole `content`), a running
   header that is `position: fixed` above the page area, chapters that start on a new page,
   sections in two columns with a rule, bar and line charts in inline SVG, tables with captions
   below, pull quotes and footnotes numbered across chapters, justified and hyphenated;
@@ -675,7 +675,7 @@ Printed from web applications, with their form controls, dialogs and app grids:
 
 `form-registration-styled.html` and `settings-toggles.html` show dates and times, and
 `order-admin-filament.html` a number field, in the formats of Chrome's user interface
-(American English, as Fagus without `--locale`).
+(American English, as pdfblaze without `--locale`).
 
 Four more print as in Chrome only with `--system-fonts`:
 
@@ -737,7 +737,7 @@ Eleven everyday documents more, in Inter only:
 - `press-kit-srcset.html`: a press kit of responsive images: `srcset` with density and width
   descriptors, `sizes` with media conditions, `calc()` and viewport units (of the 756 × 469
   window Chrome loads a page in), `<picture>` sources skipped by `media` and by an image `type`
-  Fagus does not draw, `image-set()` and a background of a `min-resolution: 2dppx` query, which
+  pdfblaze does not draw, `image-set()` and a background of a `min-resolution: 2dppx` query, which
   holds in print (300 dpi);
 - `letterhead-svg-sprites.html`: a letterhead with SVG icons sized by CSS alone (`<svg
   class=icon><use href=#…>` without a `viewBox`), a `<use>` of a symbol in a sprite file,

@@ -1,4 +1,4 @@
-//! Feeds `fagus worker` (the protocol of `docs/protocol.md`) a stream of frames from the caller.
+//! Feeds `pdfblaze worker` (the protocol of `docs/protocol.md`) a stream of frames from the caller.
 //!
 //! An input that starts with a zero byte is the stream itself, byte for byte, which finds what
 //! the frame parser does with lengths and headers that do not fit. Any other input describes the
@@ -14,22 +14,22 @@ use libfuzzer_sys::fuzz_target;
 use serde_json::{Map, Value, json};
 
 // The protocol code of the command line program, as it is, with the modules it uses.
-#[path = "../../crates/fagus-cli/src/date.rs"]
+#[path = "../../crates/pdfblaze-cli/src/date.rs"]
 mod date;
-#[path = "../../crates/fagus-cli/src/layout_json.rs"]
+#[path = "../../crates/pdfblaze-cli/src/layout_json.rs"]
 mod layout_json;
-#[path = "../../crates/fagus-cli/src/memory.rs"]
+#[path = "../../crates/pdfblaze-cli/src/memory.rs"]
 mod memory;
-#[path = "../../crates/fagus-cli/src/merge.rs"]
+#[path = "../../crates/pdfblaze-cli/src/merge.rs"]
 mod merge;
-#[path = "../../crates/fagus-cli/src/request.rs"]
+#[path = "../../crates/pdfblaze-cli/src/request.rs"]
 mod request;
-#[path = "../../crates/fagus-cli/src/sign.rs"]
+#[path = "../../crates/pdfblaze-cli/src/sign.rs"]
 mod sign;
-#[path = "../../crates/fagus-cli/src/worker.rs"]
+#[path = "../../crates/pdfblaze-cli/src/worker.rs"]
 mod worker;
 
-/// The worker runs outside the sandbox here, as `fagus worker --no-sandbox` does: entering it
+/// The worker runs outside the sandbox here, as `pdfblaze worker --no-sandbox` does: entering it
 /// would also shut libFuzzer out of the files it writes. The worker only asks for its status.
 mod sandbox {
     #[derive(Clone, Copy)]
@@ -109,7 +109,7 @@ struct Render {
     factur_x: Option<FacturX>,
     created: Option<Word>,
     /// A memory budget in KiB and a time limit in milliseconds, each at least 1 (the engine's
-    /// limits otherwise, see `fagus_fuzz::LIMITS`).
+    /// limits otherwise, see `pdfblaze_fuzz::LIMITS`).
     limits: Option<(u16, u16)>,
     blobs: Vec<Vec<u8>>,
     /// Other fields, of any value.
@@ -456,8 +456,8 @@ fuzz_target!(|data: &[u8]| {
             stream(&messages)
         }
     };
-    let mut engine = fagus::Engine::new();
-    engine.set_limits(fagus_fuzz::LIMITS);
+    let mut engine = pdfblaze::Engine::new();
+    engine.set_limits(pdfblaze_fuzz::LIMITS);
     // The worker ends with an error on a frame it cannot read; that is how it should end.
     let _ = worker::serve(engine, io::Cursor::new(input), io::sink());
 });

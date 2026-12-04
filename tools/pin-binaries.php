@@ -8,15 +8,15 @@ declare(strict_types=1);
  *     php tools/pin-binaries.php 0.1.0 SHA256SUMS
  *
  * SHA256SUMS is the file of the release (`gh release download v0.1.0 -p SHA256SUMS` fetches it
- * from a draft): one line "<sha256>  fagus-<target>" per binary. The script rewrites
- * php/fagus/src/Internal/Release.php with the version and the sums.
+ * from a draft): one line "<sha256>  pdfblaze-<target>" per binary. The script rewrites
+ * php/pdfblaze/src/Internal/Release.php with the version and the sums.
  *
  * Where the binaries lie next to SHA256SUMS (`gh release download v0.1.0` fetches them all), each
  * must have its sum, and `gh attestation verify` must find that the release workflow of this
  * repository built it; otherwise nothing is pinned. Without the binaries, only the sums are read.
  */
 
-const REPOSITORY = 'nforst/fagus';
+const REPOSITORY = 'sundarshahi/pdfblaze';
 
 const TARGETS = [
     'aarch64-apple-darwin',
@@ -41,7 +41,7 @@ if ($lines === false) {
 }
 $binaries = [];
 foreach ($lines as $line) {
-    if (preg_match('{^([0-9a-f]{64})\s+\*?fagus-([a-z0-9_]+(?:-[a-z0-9_]+)+?)(?:\.exe)?$}', trim($line), $match) === 1) {
+    if (preg_match('{^([0-9a-f]{64})\s+\*?pdfblaze-([a-z0-9_]+(?:-[a-z0-9_]+)+?)(?:\.exe)?$}', trim($line), $match) === 1) {
         $binaries[$match[2]] = $match[1];
     }
 }
@@ -55,7 +55,7 @@ if ($missing !== []) {
 $directory = dirname($sums);
 $verified = 0;
 foreach ($binaries as $target => $sum) {
-    $file = $directory.'/fagus-'.$target.(str_contains($target, 'windows') ? '.exe' : '');
+    $file = $directory.'/pdfblaze-'.$target.(str_contains($target, 'windows') ? '.exe' : '');
     if (! is_file($file)) {
         continue;
     }
@@ -82,7 +82,7 @@ $entries = '';
 foreach ($binaries as $target => $sum) {
     $entries .= "        '{$target}' => '{$sum}',\n";
 }
-$path = dirname(__DIR__).'/php/fagus/src/Internal/Release.php';
+$path = dirname(__DIR__).'/php/pdfblaze/src/Internal/Release.php';
 $source = (string) file_get_contents($path);
 $source = preg_replace("{public const string VERSION = '[^']*';}", "public const string VERSION = '{$version}';", $source, 1, $versions);
 $source = preg_replace('{public const array BINARIES = \[.*?\];}s', "public const array BINARIES = [\n{$entries}    ];", (string) $source, 1, $lists);

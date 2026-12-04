@@ -3,7 +3,7 @@
 //! once plain, once keeping its links and tags (its annotations, destinations and structure tree).
 #![no_main]
 
-use fagus::{Error, Merge};
+use pdfblaze::{Error, Merge};
 use libfuzzer_sys::fuzz_target;
 
 fuzz_target!(|data: &[u8]| {
@@ -17,7 +17,7 @@ fuzz_target!(|data: &[u8]| {
     let merge = Merge::new()
         .add(std::sync::Arc::clone(&pdf))
         .add_pages(pdf, "2,1".parse().expect("pages"))
-        .limits(fagus_fuzz::LIMITS);
+        .limits(pdfblaze_fuzz::LIMITS);
     // Merging may fail for a reason (a PDF that cannot be read, a page it lacks, a budget that
     // ran out, a PDF/UA file without a title to keep the tags of), but never with an internal
     // error, which is a bug.

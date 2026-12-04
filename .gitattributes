@@ -1,4 +1,4 @@
-# Composer installs nforst/fagus from GitHub's archives, which leave out what is marked here: the
+# Composer installs sundarshahi/pdfblaze from GitHub's archives, which leave out what is marked here: the
 # package is the PHP code in php/, without the engine's sources and tests.
 /.github export-ignore
 /art export-ignore
@@ -8,7 +8,7 @@
 /docs export-ignore
 /tests export-ignore
 /tools export-ignore
-/php/fagus/tests export-ignore
+/php/pdfblaze/tests export-ignore
 /php/laravel/tests export-ignore
 /Cargo.toml export-ignore
 /Cargo.lock export-ignore

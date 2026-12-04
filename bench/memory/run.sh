@@ -25,13 +25,13 @@ php=(php -d memory_limit=4G -d error_reporting=0 engine.php)
 
 if [[ $what == all || $what == single ]]; then
   typeset -A engines
-  all="fagus dompdf mpdf browsershot chrome weasyprint"
+  all="pdfblaze dompdf mpdf browsershot chrome weasyprint"
   engines=(
     classic-3 $all
     classic-150 $all
     classic-600 $all
-    modern-3 "fagus chrome weasyprint"
-    modern-150 "fagus chrome weasyprint"
+    modern-3 "pdfblaze chrome weasyprint"
+    modern-150 "pdfblaze chrome weasyprint"
   )
   for i in 1 2 3; do
     for d in classic-3 classic-150 classic-600 modern-3 modern-150; do
@@ -53,7 +53,7 @@ if [[ $what == all || $what == parallel ]]; then
   # PDFs as it takes to run for a few seconds.
   doc=$docs/classic-150.html
   for i in 1 2 3; do
-    for spec in "fagus 4 100" "mpdf 4 15" "dompdf 4 8" "browsershot 4 5" "weasyprint 4 6" "chrome 1 25"; do
+    for spec in "pdfblaze 4 100" "mpdf 4 15" "dompdf 4 8" "browsershot 4 5" "weasyprint 4 6" "chrome 1 25"; do
       set -- ${=spec}
       e=$1 w=$2 n=$3
       case $e in

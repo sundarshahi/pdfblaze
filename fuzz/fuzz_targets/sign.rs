@@ -5,7 +5,7 @@
 
 use std::sync::{Arc, OnceLock};
 
-use fagus::{Date, Error, Sign, Signature};
+use pdfblaze::{Date, Error, Sign, Signature};
 use libfuzzer_sys::fuzz_target;
 
 static SIGNATURE: OnceLock<Signature> = OnceLock::new();
@@ -28,7 +28,7 @@ fuzz_target!(|data: &[u8]| {
     ] {
         let result = Sign::new(Arc::clone(&pdf), signature)
             .time(Date::new(2026, 11, 29, 12, 0, 0))
-            .limits(fagus_fuzz::LIMITS)
+            .limits(pdfblaze_fuzz::LIMITS)
             .write();
         // Signing may fail for a reason (a PDF that cannot be read, a page it lacks, a budget that
         // ran out), but never with an internal error, which is a bug.

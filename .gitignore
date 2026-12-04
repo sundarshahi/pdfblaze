@@ -8,5 +8,5 @@
 /vendor/
 /composer.lock
 /.phpunit.cache/
-/php/fagus/bin/fagus
-/php/fagus/bin/fagus.exe
+/php/pdfblaze/bin/pdfblaze
+/php/pdfblaze/bin/pdfblaze.exe

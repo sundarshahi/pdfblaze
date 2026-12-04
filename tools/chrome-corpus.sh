@@ -1,24 +1,24 @@
 #!/usr/bin/env bash
-# Prints every document of tests/corpus with Chrome and with Fagus, draws both PDFs with Poppler's
+# Prints every document of tests/corpus with Chrome and with Pdfblaze, draws both PDFs with Poppler's
 # pdftoppm at 50 dpi and compares them: a document matches when both have the same number of
 # pages and on no page more than 0.5 % of the pixels differ beyond antialiasing and glyphs a pixel
 # apart. It fails when a document differs that tools/chrome-expectations.txt does not list, and
 # warns about listed documents that match now; the share of matching documents is in the summary.
 # Documents that use print features Chrome lacks (running elements, named strings, cross
-# references, leaders, footnotes, blank pages for left and right page breaks), Fagus' layers,
+# references, leaders, footnotes, blank pages for left and right page breaks), Pdfblaze' layers,
 # TIFF images or web fonts with font-display: optional (which Chrome takes only if they load in
 # time) are not compared. Chrome gets each document's language (LANGUAGE on Linux, --lang
-# elsewhere), as Fagus writes the texts of form controls in it. Chrome on Linux is the reference
+# elsewhere), as Pdfblaze writes the texts of form controls in it. Chrome on Linux is the reference
 # (docs/css.md); on other systems the fonts and so the results differ.
 #
-#   tools/chrome-corpus.sh OUT_DIR [fagus-conformance corpus options]
+#   tools/chrome-corpus.sh OUT_DIR [pdfblaze-conformance corpus options]
 #
 # CHROME names the Chrome binary. Without it, the script downloads Chrome for Testing at the
 # version below (Linux x64 only), checks its SHA-256 and keeps it in target/chrome, and gives
-# Chrome and Fagus the same fixed set of fonts (see set_up_fonts). With CHROME, Fagus renders with
-# tests/fonts and the fonts installed on the machine, as Chrome uses those. FAGUS_CONFORMANCE
+# Chrome and Pdfblaze the same fixed set of fonts (see set_up_fonts). With CHROME, Pdfblaze renders with
+# tests/fonts and the fonts installed on the machine, as Chrome uses those. PDFBLAZE_CONFORMANCE
 # names a harness binary built before (otherwise cargo builds it). The PDFs go to OUT_DIR/chrome and
-# OUT_DIR/fagus, the result of each document to OUT_DIR/results.txt, the summary to
+# OUT_DIR/pdfblaze, the result of each document to OUT_DIR/results.txt, the summary to
 # OUT_DIR/summary.md (and the job summary on GitHub Actions) and the expectations this run would
 # write to OUT_DIR/expectations.txt; --update writes them into tools/chrome-expectations.txt.
 set -euo pipefail
@@ -31,11 +31,11 @@ out=${1:?usage: tools/chrome-corpus.sh OUT_DIR [options]}
 shift
 mkdir -p "$out"
 
-# The fonts Chrome and Fagus both see on Linux: the test fonts, the metric-compatible Liberation
+# The fonts Chrome and Pdfblaze both see on Linux: the test fonts, the metric-compatible Liberation
 # fonts, DejaVu, and one Noto family for each other script of the corpus, from the packages of
 # Ubuntu 24.04 (fonts-liberation2, fonts-dejavu-core, fonts-dejavu-extra, fonts-noto-core,
 # fonts-noto-cjk). A fontconfig configuration of their own (FONTCONFIG_FILE, which Chrome's
-# fontconfig and Fagus read) lists only these, with the system's rules (aliases such as Arial to
+# fontconfig and Pdfblaze read) lists only these, with the system's rules (aliases such as Arial to
 # Liberation Sans), so that both fall back to the same font for a script.
 set_up_fonts() {
   local fonts=$root/target/chrome-fonts names=() files=() name file
@@ -71,7 +71,7 @@ set_up_fonts() {
 CONF
   export FONTCONFIG_FILE=$fonts/fonts.conf
   fc-cache -f > /dev/null 2>&1 || true
-  echo "fonts for Chrome and Fagus:"
+  echo "fonts for Chrome and Pdfblaze:"
   (cd "$fonts/files" && sha256sum ./*)
 }
 
@@ -97,10 +97,10 @@ if [[ -z $chrome ]]; then
   set_up_fonts
 fi
 
-harness=${FAGUS_CONFORMANCE:-}
+harness=${PDFBLAZE_CONFORMANCE:-}
 if [[ -z $harness ]]; then
-  (cd "$root" && cargo build --release --locked -p fagus-testkit)
-  harness=$root/target/release/fagus-conformance
+  (cd "$root" && cargo build --release --locked -p pdfblaze-testkit)
+  harness=$root/target/release/pdfblaze-conformance
 fi
 exec "$harness" corpus --chrome "$chrome" --tests "$root/tests" --out "$out" \
   --expectations "$root/tools/chrome-expectations.txt" ${arguments[@]+"${arguments[@]}"} "$@"

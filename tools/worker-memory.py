@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The memory a `fagus worker` keeps after large documents, as the worker reports it.
+"""The memory a `pdfblaze worker` keeps after large documents, as the worker reports it.
 
 Usage: tools/worker-memory.py [OUT_DIR]
 
@@ -8,11 +8,11 @@ protocol (docs/protocol.md), then the 1-page invoice, then 20 more of the 100-pa
 1-page one again, and prints the resident size the worker reports with each answer: `rss` after
 the document (Linux) and `maxRss`, the peak (Linux and macOS). The size after the 1-page invoice
 that follows the large ones is what a worker keeps; a new worker after the 1-page invoice is the
-baseline. It measures and does not fail. FAGUS names the binary (default target/release/fagus);
+baseline. It measures and does not fail. PDFBLAZE names the binary (default target/release/pdfblaze);
 on GitHub Actions the table goes into the job summary.
 
 Each worker runs twice: as it is, which on Linux with glibc calls `malloc_trim(0)` after each
-document, and with `FAGUS_MALLOC_TRIM=0`, which turns that off. The time is that of a 100-page
+document, and with `PDFBLAZE_MALLOC_TRIM=0`, which turns that off. The time is that of a 100-page
 invoice from the request to the answer, the median of the 20; it includes the trim after the
 document before.
 """
@@ -29,7 +29,7 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-FAGUS = os.environ.get("FAGUS", str(ROOT / "target" / "release" / "fagus"))
+PDFBLAZE = os.environ.get("PDFBLAZE", str(ROOT / "target" / "release" / "pdfblaze"))
 MB = 1 << 20
 
 
@@ -50,13 +50,13 @@ def read_frame(stream) -> tuple[str, dict]:
 # The ways the worker runs: a name and what its environment adds.
 VARIANTS = [
     ("as it is", {}),
-    ("`FAGUS_MALLOC_TRIM=0`", {"FAGUS_MALLOC_TRIM": "0"}),
+    ("`PDFBLAZE_MALLOC_TRIM=0`", {"PDFBLAZE_MALLOC_TRIM": "0"}),
 ]
 
 
 class Worker:
     def __init__(self, env: dict) -> None:
-        self.process = subprocess.Popen([FAGUS, "worker"], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+        self.process = subprocess.Popen([PDFBLAZE, "worker"], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                         env=dict(os.environ, **env))
         kind, _ = read_frame(self.process.stdout)
         assert kind == "H", kind
@@ -82,7 +82,7 @@ def size(header: dict, field: str) -> str:
 
 
 def main() -> int:
-    out = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(tempfile.mkdtemp(prefix="fagus-memory-"))
+    out = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(tempfile.mkdtemp(prefix="pdfblaze-memory-"))
     (out / "fonts").mkdir(parents=True, exist_ok=True)
     for font in ("Inter-Regular.ttf", "Inter-Bold.ttf"):
         shutil.copy(ROOT / "tests" / "fonts" / font, out / "fonts" / font)
