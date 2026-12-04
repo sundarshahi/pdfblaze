@@ -22,9 +22,10 @@ cat invoice.html | pdfblaze render - -o - --root ./assets > invoice.pdf
 ```
 
 On real quote and invoice templates (English, Arabic right to left, Hindi), a one-page document
-takes 20–25 ms and 24–26 MiB, where WeasyPrint takes 0.8–1.3 s and 78–83 MiB; a quote of 500
-rows (31 pages) takes 0.1 s and 45 MiB, where WeasyPrint takes 6.5–7.9 s and 141 MiB (Apple
-silicon, a new process per document).
+takes 19–24 ms and 26–27 MiB, where WeasyPrint takes 0.8–1.3 s and 78–83 MiB; a quote of 500
+rows (31 pages) takes 0.09 s and 42 MiB, where WeasyPrint takes 6.5–7.9 s and 141 MiB, and one of
+2,000 rows (119 pages) 0.3 s and 86 MiB (Apple silicon, a new process per document, peak
+resident memory).
 
 > **Status:** Fagus, which pdfblaze continues, has been stable since its 1.0. It renders real invoices and reports (Quittio's invoice template,
 > Tailwind-style pages) like Chrome prints them, and the CSS coverage keeps growing. Only a major
