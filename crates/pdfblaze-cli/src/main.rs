@@ -500,8 +500,9 @@ impl Output {
 
     /// Replaces the content of the file with the PDF.
     fn write(mut self, pdf: &[u8]) -> std::io::Result<()> {
-        // Not a pipe or a device, such as /dev/stdout.
-        if self.file.metadata()?.is_file() {
+        // Not standard output, a pipe or a device, such as /dev/stdout. (Windows cannot tell
+        // what a pipe is: asking fails.)
+        if self.path != Path::new("-") && self.file.metadata()?.is_file() {
             self.file.set_len(0)?;
         }
         self.file.write_all(pdf)?;
