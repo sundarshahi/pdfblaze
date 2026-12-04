@@ -1,6 +1,6 @@
 THIRD-PARTY NOTICES
 
-pdfblaze (a fork of Fagus by Niklas Forst) is licensed under the MIT license or the Apache License 2.0 (LICENSE-MIT, LICENSE-APACHE).
+pdfblaze is licensed under the MIT license or the Apache License 2.0 (LICENSE-MIT, LICENSE-APACHE).
 The pdfblaze binary also contains the code and data of others listed here, each under its own
 license: parts ported from Chromium and Blink, data of Unicode, a part ported from HarfBuzz, the
 user agent style sheet of the HTML Standard, the font Inter, the hyphenation dictionaries of Chromium, the Rust API of dav1d-rs, and the Rust crates it is built from.
@@ -1938,7 +1938,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 
 ################################################################################
-Rust crates the fagus binary is built from
+Rust crates the pdfblaze binary is built from
 ################################################################################
 ================================================================================
 Apache License 2.0, used by:

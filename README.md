@@ -11,10 +11,6 @@
 HTML and CSS to PDF, without a browser. One small native binary: Rust, no Chrome, no Python, no
 network.
 
-pdfblaze is a fork of [Fagus](https://github.com/nforst/fagus) by Niklas Forst (MIT OR Apache-2.0),
-taken at Fagus 1.3.0 plus the commits on its `main` up to 2026-12-04. Everything Fagus does is
-here; [NOTICE](NOTICE) lists what pdfblaze changed.
-
 ```sh
 pdfblaze render invoice.html -o invoice.pdf
 # or as a pipe, from any language:
@@ -27,7 +23,7 @@ rows (31 pages) takes 0.09 s and 42 MiB, where WeasyPrint takes 6.5–7.9 s and 
 2,000 rows (119 pages) 0.3 s and 86 MiB (Apple silicon, a new process per document, peak
 resident memory).
 
-> **Status:** Fagus, which pdfblaze continues, has been stable since its 1.0. It renders real invoices and reports (Quittio's invoice template,
+> **Status:** stable since 1.0. It renders real invoices and reports (Quittio's invoice template,
 > Tailwind-style pages) like Chrome prints them, and the CSS coverage keeps growing. Only a major
 > release changes the API; [Stability](https://github.com/sundarshahi/pdfblaze/blob/main/docs/stability.md) says what is
 > covered and how deprecations work. Design decisions are recorded in [docs/adr](https://github.com/sundarshahi/pdfblaze/tree/main/docs/adr).

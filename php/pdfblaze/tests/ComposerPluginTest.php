@@ -130,7 +130,7 @@ final class ComposerPluginTest extends TestCase
     public function it_warns_that_a_development_version_gets_the_binary_of_the_last_release(): void
     {
         $this->release();
-        $warning = '/pdfblaze: nforst\/pdfblaze is installed as a development version \(dev-main\)\. The binary is the one of release \d+\.\d+\.\d+ and may not know what the branch added\./';
+        $warning = '/pdfblaze: sundarshahi\/pdfblaze is installed as a development version \(dev-main\)\. The binary is the one of release \d+\.\d+\.\d+ and may not know what the branch added\./';
 
         // Also if strict: the binary is there and checked.
         foreach ([[], ['PDFBLAZE_INSTALL_STRICT' => '1']] as $environment) {

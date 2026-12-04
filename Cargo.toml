@@ -9,7 +9,7 @@ rust-version = "1.97"
 license = "MIT OR Apache-2.0"
 # Used as a Git dependency (docs/rust.md), not from crates.io.
 publish = false
-authors = ["pdfblaze contributors", "Niklas Forst (Fagus)"]
+authors = ["pdfblaze contributors", "Niklas Forst"]
 repository = "https://github.com/sundarshahi/pdfblaze"
 homepage = "https://github.com/sundarshahi/pdfblaze"
 description = "HTML and CSS to PDF, without a browser"

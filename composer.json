@@ -24,8 +24,10 @@
     },
     "authors": [
         {
-            "name": "Niklas Forst",
-            "homepage": "https://github.com/nforst"
+            "name": "pdfblaze contributors"
+        },
+        {
+            "name": "Niklas Forst"
         }
     ],
     "require": {
