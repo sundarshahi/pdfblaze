@@ -19,6 +19,11 @@ own, kept as its history.
 - The project is renamed pdfblaze: the binary `pdfblaze`, the crates `pdfblaze-*`, the PHP package
   `sundarshahi/pdfblaze` (namespace `Pdfblaze\`), the environment variables `PDFBLAZE_*` and the
   CSS extensions `-pdfblaze-*`. Documents that use `-fagus-*` properties need them renamed.
+- Long tables take less memory: the lists of fragments are shrunk to fit as they are made, and
+  the tables laid out are let go once the pages are, so that the positioned boxes and margin boxes
+  laid out after change the pages in place rather than copy them. The heap of a 2,000-row invoice
+  peaks at 47.5 MB rather than 65.0 MB in layout; `tests/memory.rs` holds a 600-row table to its
+  peak.
 
 ## [Fagus, unreleased at the fork]
 

@@ -92,7 +92,9 @@ impl fmt::Debug for Children {
 }
 
 impl From<Vec<Fragment>> for Children {
-    fn from(children: Vec<Fragment>) -> Self {
+    fn from(mut children: Vec<Fragment>) -> Self {
+        // Lists are built by pushing, which leaves room to spare; the pages keep them to the end.
+        children.shrink_to_fit();
         Self((!children.is_empty()).then(|| Arc::new(children)))
     }
 }

@@ -1298,6 +1298,10 @@ pub fn paginate(
             _ => break,
         }
     }
+    // The tables laid out share their fragments with the pages: dropped now, the passes below
+    // change those fragments in place rather than copying them first. (A table laid out again
+    // below, in a positioned box, is laid out afresh.)
+    layouter.table_cache.borrow_mut().clear();
     // Positioned boxes are laid out once all pages are, when it is known where the fixed boxes
     // have their static positions.
     let areas: Vec<Rect> = logical
