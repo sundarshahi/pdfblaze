@@ -233,3 +233,52 @@ fn replaced_flex_items_have_minimums_through_their_ratio() {
         );
     }
 }
+
+#[test]
+fn flex_rows_size_ratios_on_the_box_they_belong_to() {
+    use crate::{Image, ImageFormat, Images};
+    use std::sync::Arc;
+    // A 3:1 image with `box-sizing: border-box`, a height of 56px and 6px of padding: its own
+    // ratio sizes the content box (44 × 3 + 12 = 144), as does `aspect-ratio: auto <ratio>`,
+    // which an image's own ratio overrides; only a plain `aspect-ratio` sizes the border box
+    // (56 × 2 = 112). The same for boxes that are not replaced (Chrome 157).
+    let html = "<!DOCTYPE html><style>body { margin: 0; font: 12px/16px Inter }
+          .row { display: flex; align-items: center }
+          .row > * { box-sizing: border-box; height: 56px; padding: 6px; flex: none }</style>
+        <div class=row><img class=natural src=logo.png></div>
+        <div class=row><img class=auto-ratio style='aspect-ratio: auto 2' src=logo.png></div>
+        <div class=row><img class=ratio style='aspect-ratio: 2' src=logo.png></div>
+        <div class=row><div class=box-auto-ratio style='aspect-ratio: auto 2'></div></div>
+        <div class=row><div class=box-ratio style='aspect-ratio: 2'></div></div>";
+    let (document, pages) = super::render_document_with(html, |_| {
+        let mut images = Images::default();
+        images.insert(
+            "logo.png",
+            Arc::new(Image {
+                data: Arc::new(Vec::new()),
+                format: ImageFormat::Png,
+                width: 360.0,
+                height: 120.0,
+                natural: (true, true),
+                ratio: Some(3.0),
+                inline: false,
+                orientation: 1,
+                filters: Arc::from([]),
+                pad: 0,
+            }),
+        );
+        images
+    });
+    let width = |class| {
+        find(&pages[0], &document, class)
+            .expect(class)
+            .2
+            .rect
+            .width
+            .to_px()
+    };
+    assert_eq!(
+        ["natural", "auto-ratio", "ratio", "box-auto-ratio", "box-ratio"].map(width),
+        [144.0, 144.0, 112.0, 100.0, 112.0]
+    );
+}

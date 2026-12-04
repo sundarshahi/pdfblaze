@@ -1685,7 +1685,7 @@ dependencies = [
 
 [[package]]
 name = "pdfblaze"
-version = "1.4.0"
+version = "1.4.1"
 dependencies = [
  "flate2",
  "hayro-syntax",
@@ -1704,7 +1704,7 @@ dependencies = [
 
 [[package]]
 name = "pdfblaze-cli"
-version = "1.4.0"
+version = "1.4.1"
 dependencies = [
  "anyhow",
  "clap",
@@ -1721,7 +1721,7 @@ dependencies = [
 
 [[package]]
 name = "pdfblaze-css"
-version = "1.4.0"
+version = "1.4.1"
 dependencies = [
  "cssparser",
  "lightningcss",
@@ -1734,7 +1734,7 @@ dependencies = [
 
 [[package]]
 name = "pdfblaze-dom"
-version = "1.4.0"
+version = "1.4.1"
 dependencies = [
  "html5ever",
  "markup5ever",
@@ -1744,7 +1744,7 @@ dependencies = [
 
 [[package]]
 name = "pdfblaze-ffi"
-version = "1.4.0"
+version = "1.4.1"
 dependencies = [
  "pdfblaze",
  "rayon",
@@ -1754,7 +1754,7 @@ dependencies = [
 
 [[package]]
 name = "pdfblaze-invariants"
-version = "1.4.0"
+version = "1.4.1"
 dependencies = [
  "pdfblaze",
  "pdfblaze-dom",
@@ -1763,7 +1763,7 @@ dependencies = [
 
 [[package]]
 name = "pdfblaze-layout"
-version = "1.4.0"
+version = "1.4.1"
 dependencies = [
  "imagesize",
  "libm",
@@ -1779,7 +1779,7 @@ dependencies = [
 
 [[package]]
 name = "pdfblaze-paint"
-version = "1.4.0"
+version = "1.4.1"
 dependencies = [
  "libm",
  "pdfblaze-css",
@@ -1792,7 +1792,7 @@ dependencies = [
 
 [[package]]
 name = "pdfblaze-pdf"
-version = "1.4.0"
+version = "1.4.1"
 dependencies = [
  "aes",
  "cbc",
@@ -1838,7 +1838,7 @@ dependencies = [
 
 [[package]]
 name = "pdfblaze-style"
-version = "1.4.0"
+version = "1.4.1"
 dependencies = [
  "libm",
  "lightningcss",
@@ -1850,7 +1850,7 @@ dependencies = [
 
 [[package]]
 name = "pdfblaze-testkit"
-version = "1.4.0"
+version = "1.4.1"
 dependencies = [
  "anyhow",
  "clap",
@@ -1863,7 +1863,7 @@ dependencies = [
 
 [[package]]
 name = "pdfblaze-text"
-version = "1.4.0"
+version = "1.4.1"
 dependencies = [
  "brotli-decompressor",
  "fontconfig-parser",

@@ -5,6 +5,22 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+## [1.4.1] - 2026-12-05
+
+### Fixed
+
+- An image that is a flex item of a row, with `box-sizing: border-box`, padding and a height,
+  is as wide as in Chrome: its own width-to-height ratio sizes its content box, not its border
+  box, so a 3:1 logo 56 px high with 6 px of padding is 144 px wide rather than 168 px. Its own
+  ratio also wins over `aspect-ratio: auto <ratio>`, which sizes the content box of flex items
+  that are not images as well.
+
+### Added
+
+- A guide to using pdfblaze on a server ([server.md](docs/server.md)): installing on Linux and in
+  Docker, calling it from Ruby, Python, Node and Go, a pool of workers, limits and a checklist
+  before going live; and clients of the worker for Ruby and Python in `examples/`, one file each.
+
 ## [1.4.0] - 2026-12-04
 
 pdfblaze is the engine alone: the `pdfblaze` binary, used from any language through standard input
@@ -263,5 +279,6 @@ The first release: a native engine that turns HTML and CSS into PDF the way Chro
 - No network access and no scripts: resources come only from `data:` URLs, the caller and files inside the document's root directory.
 - Limits on nesting, grids, frames, images and the size of substituted values, so that hostile documents render in bounded time and memory, and a panic becomes an error instead of ending the caller. The engine has no `unsafe` code of its own.
 
-[Unreleased]: https://github.com/sundarshahi/pdfblaze/compare/v1.4.0...HEAD
+[Unreleased]: https://github.com/sundarshahi/pdfblaze/compare/v1.4.1...HEAD
+[1.4.1]: https://github.com/sundarshahi/pdfblaze/compare/v1.4.0...v1.4.1
 [1.4.0]: https://github.com/sundarshahi/pdfblaze/releases/tag/v1.4.0

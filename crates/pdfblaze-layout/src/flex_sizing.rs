@@ -134,11 +134,14 @@ impl Layouter<'_> {
     ) -> FlexLength {
         let style = &self.tree.get(child).style;
         let replaced = matches!(self.tree.get(child).kind, BoxKind::Replaced { .. });
-        // A ratio turns a definite cross size into a width (CSS Flexbox 1, §9.2 step 3B).
+        // A ratio turns a definite cross size into a width (CSS Flexbox 1, §9.2 step 3B). An
+        // image's own ratio wins over `aspect-ratio: auto <ratio>`, and both size the content
+        // box; only a plain `aspect-ratio` follows `box-sizing` (CSS Box Sizing 4, §5.1).
         let ratio = match &self.tree.get(child).kind {
-            BoxKind::Replaced { image, .. } => style
-                .aspect_ratio
-                .or_else(|| image.as_ref().and_then(|image| image.ratio)),
+            BoxKind::Replaced { image, .. } if style.aspect_ratio_auto => image
+                .as_ref()
+                .and_then(|image| image.ratio)
+                .or(style.aspect_ratio),
             _ => style.aspect_ratio,
         }
         .filter(|ratio| *ratio > 0.0);
@@ -146,7 +149,7 @@ impl Layouter<'_> {
             let model = self.box_model(style, width, Some(Au::ZERO));
             let frame_y =
                 model.border[TOP] + model.border[BOTTOM] + model.padding[TOP] + model.padding[BOTTOM];
-            if style.box_sizing == BoxSizing::BorderBox {
+            if crate::ratio::ratio_sizing(style) == BoxSizing::BorderBox {
                 let (left, right) = self.flex_margins(style, width);
                 let frame_x = frame - left - right;
                 (Au::from_px((cross + frame_y).to_px() * ratio)).max(frame_x) - frame_x + frame

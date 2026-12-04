@@ -30,7 +30,7 @@ Every [release](https://github.com/sundarshahi/pdfblaze/releases) has one binary
 platform. On a Linux server, pick the one for its processor and check it against `SHA256SUMS`:
 
 ```sh
-VERSION=1.4.0
+VERSION=1.4.1
 case "$(uname -m)" in
   x86_64)        ARCH=x86_64 ;;
   aarch64|arm64) ARCH=aarch64 ;;   # AWS Graviton, Ampere
@@ -56,7 +56,7 @@ works for `linux/amd64` and `linux/arm64` builds alike:
 ```dockerfile
 FROM debian:bookworm-slim AS pdfblaze
 ARG TARGETARCH
-ARG PDFBLAZE_VERSION=1.4.0
+ARG PDFBLAZE_VERSION=1.4.1
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl \
  && case "$TARGETARCH" in amd64) ARCH=x86_64 ;; arm64) ARCH=aarch64 ;; *) exit 1 ;; esac \
  && BASE=https://github.com/sundarshahi/pdfblaze/releases/download/v$PDFBLAZE_VERSION \
