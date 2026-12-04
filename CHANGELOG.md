@@ -5,8 +5,10 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
-pdfblaze starts here, as a fork of Fagus at commit 86a9d61; the entries below this one are Fagus's
-own, kept as its history.
+## [1.4.0] - 2026-12-04
+
+pdfblaze starts here, as a fork of Fagus at commit 86a9d61. 1.4.0 holds what Fagus had on its
+`main` after 1.3.0 (the next section) and the changes below.
 
 ### Added
 
@@ -31,7 +33,7 @@ own, kept as its history.
 
   `tests/memory.rs` holds a 600-row table to its heap peak.
 
-## [Fagus, unreleased at the fork]
+## [Fagus after 1.3.0, released in pdfblaze 1.4.0]
 
 ### Added
 
@@ -268,7 +270,8 @@ The first release: a native engine that turns HTML and CSS into PDF the way Chro
 - No network access and no scripts: resources come only from `data:` URLs, the caller and files inside the document's root directory.
 - Limits on nesting, grids, frames, images and the size of substituted values, so that hostile documents render in bounded time and memory, and a panic becomes an error instead of ending the caller. The engine has no `unsafe` code of its own.
 
-[Unreleased]: https://github.com/nforst/fagus/compare/v1.3.0...HEAD
+[Unreleased]: https://github.com/sundarshahi/pdfblaze/compare/v1.4.0...HEAD
+[1.4.0]: https://github.com/sundarshahi/pdfblaze/releases/tag/v1.4.0
 [1.3.0]: https://github.com/nforst/fagus/compare/v1.2.1...v1.3.0
 [1.2.1]: https://github.com/nforst/fagus/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/nforst/fagus/compare/v1.1.1...v1.2.0
