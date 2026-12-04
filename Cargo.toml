@@ -158,7 +158,7 @@ trivially_copy_pass_by_ref = "allow"
 unused_self = "allow"
 
 [profile.release]
-lto = "thin"
+lto = "fat"
 codegen-units = 1
 panic = "unwind"
 
