@@ -1891,8 +1891,13 @@ impl Inner {
                     .unwrap_or_else(PoisonError::into_inner)
                     .get(&key);
                 let face = cached.or_else(|| {
-                    let data = pdfblaze_text::unpack(data.to_vec()).ok()?;
-                    let face = Arc::new(Face::from_rule(Arc::new(data), 0, &descriptors)?);
+                    // A TrueType or OpenType file is the face as it is, shared with the file read.
+                    let data = if data.starts_with(b"wOFF") || data.starts_with(b"wOF2") {
+                        Arc::new(pdfblaze_text::unpack(data.to_vec()).ok()?)
+                    } else {
+                        data
+                    };
+                    let face = Arc::new(Face::from_rule(data, 0, &descriptors)?);
                     self.document_faces
                         .lock()
                         .unwrap_or_else(PoisonError::into_inner)
@@ -4122,6 +4127,21 @@ mod tests {
             .render_with_diagnostics(&document)
             .expect_err("not PDF/A-2");
         assert_eq!(failure.diagnostics.len(), 1, "{:?}", failure.diagnostics);
+    }
+
+    /// A TrueType file of an `@font-face` rule is the face's data as it is, not a copy of it.
+    #[test]
+    fn holds_a_web_font_file_once() {
+        let font = concat!(env!("CARGO_MANIFEST_DIR"), "/../../tests/fonts/Inter-Regular.ttf");
+        let document = Document::html(
+            "<style>@font-face{font-family:Web;src:url(web.ttf)}</style><p style='font-family:Web'>x",
+        )
+        .resource("web.ttf", std::fs::read(font).expect("font"));
+        let engine = engine();
+        engine.render(&document).expect("rendered");
+        let faces = engine.inner.document_faces.lock().expect("not poisoned");
+        let face = faces.faces.values().next().expect("the web font's face");
+        assert!(Arc::ptr_eq(&face.data, &document.resources["web.ttf"]));
     }
 
     #[test]
