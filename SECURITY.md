@@ -22,7 +22,7 @@ After a new major version, the table reads like this, for example after 2.0.0 an
 
 ## Reporting a vulnerability
 
-Please do not open a public issue. Report it privately through GitHub: [report a vulnerability](https://github.com/sundarshahi/pdfblaze/security/advisories/new) (the *Security* tab of the repository). If you cannot use GitHub, send the report to kontakt@niklasforst.de.
+Please do not open a public issue. Report it privately through GitHub: [report a vulnerability](https://github.com/sundarshahi/pdfblaze/security/advisories/new) (the *Security* tab of the repository, then *Report a vulnerability*). This is the only channel for security reports.
 
 Include a description, the affected version and, if possible, a document that reproduces the problem. You will get an answer within a week. Once a fix is released, the report is published as a security advisory, crediting you if you wish.
 
