@@ -13,6 +13,9 @@ pub(crate) const PROTOCOL: u32 = 1;
 
 /// The largest frame accepted.
 const MAX_FRAME: usize = 1 << 30;
+/// The most data blocks a frame may have: more than any request needs, few enough that their
+/// lengths cannot make the worker take many times the frame in memory.
+const MAX_BLOBS: usize = 65_536;
 
 const HELLO: u8 = b'H';
 const RENDER: u8 = b'R';
@@ -85,14 +88,19 @@ impl<R: Read, W: Write> Channel<R, W> {
             .ok_or_else(|| invalid("a header longer than its frame"))?;
         let header: Value = serde_json::from_slice(&body[5..header_end])
             .map_err(|error| invalid(&format!("a header that is not JSON: {error}")))?;
-        let mut blobs = Vec::new();
-        let mut offset = header_end;
-        for length in header
+        let lengths = header
             .get("blobs")
             .and_then(Value::as_array)
-            .into_iter()
-            .flatten()
-        {
+            .map_or(&[][..], Vec::as_slice);
+        if lengths.len() > MAX_BLOBS {
+            return Err(invalid(&format!(
+                "{} data blocks, more than {MAX_BLOBS}",
+                lengths.len()
+            )));
+        }
+        let mut blobs = Vec::with_capacity(lengths.len());
+        let mut offset = header_end;
+        for length in lengths {
             let length = length
                 .as_u64()
                 .and_then(|length| usize::try_from(length).ok())
@@ -354,6 +362,21 @@ mod tests {
         fn flush(&mut self) -> io::Result<()> {
             Ok(())
         }
+    }
+
+    #[test]
+    fn refuses_frames_with_too_many_data_blocks() {
+        let input = frame(RENDER, &json!({ "id": 1, "blobs": vec![0; MAX_BLOBS + 1] }), &[]);
+        let Err(error) = Channel::new(&input[..], io::sink()).read() else {
+            panic!("refused");
+        };
+        assert!(error.to_string().contains("more than 65536"), "{error}");
+        let input = frame(RENDER, &json!({ "id": 1, "blobs": vec![0; MAX_BLOBS] }), &[]);
+        let frame = Channel::new(&input[..], io::sink())
+            .read()
+            .expect("read")
+            .expect("a frame");
+        assert_eq!(frame.blobs.len(), MAX_BLOBS);
     }
 
     #[test]

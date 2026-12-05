@@ -88,7 +88,8 @@ These are known and not fixed in the engine; deploy accordingly:
 - **The budget is an estimate.** The memory budget counts the large parts of a document, not
   what the process takes: the engine's own fonts and caches, smaller allocations and what the
   allocator keeps come on top, and a few steps run to their end before the clock is looked at
-  again (parsing the markup, writing and compressing the PDF). Set the budget to what the
+  again (parsing the markup, writing and compressing the PDF). On documents made to be slow,
+  plan for these steps to run several times past the time limit before it ends them. Set the budget to what the
   process can spare, and still give the process limits of its own: `--memory-limit` and
   `--cpu-limit` on Linux, a container's memory limit, a timeout in the caller. A worker that
   runs out of memory is ended by the system; the caller starts a new one for the next

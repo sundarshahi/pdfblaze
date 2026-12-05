@@ -436,8 +436,10 @@ open, the process gives up all of that, as far as the kernel allows:
   sockets and signalling other processes.
 - **System calls** (seccomp): the calls of networking (`socket`, `connect`, …), of starting
   programs and processes (`execve`, `fork`, `clone` without a thread), of reading other
-  processes (`ptrace`, `process_vm_readv`) and of kernel interfaces that rendering never uses
-  (`io_uring`, `bpf`, `mount`, `unshare`, `keyctl`, modules, …) fail with `EPERM`. This is a list
+  processes (`ptrace`, `process_vm_readv`), signals to any process but pdfblaze's own (`kill`,
+  `tgkill` and the like, on every kernel), typing into the terminal it was started from
+  (`ioctl` `TIOCSTI`) and kernel interfaces that rendering never uses (`io_uring`, `bpf`,
+  `mount`, `unshare`, `keyctl`, modules, …) fail with `EPERM`. This is a list
   of what is refused, not of what is allowed, so that it holds with glibc, musl and new Rust
   releases alike.
 

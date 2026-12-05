@@ -306,7 +306,7 @@ fn page_links<'a>(
                 // A URI longer than any browser takes is no link.
                 Some(b"URI") => action
                     .get::<hayro_syntax::object::String<'_>>(b"URI")
-                    .filter(|uri| uri.as_bytes().len() <= MAX_URI)
+                    .filter(|uri| uri.as_bytes().len() <= MAX_URI && safe_uri(uri.as_bytes()))
                     .map(|uri| {
                         let mut value = String::from("/A<</S/URI/URI");
                         objects::string(&mut value, uri.as_bytes());
@@ -466,4 +466,15 @@ fn collect<'a>(
             collect(pdf, &kid, depth, visited, out);
         }
     }
+}
+
+/// Whether a URI of an input PDF may stay a link: one with a scheme that `render` writes too
+/// (`http`, `https`, `mailto`, `tel`, `ftp`). Others (`javascript:`, `file:`) and URIs without a
+/// scheme are left out, so that a merged file carries no link pdfblaze would not write.
+fn safe_uri(uri: &[u8]) -> bool {
+    let Some(colon) = uri.iter().position(|&byte| byte == b':') else {
+        return false;
+    };
+    let scheme = uri[..colon].to_ascii_lowercase();
+    matches!(&scheme[..], b"http" | b"https" | b"mailto" | b"tel" | b"ftp")
 }

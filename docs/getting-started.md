@@ -26,7 +26,7 @@ platform, with the SHA-256 of each in `SHA256SUMS`. Download the one for your pl
 and put it on the `PATH`:
 
 ```sh
-gh release download v1.4.2 -R sundarshahi/pdfblaze -p pdfblaze-x86_64-unknown-linux-gnu -p SHA256SUMS
+gh release download v1.4.3 -R sundarshahi/pdfblaze -p pdfblaze-x86_64-unknown-linux-gnu -p SHA256SUMS
 sha256sum --check --ignore-missing SHA256SUMS
 install -m 755 pdfblaze-x86_64-unknown-linux-gnu /usr/local/bin/pdfblaze
 pdfblaze --version

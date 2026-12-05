@@ -18,8 +18,9 @@ Every message is a frame:
 | … | data blocks, one after another |
 
 The header's `blobs` array lists the lengths of the data blocks that follow it; frames without
-data have no `blobs`. Data travels as raw bytes, never base64. Frames are at most 1 GiB. A frame
-the worker cannot read (too long, a header that is not JSON, data blocks longer than the frame)
+data have no `blobs`. Data travels as raw bytes, never base64. Frames are at most 1 GiB, with at
+most 65,536 data blocks. A frame the worker cannot read (too long, a header that is not JSON, more
+data blocks than that, data blocks longer than the frame)
 ends the worker with exit code 1 and the reason on its error output.
 
 ## Messages

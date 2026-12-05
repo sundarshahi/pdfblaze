@@ -5,6 +5,23 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+## [1.4.3] - 2026-12-05
+
+### Security
+
+- `pdfblaze merge --keep-links` keeps only links that `render` would write too (`http`, `https`,
+  `mailto`, `tel`, `ftp`): a `javascript:` or `file:` link of an input PDF is left out.
+- The worker refuses a frame with more than 65,536 data blocks, whose lengths alone could make
+  it take many times the frame in memory ([protocol.md](docs/protocol.md)).
+- The Linux sandbox refuses signals to any process but pdfblaze's own (`kill`, `tgkill`,
+  `rt_sigqueueinfo` and the like, also on kernels without Landlock's signal scoping), and typing
+  into the terminal pdfblaze was started from (`ioctl` `TIOCSTI`, `TIOCLINUX`).
+
+### Changed
+
+- [SECURITY.md](SECURITY.md) says that parsing and writing can run several times past the time
+  limit on documents made to be slow.
+
 ## [1.4.2] - 2026-12-05
 
 ### Security
@@ -309,7 +326,8 @@ The first release: a native engine that turns HTML and CSS into PDF the way Chro
 - No network access and no scripts: resources come only from `data:` URLs, the caller and files inside the document's root directory.
 - Limits on nesting, grids, frames, images and the size of substituted values, so that hostile documents render in bounded time and memory, and a panic becomes an error instead of ending the caller. The engine has no `unsafe` code of its own.
 
-[Unreleased]: https://github.com/sundarshahi/pdfblaze/compare/v1.4.2...HEAD
+[Unreleased]: https://github.com/sundarshahi/pdfblaze/compare/v1.4.3...HEAD
+[1.4.3]: https://github.com/sundarshahi/pdfblaze/compare/v1.4.2...v1.4.3
 [1.4.2]: https://github.com/sundarshahi/pdfblaze/compare/v1.4.1...v1.4.2
 [1.4.1]: https://github.com/sundarshahi/pdfblaze/compare/v1.4.0...v1.4.1
 [1.4.0]: https://github.com/sundarshahi/pdfblaze/releases/tag/v1.4.0

@@ -18,11 +18,11 @@ with `rev`:
 
 ```toml
 [dependencies]
-pdfblaze = { git = "https://github.com/sundarshahi/pdfblaze", tag = "v1.4.2" }
+pdfblaze = { git = "https://github.com/sundarshahi/pdfblaze", tag = "v1.4.3" }
 
 # Needed for PDFs that come from users (images, merge): see below.
 [patch.crates-io]
-hayro-syntax = { git = "https://github.com/sundarshahi/pdfblaze", tag = "v1.4.2" }
+hayro-syntax = { git = "https://github.com/sundarshahi/pdfblaze", tag = "v1.4.3" }
 ```
 
 The `[patch.crates-io]` line gives your build the copy of hayro-syntax in pdfblaze's `vendor/`,

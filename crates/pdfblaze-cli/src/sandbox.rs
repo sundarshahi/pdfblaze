@@ -177,6 +177,11 @@ mod imp {
             libc::SYS_process_vm_readv,
             libc::SYS_process_vm_writev,
             libc::SYS_pidfd_getfd,
+            // Signals that could reach another process: `kill` and the like are refused below
+            // unless they are for this process; these take a thread or a pidfd that cannot be
+            // checked, and nothing in pdfblaze sends them.
+            libc::SYS_tkill,
+            libc::SYS_pidfd_send_signal,
             // Kernel interfaces that rendering never uses, which widen what an attacker reaches
             // (io_uring would also run calls past this filter).
             libc::SYS_io_uring_setup,
@@ -246,6 +251,56 @@ mod imp {
                 0,
             )?])?],
         );
+        // Signals only for this process, never for the caller that started it (or `0`, its process
+        // group) or other processes of the same user.
+        let own = u64::from(std::process::id());
+        let other_process = || -> Result<Vec<SeccompRule>, seccompiler::Error> {
+            Ok(vec![SeccompRule::new(vec![SeccompCondition::new(
+                0,
+                SeccompCmpArgLen::Dword,
+                SeccompCmpOp::Ne,
+                own,
+            )?])?])
+        };
+        // No typing into the terminal the process was started from (`TIOCSTI`) or the console's
+        // own requests (`TIOCLINUX`). The kernel reads an ioctl's request as 32 bits.
+        #[allow(
+            clippy::unnecessary_cast,
+            reason = "the requests are a c_ulong with glibc, a c_int with musl"
+        )]
+        let terminal = || -> Result<Vec<SeccompRule>, seccompiler::Error> {
+            [libc::TIOCSTI as u64, libc::TIOCLINUX as u64]
+                .into_iter()
+                .map(|request| {
+                    Ok(SeccompRule::new(vec![SeccompCondition::new(
+                        1,
+                        SeccompCmpArgLen::Dword,
+                        SeccompCmpOp::Eq,
+                        request,
+                    )?])?)
+                })
+                .collect()
+        };
+        let signals = [
+            libc::SYS_kill,
+            libc::SYS_tgkill,
+            libc::SYS_rt_sigqueueinfo,
+            libc::SYS_rt_tgsigqueueinfo,
+        ];
+        for call in signals {
+            rules.insert(call, other_process()?);
+        }
+        rules.insert(libc::SYS_ioctl, terminal()?);
+        // The same through the x32 interface (ioctl 514, rt_sigqueueinfo 524,
+        // rt_tgsigqueueinfo 536 there).
+        #[cfg(target_arch = "x86_64")]
+        {
+            for call in [libc::SYS_kill, libc::SYS_tgkill, 524, 536] {
+                rules.insert(call | X32, other_process()?);
+            }
+            let ioctl: i64 = 514;
+            rules.insert(ioctl | X32, terminal()?);
+        }
         let refuse: BpfProgram = SeccompFilter::new(
             rules,
             SeccompAction::Allow,
@@ -351,6 +406,60 @@ mod tests {
             refused(std::net::UdpSocket::bind(("127.0.0.1", 0)).map(drop));
             refused(std::os::unix::net::UnixDatagram::unbound().map(drop));
             refused(std::os::unix::net::UnixStream::pair().map(drop));
+        });
+    }
+
+    #[test]
+    #[allow(
+        unsafe_code,
+        reason = "the system calls the filter checks have no safe wrapper"
+    )]
+    fn signals_only_its_own_process() {
+        sandboxed(Policy::default(), |_| {
+            let own = std::process::id() as libc::pid_t;
+            let errno = || std::io::Error::last_os_error().raw_os_error();
+            // Signal 0 only checks that the signal could be sent.
+            // SAFETY: plain system calls with integer arguments.
+            unsafe {
+                assert_eq!(libc::kill(own, 0), 0, "{:?}", errno());
+                assert_eq!(
+                    libc::syscall(libc::SYS_tgkill, own, libc::gettid(), 0),
+                    0,
+                    "{:?}",
+                    errno()
+                );
+                for pid in [libc::getppid(), 0, -1, 1] {
+                    assert_eq!(libc::kill(pid, 0), -1, "kill({pid})");
+                    assert_eq!(errno(), Some(libc::EPERM), "kill({pid})");
+                }
+                assert_eq!(
+                    libc::syscall(libc::SYS_tgkill, libc::getppid(), libc::getppid(), 0),
+                    -1
+                );
+                assert_eq!(errno(), Some(libc::EPERM));
+                assert_eq!(libc::syscall(libc::SYS_tkill, libc::gettid(), 0), -1);
+                assert_eq!(errno(), Some(libc::EPERM));
+            }
+        });
+    }
+
+    #[test]
+    #[allow(
+        unsafe_code,
+        reason = "the system calls the filter checks have no safe wrapper"
+    )]
+    fn refuses_to_type_into_the_terminal() {
+        sandboxed(Policy::default(), |_| {
+            let character: libc::c_char = b'x' as libc::c_char;
+            // SAFETY: TIOCSTI reads one byte at the pointer; FIONREAD writes an int.
+            unsafe {
+                assert_eq!(libc::ioctl(2, libc::TIOCSTI, &character), -1);
+                assert_eq!(std::io::Error::last_os_error().raw_os_error(), Some(libc::EPERM));
+                // Other requests pass (on a pipe or a file, whatever the kernel answers).
+                let mut available: libc::c_int = 0;
+                libc::ioctl(0, libc::FIONREAD, &mut available);
+                assert_ne!(std::io::Error::last_os_error().raw_os_error(), Some(libc::EPERM));
+            }
         });
     }
 

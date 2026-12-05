@@ -871,6 +871,36 @@ fn links(pdf: &[u8]) -> Vec<Vec<(Vec<f32>, String)>> {
 }
 
 #[test]
+fn leaves_out_links_with_schemes_render_does_not_write() {
+    let link = |y: u32, uri: &str| {
+        format!(
+            "<< /Type /Annot /Subtype /Link /Rect [20 {y} 100 {}] /A << /S /URI /URI ({uri}) >> >>",
+            y + 20
+        )
+    };
+    let pdf = handmade(&[
+        "<< /Type /Catalog /Pages 2 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 200 300] \
+         /Resources << /Font << /F1 10 0 R >> >> >>",
+        "<< /Type /Page /Parent 2 0 R /Contents 11 0 R /Annots [4 0 R 5 0 R 6 0 R 7 0 R 8 0 R 9 0 R] >>",
+        &link(20, "javascript:app.alert\\(1\\)"),
+        &link(50, "file:///C:/Windows/System32/calc.exe"),
+        &link(80, "JavaScript:void\\(0\\)"),
+        &link(110, " javascript:x"),
+        &link(140, "HTTPS://example.com/"),
+        &link(170, "mailto:billing@example.com"),
+        "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+        &text_stream("Links"),
+    ]);
+    let pdf = merged(&Merge::new().add(pdf).keep_links(true));
+    let targets: Vec<String> = links(&pdf)[0].iter().map(|(_, target)| target.clone()).collect();
+    assert_eq!(
+        targets,
+        ["uri:HTTPS://example.com/", "uri:mailto:billing@example.com"]
+    );
+}
+
+#[test]
 fn keeps_links_to_web_addresses_and_to_pages_it_takes() {
     let pdf = merged(&Merge::new().add(linked()).keep_links(true));
     let uri = (
