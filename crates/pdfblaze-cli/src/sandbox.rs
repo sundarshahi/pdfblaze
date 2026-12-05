@@ -457,8 +457,9 @@ mod tests {
                 assert_eq!(std::io::Error::last_os_error().raw_os_error(), Some(libc::EPERM));
                 // Other requests pass (on a pipe or a file, whatever the kernel answers).
                 let mut available: libc::c_int = 0;
-                libc::ioctl(0, libc::FIONREAD, &mut available);
-                assert_ne!(std::io::Error::last_os_error().raw_os_error(), Some(libc::EPERM));
+                if libc::ioctl(0, libc::FIONREAD, &mut available) == -1 {
+                    assert_ne!(std::io::Error::last_os_error().raw_os_error(), Some(libc::EPERM));
+                }
             }
         });
     }
