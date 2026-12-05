@@ -746,11 +746,21 @@ pub(crate) fn apply(name: &str, tokens: &TokenList<'static>, style: &mut Compute
         // A value that combines `element()` with other values is invalid (CSS Generated Content
         // for Paged Media 3), here at computed-value time, after `var()`: `content` is `normal`.
         "content" if pdfblaze_css::paged::misused_element(&tokens) => style.content = Content::Normal,
-        "content" => style.content = content(&tokens),
-        "counter-reset" => style.counter_reset = counters(&tokens, 0),
-        "counter-increment" => style.counter_increment = counters(&tokens, 1),
-        "counter-set" => style.counter_set = counters(&tokens, 0),
-        "string-set" => style.string_set = string_set(&tokens),
+        "content" => {
+            style.content = content(&tokens);
+            if let Content::Items(items) = &style.content {
+                charge_list(items, 0);
+            }
+        }
+        "counter-reset" => style.counter_reset = charged_counters(counters(&tokens, 0)),
+        "counter-increment" => style.counter_increment = charged_counters(counters(&tokens, 1)),
+        "counter-set" => style.counter_set = charged_counters(counters(&tokens, 0)),
+        "string-set" => {
+            style.string_set = string_set(&tokens);
+            for (name, items) in &style.string_set {
+                charge_list(items, name.len());
+            }
+        }
         "bookmark-level" => {
             // `none` or a positive integer; another value is invalid and leaves the level.
             if keyword == "none" {
@@ -2031,6 +2041,22 @@ fn content(tokens: &[&TokenOrValue<'static>]) -> Content {
 }
 
 /// `counter-reset`, `counter-increment` and `counter-set`: names, each with an optional integer.
+/// Charges the memory of a list value to the budget: each element computes its own, so a long
+/// list on many elements adds up (3,000 counters on each of 3,000 elements took a gigabyte).
+fn charge_list<T>(list: &[T], extra: usize) {
+    if !list.is_empty() {
+        pdfblaze_dom::budget::charge(
+            pdfblaze_dom::budget::Kind::Styles,
+            (size_of_val(list) + extra) as u64,
+        );
+    }
+}
+
+fn charged_counters(list: Vec<(String, i32)>) -> Vec<(String, i32)> {
+    charge_list(&list, list.iter().map(|(name, _)| name.len()).sum());
+    list
+}
+
 fn counters(tokens: &[&TokenOrValue<'static>], default: i32) -> Vec<(String, i32)> {
     let mut result: Vec<(String, i32)> = Vec::new();
     for token in tokens {

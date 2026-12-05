@@ -99,7 +99,9 @@ impl std::ops::DerefMut for ComputedStyle {
 
 impl PartialEq for ComputedStyle {
     fn eq(&self, other: &Self) -> bool {
-        *self.0 == *other.0
+        // Styles that share their values are equal without comparing them: a copy of a style
+        // with long lists (`counter-increment`, `content`) took as long to compare as to make.
+        Arc::ptr_eq(&self.0, &other.0) || *self.0 == *other.0
     }
 }
 

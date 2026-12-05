@@ -297,6 +297,22 @@ fn leaves_out_pdf_files_that_krilla_cannot_write() {
 }
 
 #[test]
+fn survives_pdf_files_with_deeply_nested_objects() {
+    // deep-object.pdf (10 KB) is a page that refers to an array nested 5,000,000 levels deep, kept
+    // in a compressed object stream. hayro-syntax 0.7.2 skipped it recursively until the stack
+    // overflowed, which aborted the process, also as a "logo.png" (the vendored copy stops at 64
+    // levels). The page is drawn without the array.
+    for src in ["logo.png", "t.pdf"] {
+        let output = render(
+            &format!("<img src={src}>"),
+            &[(src, fixture("pdf/deep-object.pdf"))],
+        );
+        assert_eq!(codes(&output), Vec::<&str>::new(), "{src}");
+        Pdf::new(output.pdf).expect("a PDF hayro reads");
+    }
+}
+
+#[test]
 fn leaves_out_pdf_files_whose_page_tree_loops() {
     // A page tree that is its own kid through an object stream, which hayro-syntax resolves until
     // the stack overflows (gigabytes of memory before): the image and the page template are left

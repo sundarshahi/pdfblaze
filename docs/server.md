@@ -30,7 +30,7 @@ Every [release](https://github.com/sundarshahi/pdfblaze/releases) has one binary
 platform. On a Linux server, pick the one for its processor and check it against `SHA256SUMS`:
 
 ```sh
-VERSION=1.4.1
+VERSION=1.4.2
 case "$(uname -m)" in
   x86_64)        ARCH=x86_64 ;;
   aarch64|arm64) ARCH=aarch64 ;;   # AWS Graviton, Ampere
@@ -56,7 +56,7 @@ works for `linux/amd64` and `linux/arm64` builds alike:
 ```dockerfile
 FROM debian:bookworm-slim AS pdfblaze
 ARG TARGETARCH
-ARG PDFBLAZE_VERSION=1.4.1
+ARG PDFBLAZE_VERSION=1.4.2
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl \
  && case "$TARGETARCH" in amd64) ARCH=x86_64 ;; arm64) ARCH=aarch64 ;; *) exit 1 ;; esac \
  && BASE=https://github.com/sundarshahi/pdfblaze/releases/download/v$PDFBLAZE_VERSION \
@@ -101,11 +101,21 @@ against the current directory of the process.
 ```ruby
 require "open3"
 
-pdf, errors, status = Open3.capture3(
-  "pdfblaze", "render", "-", "-o", "-", "--font-dir", "fonts",
-  stdin_data: html, binmode: true, chdir: Rails.root.join("app/pdf").to_s
-)
-raise "pdfblaze: #{errors}" unless status.success?
+command = ["pdfblaze", "render", "-", "-o", "-", "--font-dir", "fonts", "--time-limit", "20"]
+pdf = Open3.popen3(*command, chdir: Rails.root.join("app/pdf").to_s) do |stdin, stdout, stderr, process|
+  out = Thread.new { stdout.binmode.read }
+  err = Thread.new { stderr.read }
+  stdin.binmode.write(html)
+  stdin.close
+  unless process.join(30) # --time-limit is checked between steps: keep a hard stop as well
+    Process.kill("KILL", process.pid)
+    raise "pdfblaze did not finish within 30 s"
+  end
+  Rails.logger.warn("pdfblaze: #{err.value}") unless err.value.empty?
+  raise "the PDF could not be made" unless process.value.success?
+
+  out.value
+end
 send_data pdf, type: "application/pdf", filename: "invoice.pdf"
 ```
 
@@ -115,11 +125,13 @@ send_data pdf, type: "application/pdf", filename: "invoice.pdf"
 import subprocess
 
 result = subprocess.run(
-    ["pdfblaze", "render", "-", "-o", "-", "--font-dir", "fonts"],
+    ["pdfblaze", "render", "-", "-o", "-", "--font-dir", "fonts", "--time-limit", "20"],
     input=html.encode(), capture_output=True, cwd="/app/pdf", timeout=30,
 )
+if result.stderr:
+    logger.warning("pdfblaze: %s", result.stderr.decode())
 if result.returncode != 0:
-    raise RuntimeError(f"pdfblaze: {result.stderr.decode()}")
+    raise RuntimeError("the PDF could not be made")
 pdf = result.stdout
 ```
 
@@ -130,15 +142,17 @@ import { spawn } from "node:child_process";
 
 function renderPdf(html) {
   return new Promise((resolve, reject) => {
-    const child = spawn("pdfblaze", ["render", "-", "-o", "-", "--font-dir", "fonts"],
-      { cwd: "/app/pdf", timeout: 30_000 });
+    const child = spawn("pdfblaze",
+      ["render", "-", "-o", "-", "--font-dir", "fonts", "--time-limit", "20"],
+      { cwd: "/app/pdf", timeout: 30_000, killSignal: "SIGKILL" });
     const out = [], err = [];
     child.stdout.on("data", (chunk) => out.push(chunk));
     child.stderr.on("data", (chunk) => err.push(chunk));
     child.on("error", reject);
-    child.on("close", (code) => code === 0
-      ? resolve(Buffer.concat(out))
-      : reject(new Error(`pdfblaze: ${Buffer.concat(err)}`)));
+    child.on("close", (code) => {
+      if (err.length) console.warn(`pdfblaze: ${Buffer.concat(err)}`);
+      code === 0 ? resolve(Buffer.concat(out)) : reject(new Error("the PDF could not be made"));
+    });
     child.stdin.end(html);
   });
 }
@@ -149,16 +163,24 @@ function renderPdf(html) {
 ```go
 ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 defer cancel()
-cmd := exec.CommandContext(ctx, "pdfblaze", "render", "-", "-o", "-", "--font-dir", "fonts")
+cmd := exec.CommandContext(ctx, "pdfblaze", "render", "-", "-o", "-", "--font-dir", "fonts",
+	"--time-limit", "20")
 cmd.Dir = "/app/pdf"
 cmd.Stdin = strings.NewReader(html)
 var stderr bytes.Buffer
 cmd.Stderr = &stderr
 pdf, err := cmd.Output()
+if stderr.Len() > 0 {
+	log.Printf("pdfblaze: %s", stderr.String())
+}
 if err != nil {
-	return nil, fmt.Errorf("pdfblaze: %w: %s", err, stderr.String())
+	return nil, fmt.Errorf("the PDF could not be made: %w", err)
 }
 ```
+
+Log standard error, and show your users a message of your own: its lines name files and URLs of
+your templates. Keep `--time-limit` and the caller's timeout both: the limit stops a render
+between steps, and a pathological document can run several times past it before the next one.
 
 Exit code `1` means the document could not be rendered, with the reason on standard error after
 `Error:`; exit code `2` means the command line is wrong ([Command line](cli.md#exit-codes)).
@@ -183,7 +205,8 @@ Other languages port the same 100 lines: start the process, read the `H` frame, 
 frame, read until `P` or `E` ([protocol.md](protocol.md#frames)).
 
 ```ruby
-worker = PdfblazeWorker.new("--font-dir", "app/pdf/fonts")
+worker = PdfblazeWorker.new("--font-dir", "app/pdf/fonts", "--allow-read", "app/pdf",
+                            "--time-limit", "20", "--memory-budget", "512")
 pdf = worker.render(html, base: Rails.root.join("app/pdf").to_s)
 worker.close
 ```
@@ -200,7 +223,8 @@ require Rails.root.join("lib/pdfblaze_worker").to_s
 
 module Pdf
   ROOT = Rails.root.join("app/pdf").to_s
-  ARGS = ["--font-dir", "#{ROOT}/fonts", "--allow-read", ROOT, "--time-limit", "20"].freeze
+  ARGS = ["--font-dir", "#{ROOT}/fonts", "--allow-read", ROOT, "--time-limit", "20",
+          "--memory-budget", "512"].freeze
   POOL = Queue.new
   Integer(ENV.fetch("PDFBLAZE_WORKERS", 2)).times { POOL << nil } # started when first needed
 
@@ -210,14 +234,13 @@ module Pdf
     pdf = worker.render(html, base: ROOT, **options)
     if worker.documents >= 500 || worker.max_rss > 400 * 1024 * 1024
       worker.close # a new one starts small; the start costs 3 to 4 ms
-      worker = nil
     end
     pdf
-  rescue PdfblazeWorker::WorkerError
-    worker = nil # it was stopped; the next document starts a new one
-    raise
   ensure
-    POOL << worker
+    # Only a worker that can take the next document goes back. One that was closed, broke, or
+    # whose render was cut short (a timeout of the request, too) goes back as nil, and the next
+    # document starts a new one.
+    POOL << (worker&.alive? ? worker : nil)
   end
 end
 
@@ -230,7 +253,15 @@ The pool starts its workers when they are first needed, so each Puma or Unicorn 
 forks) gets its own. A document that fails, such as one that does not meet PDF/A, raises
 `PdfblazeWorker::DocumentError` and leaves the worker in the pool; a worker that breaks or stops
 answering raises `PdfblazeWorker::WorkerError` and is replaced. The Python client works the same
-way: put the workers in a `queue.Queue`.
+way: put the workers in a `queue.Queue`, and put one back only if `worker.alive`.
+
+**Never put back a worker whose render was cut short.** When a request times out (Rack::Timeout,
+`Timeout.timeout`, a job's timeout) while the worker renders, the PDF it was making is still on
+its way through the pipe, and the next request on that worker would read it as its own: one
+customer's document handed to another. The clients stop the worker whenever a request ends any
+other way than with a PDF or a `DocumentError`, refuse an answer to any request but the one they
+sent, and `alive?` (`alive` in Python) then says not to reuse it. A client of your own must do the
+same.
 
 Why replace workers after a few hundred documents? The memory a large document needed partly
 stays with the process; a new worker starts small. On Linux the worker already returns most of it

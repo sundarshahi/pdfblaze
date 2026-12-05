@@ -36,6 +36,10 @@ use tables::{OpenParts, Parent, TablePart};
 /// [`Builder::first_letter`]).
 const MAX_RAISED_LINES: usize = 1000;
 
+/// How many parts of generated content are items of their own at most (see
+/// [`Builder::content_items`]); `content` rarely has more than a handful.
+const MAX_CONTENT_PARTS: usize = 64;
+
 /// Index of a box in the [`BoxTree`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct BoxId(pub u32);
@@ -2418,6 +2422,7 @@ impl Builder<'_> {
     /// Applies an element's counter properties when the box tree reaches it in document order.
     /// Lists also take their `start`, `reversed` and `value` attributes (HTML, §4.4.5).
     fn enter(&self, element: NodeId, style: &ComputedStyle) {
+        pdfblaze_dom::budget::check_time();
         let depth = self.depth(element);
         let data = self.document.element(element);
         let mut counters = self.counters.borrow_mut();
@@ -3338,6 +3343,9 @@ impl Builder<'_> {
     ) -> Vec<InlineItem> {
         let mut result = Vec::new();
         let mut text = String::new();
+        // The copy of `style` that parts take turns with, and how many parts were items.
+        let mut twin: Option<Arc<ComputedStyle>> = None;
+        let mut parts = 0;
         for item in items {
             match item {
                 // An image is an anonymous replaced element that inherits from the
@@ -3449,17 +3457,23 @@ impl Builder<'_> {
                 item => {
                     // Each part of the content is an item of its own, as Blink makes a text
                     // object of each (`LayoutTextFragment`, `LayoutCounter`, `LayoutQuote`),
-                    // whose width it rounds up to layout units on its own: a style of its own
-                    // keeps the line from taking it for the same item (`same_item`).
+                    // whose width it rounds up to layout units on its own: a style other than
+                    // the item before's keeps the line from taking it for the same item
+                    // (`same_item`, which looks at neighbours only). Parts take turns with one
+                    // copy of the style, and after `MAX_CONTENT_PARTS` the rest is one item:
+                    // the line compares the styles of neighbouring parts in full to draw them
+                    // as one run, and a copy for each part of a `content` with hundreds of
+                    // `counters()` took gigabytes and minutes.
                     let part = self.content_text(element, std::slice::from_ref(item));
                     // Text combined upright is combined whole.
-                    if style.text_combine_upright {
+                    if style.text_combine_upright || parts >= MAX_CONTENT_PARTS {
                         text.push_str(&part);
                         continue;
                     }
                     if part.is_empty() {
                         continue;
                     }
+                    parts += 1;
                     if !text.is_empty() {
                         result.push(InlineItem::Text {
                             text: std::mem::take(&mut text),
@@ -3470,9 +3484,11 @@ impl Builder<'_> {
                         .iter()
                         .any(|item| matches!(item, InlineItem::Text { style: other, .. } if Arc::ptr_eq(other, style)));
                     if own {
+                        let twin = twin.get_or_insert_with(|| Arc::new((**style).clone()));
+                        let after_twin = matches!(result.last(), Some(InlineItem::Text { style: other, .. }) if Arc::ptr_eq(other, twin));
                         result.push(InlineItem::Text {
                             text: part,
-                            style: Arc::new((**style).clone()),
+                            style: Arc::clone(if after_twin { style } else { twin }),
                         });
                     } else {
                         text = part;

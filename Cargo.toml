@@ -1,9 +1,10 @@
 [workspace]
 resolver = "3"
 members = ["crates/*", "xtask"]
+exclude = ["vendor"]
 
 [workspace.package]
-version = "1.4.1"
+version = "1.4.2"
 edition = "2024"
 rust-version = "1.97"
 license = "MIT OR Apache-2.0"
@@ -165,3 +166,8 @@ panic = "unwind"
 [profile.bench]
 inherits = "release"
 debug = "line-tables-only"
+
+# hayro-syntax 0.7.2 with the object nesting limit of 0.8 backported (vendor/README.md): krilla
+# still pins 0.7, which overflows the stack on a deeply nested object in a PDF image or merge.
+[patch.crates-io]
+hayro-syntax = { path = "vendor/hayro-syntax" }

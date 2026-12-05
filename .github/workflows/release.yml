@@ -12,11 +12,10 @@ on:
         description: The version to build, as in Cargo.toml (0.1.0)
         required: true
 
+# The jobs that build run the build scripts of every dependency, so they only read. Signing
+# (`attest`) and drafting the release (`release`) get their own jobs, which build nothing.
 permissions:
-  contents: write
-  # Attestations: the OIDC token that Sigstore signs with, and writing them to the repository.
-  id-token: write
-  attestations: write
+  contents: read
 
 env:
   CARGO_TERM_COLOR: always
@@ -45,6 +44,8 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Check the version
         shell: bash
         run: |
@@ -59,7 +60,7 @@ jobs:
       - name: Build with zig
         if: matrix.zig
         run: |
-          pip install ziglang==0.16.0
+          pip install --require-hashes -r .github/requirements-zig.txt
           cargo install --locked cargo-zigbuild@0.23.4
           cargo zigbuild --release --locked -p pdfblaze-cli --target ${{ matrix.zig }}
       - name: Build
@@ -117,13 +118,6 @@ jobs:
             --target "${{ matrix.target }}" --spec-version 1.5 \
             --override-filename "pdfblaze-${{ matrix.target }}.cdx"
           mv "crates/pdfblaze-cli/pdfblaze-${{ matrix.target }}.cdx.json" dist/
-      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
-        with:
-          subject-path: dist/pdfblaze-${{ matrix.target }}*
-      - uses: actions/attest-sbom@c604332985a26aa8cf1bdc465b92731239ec6b9e # v4.1.0
-        with:
-          subject-path: dist/pdfblaze-${{ matrix.target }}${{ contains(matrix.target, 'windows') && '.exe' || '' }}
-          sbom-path: dist/pdfblaze-${{ matrix.target }}.cdx.json
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: pdfblaze-${{ matrix.target }}
@@ -152,6 +146,8 @@ jobs:
       NAME: pdfblaze-ffi-${{ matrix.target }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Check the version
         run: |
           grep -q "^version = \"$VERSION\"$" Cargo.toml || { echo "Cargo.toml is not at version $VERSION"; exit 1; }
@@ -163,7 +159,7 @@ jobs:
       - name: Build with zig
         if: matrix.zig
         run: |
-          pip install ziglang==0.16.0
+          pip install --require-hashes -r .github/requirements-zig.txt
           cargo install --locked cargo-zigbuild@0.23.4
           cargo zigbuild --release --locked -p pdfblaze-ffi --target ${{ matrix.zig }}
       - name: Build
@@ -188,13 +184,6 @@ jobs:
           cargo cyclonedx --manifest-path crates/pdfblaze-ffi/Cargo.toml --format json --all \
             --target "${{ matrix.target }}" --spec-version 1.5 --override-filename "$NAME.cdx"
           mv "crates/pdfblaze-ffi/$NAME.cdx.json" dist/
-      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
-        with:
-          subject-path: dist/${{ env.NAME }}*
-      - uses: actions/attest-sbom@c604332985a26aa8cf1bdc465b92731239ec6b9e # v4.1.0
-        with:
-          subject-path: dist/${{ env.NAME }}.tar.gz
-          sbom-path: dist/${{ env.NAME }}.cdx.json
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ${{ env.NAME }}
@@ -228,14 +217,62 @@ jobs:
             dist/pdfblaze-x86_64-unknown-freebsd render probe.html -o probe.pdf
             test "$(head -c 5 probe.pdf)" = "%PDF-"
 
+  # Every file the builds made gets an attestation of the build (SLSA provenance, signed through
+  # Sigstore with the workflow's identity, no key) and each binary and library one of its SBOM. In a
+  # job of its own that builds nothing, so that no dependency's build script holds the token that
+  # signs.
+  attest:
+    name: attest ${{ matrix.artifact }}
+    needs: [build, library]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { artifact: pdfblaze-x86_64-unknown-linux-gnu, subject: pdfblaze-x86_64-unknown-linux-gnu }
+          - { artifact: pdfblaze-aarch64-unknown-linux-gnu, subject: pdfblaze-aarch64-unknown-linux-gnu }
+          - { artifact: pdfblaze-x86_64-unknown-linux-musl, subject: pdfblaze-x86_64-unknown-linux-musl }
+          - { artifact: pdfblaze-aarch64-unknown-linux-musl, subject: pdfblaze-aarch64-unknown-linux-musl }
+          - { artifact: pdfblaze-x86_64-apple-darwin, subject: pdfblaze-x86_64-apple-darwin }
+          - { artifact: pdfblaze-aarch64-apple-darwin, subject: pdfblaze-aarch64-apple-darwin }
+          - { artifact: pdfblaze-x86_64-pc-windows-msvc, subject: pdfblaze-x86_64-pc-windows-msvc.exe }
+          - { artifact: pdfblaze-x86_64-unknown-freebsd, subject: pdfblaze-x86_64-unknown-freebsd }
+          - { artifact: pdfblaze-ffi-x86_64-unknown-linux-gnu, subject: pdfblaze-ffi-x86_64-unknown-linux-gnu.tar.gz }
+          - { artifact: pdfblaze-ffi-aarch64-unknown-linux-gnu, subject: pdfblaze-ffi-aarch64-unknown-linux-gnu.tar.gz }
+          - { artifact: pdfblaze-ffi-x86_64-apple-darwin, subject: pdfblaze-ffi-x86_64-apple-darwin.tar.gz }
+          - { artifact: pdfblaze-ffi-aarch64-apple-darwin, subject: pdfblaze-ffi-aarch64-apple-darwin.tar.gz }
+          - { artifact: pdfblaze-ffi-x86_64-pc-windows-msvc, subject: pdfblaze-ffi-x86_64-pc-windows-msvc.tar.gz }
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ matrix.artifact }}
+          path: dist
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: dist/*
+      - uses: actions/attest-sbom@c604332985a26aa8cf1bdc465b92731239ec6b9e # v4.1.0
+        with:
+          subject-path: dist/${{ matrix.subject }}
+          sbom-path: dist/${{ matrix.artifact }}.cdx.json
+
+  # Writes the release, so it alone may write contents; it runs no code but gh and pinned actions.
   release:
     name: Draft release
-    needs: [build, library, freebsd-15]
+    needs: [build, library, freebsd-15, attest]
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           path: source
+          persist-credentials: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           path: dist

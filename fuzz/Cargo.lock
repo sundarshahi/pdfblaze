@@ -227,9 +227,9 @@ dependencies = [
 
 [[package]]
 name = "brotli-decompressor"
-version = "6.3.2"
+version = "6.4.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "cc031cd87c6529082b0b65c604e86af0ed7744841b17ccfe60b1e31fa606179e"
+checksum = "968e28b51837a735d00f25c8d10cca6ab376cec4813a65bb8eab1bbce97502c2"
 dependencies = [
  "alloc-no-stdlib 3.0.0",
 ]
@@ -410,9 +410,9 @@ dependencies = [
 
 [[package]]
 name = "crc32fast"
-version = "1.5.5"
+version = "1.5.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2b929dd2a135771f40afabd1073f85eed59c800b7c61901e5c254270497dad64"
+checksum = "fd9ae8fcb3ea71b0b26338b4ffb13006bb175de8fd07921089a906ce7e5e6945"
 dependencies = [
  "cfg-if",
 ]
@@ -917,8 +917,6 @@ dependencies = [
 [[package]]
 name = "hayro-syntax"
 version = "0.7.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "0edeafd70aa2db743de8ede8637d07ec87db05efe69cde371d03f1b185fcef27"
 dependencies = [
  "flate2",
  "hayro-jbig2",
@@ -1561,7 +1559,7 @@ dependencies = [
 
 [[package]]
 name = "pdfblaze"
-version = "1.4.1"
+version = "1.4.2"
 dependencies = [
  "libm",
  "pdfblaze-css",
@@ -1577,7 +1575,7 @@ dependencies = [
 
 [[package]]
 name = "pdfblaze-css"
-version = "1.4.1"
+version = "1.4.2"
 dependencies = [
  "cssparser",
  "lightningcss",
@@ -1590,7 +1588,7 @@ dependencies = [
 
 [[package]]
 name = "pdfblaze-dom"
-version = "1.4.1"
+version = "1.4.2"
 dependencies = [
  "html5ever",
  "markup5ever",
@@ -1618,7 +1616,7 @@ dependencies = [
 
 [[package]]
 name = "pdfblaze-invariants"
-version = "1.4.1"
+version = "1.4.2"
 dependencies = [
  "pdfblaze",
  "pdfblaze-dom",
@@ -1627,7 +1625,7 @@ dependencies = [
 
 [[package]]
 name = "pdfblaze-layout"
-version = "1.4.1"
+version = "1.4.2"
 dependencies = [
  "imagesize",
  "libm",
@@ -1643,7 +1641,7 @@ dependencies = [
 
 [[package]]
 name = "pdfblaze-paint"
-version = "1.4.1"
+version = "1.4.2"
 dependencies = [
  "libm",
  "pdfblaze-dom",
@@ -1655,7 +1653,7 @@ dependencies = [
 
 [[package]]
 name = "pdfblaze-pdf"
-version = "1.4.1"
+version = "1.4.2"
 dependencies = [
  "aes",
  "cbc",
@@ -1700,7 +1698,7 @@ dependencies = [
 
 [[package]]
 name = "pdfblaze-style"
-version = "1.4.1"
+version = "1.4.2"
 dependencies = [
  "libm",
  "lightningcss",
@@ -1712,7 +1710,7 @@ dependencies = [
 
 [[package]]
 name = "pdfblaze-text"
-version = "1.4.1"
+version = "1.4.2"
 dependencies = [
  "brotli-decompressor 5.0.3",
  "fontconfig-parser",
@@ -2998,7 +2996,7 @@ version = "0.2.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f6a992b57b3d1ee972b2e3fd9225e44793104d49818836dd812d5459187712dd"
 dependencies = [
- "brotli-decompressor 6.3.2",
+ "brotli-decompressor 6.4.2",
  "bytes",
  "flate2",
 ]

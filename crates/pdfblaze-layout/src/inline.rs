@@ -1165,6 +1165,9 @@ fn flow_lines(
     let mut retry: Option<(Au, Au)> = None;
     let mut retries = 0_u32;
     while !queue.is_empty() {
+        // Each line: a paragraph of a million words is laid out again for each of a thousand
+        // columns, which looked at the clock only as it began (minutes past a limit of a second).
+        pdfblaze_dom::budget::check_time();
         // What laying out the line again starts from.
         let shaped_float = |kind: &PieceKind| matches!(kind, PieceKind::Float { id, .. } if layouter.tree.get(*id).style.shape_outside.is_some());
         let snapshot = (layouter.shapes_below(flow.1 + y)

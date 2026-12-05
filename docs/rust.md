@@ -18,8 +18,17 @@ with `rev`:
 
 ```toml
 [dependencies]
-pdfblaze = { git = "https://github.com/sundarshahi/pdfblaze", tag = "v0.2.0" }
+pdfblaze = { git = "https://github.com/sundarshahi/pdfblaze", tag = "v1.4.2" }
+
+# Needed for PDFs that come from users (images, merge): see below.
+[patch.crates-io]
+hayro-syntax = { git = "https://github.com/sundarshahi/pdfblaze", tag = "v1.4.2" }
 ```
+
+The `[patch.crates-io]` line gives your build the copy of hayro-syntax in pdfblaze's `vendor/`,
+which limits how deeply arrays and dictionaries may nest in one PDF object. Without it, a small
+PDF passed as an image, or to `merge`, can overflow the stack and abort the process. Cargo
+applies a patch only from the top-level project, so pdfblaze's own cannot reach your build.
 
 A checkout of the repository works as a path dependency:
 `pdfblaze = { path = "../pdfblaze/crates/pdfblaze" }`.

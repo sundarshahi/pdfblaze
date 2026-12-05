@@ -13,6 +13,10 @@ cargo-fuzz = true
 [workspace]
 members = ["."]
 
+# As in the engine's workspace: hayro-syntax with the object nesting limit (vendor/README.md).
+[patch.crates-io]
+hayro-syntax = { path = "../vendor/hayro-syntax" }
+
 [dependencies]
 libfuzzer-sys = "0.4.13"
 arbitrary = { version = "1.5.0", features = ["derive"] }

@@ -149,6 +149,53 @@ fn ends_a_long_document_with_a_small_budget() {
 }
 
 #[test]
+fn counts_long_counter_lists_against_the_budget() {
+    // Each paragraph whose `::before` shows `counters()` computes its own `counter-increment`
+    // list: 1,000 counters on each of 300 paragraphs hold about 10 MB that the budget did not see
+    // (3,000 by 3,000 took 700 MB at a budget of 64 MiB).
+    let names: Vec<String> = (0..1000).map(|i| format!("c{i}")).collect();
+    let content: Vec<String> = names
+        .iter()
+        .step_by(10)
+        .map(|name| format!("counters({name}, '.')"))
+        .collect();
+    let html = format!(
+        "<style>p {{ counter-increment: {} }} p::before {{ content: {} }}</style>{}",
+        names.join(" "),
+        content.join(" "),
+        "<p>x</p>".repeat(300)
+    );
+    let document = Document::html(html);
+    let held = exceeded_memory(render(&document, Limits::new().memory(Some(6 * MIB))));
+    assert_eq!(held[0], "styles");
+    // With room for them, it renders.
+    render(&document, Limits::new().memory(Some(64 * MIB))).expect("rendered");
+}
+
+#[test]
+fn ends_multi_column_layout_when_its_time_is_up() {
+    // The rest of the paragraph is laid out again for each column: the clock was looked at only
+    // as a paragraph began, so 400,000 words in a thousand columns ran minutes past a limit of a
+    // second. It is looked at each line now.
+    let document = Document::html(format!(
+        "<div style='column-count: 1000'>{}</div>",
+        "word ".repeat(50_000)
+    ));
+    let start = Instant::now();
+    let failure =
+        render(&document, Limits::new().time(Some(Duration::from_millis(100)))).expect_err("too slow");
+    let elapsed = start.elapsed();
+    assert!(
+        matches!(failure.error, Error::TimeLimit { .. }),
+        "{}",
+        failure.error
+    );
+    // Seconds in a debug build, as the words are shaped first; a minute and more without the
+    // checks.
+    assert!(elapsed < Duration::from_secs(10), "took {elapsed:?}");
+}
+
+#[test]
 fn ends_a_document_when_its_time_is_up() {
     let document = Document::html("<p style='border: 1px solid'>Hallo Welt, ein Absatz.</p>".repeat(20_000));
     let start = Instant::now();

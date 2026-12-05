@@ -46,8 +46,9 @@ What pdfblaze promises for untrusted documents:
   URLs with a scheme or a host, absolute paths, drives and network shares are refused. Images
   inside SVG documents must be `data:` URLs.
 - **No code execution.** pdfblaze runs no scripts, and its own code has no `unsafe` but one call of
-  glibc's `malloc_trim` in the command line, which takes no arguments from the document (the crates
-  it depends on do have `unsafe`).
+  glibc's `malloc_trim` in the command line, which takes no arguments from the document, and the
+  C interface of the experimental [C library](docs/ffi.md), which trusts the pointers its caller
+  passes (the crates it depends on do have `unsafe`).
 - **Bounded work.** The limits below keep a document from taking unbounded memory or time.
   Where the limit of a part is reached, the part is left out (often with a diagnostic) and the
   rest renders. Where the memory budget or the time limit of the whole document is reached, the
@@ -98,11 +99,17 @@ These are known and not fixed in the engine; deploy accordingly:
   `/`. The base directory is the root when no root is given.
 - **The caller is trusted.** The worker believes the caller's `base`, `root` and data, and a
   frame may hold up to 1 GiB. Do not expose the worker's input to untrusted parties.
+- **A worker whose render was cut short is stopped, never reused.** If the caller gives up on a
+  render (its own timeout, an exception), the worker may still answer it later, and the next
+  caller would get the previous document. The clients in `examples/` stop such a worker;
+  [docs/server.md](docs/server.md) shows a pool that does the same.
 - **Third-party parsers.** HTML, CSS, fonts, images, SVG and PDF files shown as images are parsed
   by Rust crates (html5ever, lightningcss, skrifa, HarfRust, png, zune-jpeg, image-webp, gif,
   rav1d, usvg, resvg, krilla, hayro-syntax, wuff); a bug in one of them is a bug in pdfblaze.
   hayro-syntax reads the cross references, objects and page tree of a PDF image in full as it
-  opens the file, before the limits of the page are checked; the file's size bounds that work. rav1d, which decodes the AV1 pictures of AVIF
+  opens the file, before the limits of the page are checked; the file's size bounds that work,
+  and objects nested deeper than 64 levels are refused (a fix of hayro-syntax 0.8 that
+  `vendor/hayro-syntax` carries until krilla moves to it). rav1d, which decodes the AV1 pictures of AVIF
   images, is a port of dav1d's C code and has unsafe code; pdfblaze reads the container of AVIF
   images itself. They are fuzzed through the targets in `fuzz/`.
 - **Without the sandbox** (macOS, Windows, Linux without Landlock or seccomp, `--no-sandbox`),

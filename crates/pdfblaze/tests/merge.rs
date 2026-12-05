@@ -745,6 +745,36 @@ fn refuses_page_trees_that_loop_or_nest_too_deeply() {
     assert_eq!(output.pages, 8);
 }
 
+#[test]
+fn merges_pdfs_with_deeply_nested_objects() {
+    // A page with an array nested 200,000 levels deep (400 KB, uncompressed), and a page of
+    // deep-object.pdf that refers to one 5,000,000 levels deep in a compressed object stream:
+    // hayro-syntax 0.7.2 overflowed the stack skipping them, which aborted the process. The
+    // vendored copy stops at 64 levels.
+    let deep = format!(
+        "<< /Type /Page /MediaBox [0 0 100 100] /Junk {}{} >>",
+        "[".repeat(200_000),
+        "]".repeat(200_000)
+    );
+    let flat = handmade(&[
+        "<< /Type /Catalog /Pages 2 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        &deep,
+    ]);
+    for merge in [Merge::new(), Merge::new().keep_links(true).keep_tags(true)] {
+        // The page whose own dictionary nests too deeply cannot be read: an error, not an abort.
+        let error = merge.clone().add(flat.clone()).write().expect_err("refused");
+        assert_eq!(
+            error.to_string(),
+            "the PDF at index 0 cannot be read: it has no pages"
+        );
+        // The page that only refers to the deep array is merged without it.
+        let output = merge.add(fixture("pdf/deep-object.pdf")).write().expect("merged");
+        assert_eq!(output.pages, 1);
+        Pdf::new(output.pdf).expect("a PDF hayro reads");
+    }
+}
+
 /// A PDF another program could have written, with links: on its first page (turned) to a web
 /// address, to the second page by a named destination of the name tree, to the third by a named
 /// destination of the catalog's `/Dests` through a `GoTo` action, a script and a comment; on the

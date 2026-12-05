@@ -5,6 +5,36 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+## [1.4.2] - 2026-12-05
+
+### Security
+
+- A PDF file shown as an image (`<img src=x.pdf>`) or merged (`pdfblaze merge`) can no longer
+  crash the process with objects nested millions of levels deep: such objects are refused past
+  64 levels, and the image is left out or the file refused with an error. A 10 KB file used to
+  abort the process with a stack overflow, which in a worker ended every render it was running.
+  The fix comes from hayro-syntax 0.8, carried in `vendor/hayro-syntax` until krilla moves to it;
+  Rust users of the crate add the `[patch.crates-io]` entry that [rust.md](docs/rust.md) shows.
+- The worker clients in `examples/` and the pool in [server.md](docs/server.md) no longer hand
+  one caller's PDF to the next: a client whose render was cut short (by the caller's own timeout,
+  for example) stops its worker rather than going back to the pool, checks the id of every
+  answer, and reads frames with a deadline. The one-shot examples in server.md pass
+  `--time-limit`, stop a process that hangs, and keep the engine's messages out of what users see.
+- Long lists in `content`, `counter-reset`, `counter-increment`, `counter-set` and `string-set`
+  count against the memory budget, and finding a counter no longer gets slower with every
+  counter in scope: 3,000 counters on 3,000 elements took 29 s and grew without bound; they now
+  end with `limit.memory` or `limit.time` when those are set.
+- The time limit is checked on every line of text, so a document with thousands of columns ends
+  with `limit.time` on time rather than minutes later.
+- The release workflow gives its build jobs a token that only reads, without keeping it in the
+  checkout; attestations are made in a job that builds nothing, and only the job that drafts the
+  release writes to the repository. zig is installed with pinned hashes.
+
+### Changed
+
+- [SECURITY.md](SECURITY.md) says that a worker whose render was cut short must be stopped, and
+  that the C library's interface trusts the pointers it is given.
+
 ## [1.4.1] - 2026-12-05
 
 ### Fixed
@@ -279,6 +309,7 @@ The first release: a native engine that turns HTML and CSS into PDF the way Chro
 - No network access and no scripts: resources come only from `data:` URLs, the caller and files inside the document's root directory.
 - Limits on nesting, grids, frames, images and the size of substituted values, so that hostile documents render in bounded time and memory, and a panic becomes an error instead of ending the caller. The engine has no `unsafe` code of its own.
 
-[Unreleased]: https://github.com/sundarshahi/pdfblaze/compare/v1.4.1...HEAD
+[Unreleased]: https://github.com/sundarshahi/pdfblaze/compare/v1.4.2...HEAD
+[1.4.2]: https://github.com/sundarshahi/pdfblaze/compare/v1.4.1...v1.4.2
 [1.4.1]: https://github.com/sundarshahi/pdfblaze/compare/v1.4.0...v1.4.1
 [1.4.0]: https://github.com/sundarshahi/pdfblaze/releases/tag/v1.4.0
