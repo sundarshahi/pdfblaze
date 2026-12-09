@@ -21,7 +21,7 @@ mod system;
 
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, OnceLock};
 
 use harfrust::font::name::NameId;
 use harfrust::{Buffer, Direction, Feature, Font, ShapeOptions, ShapePlan, ShaperFont, Tag};
@@ -994,10 +994,73 @@ fn coordinate_bits(variations: &Variations) -> CoordinateBits {
         .collect()
 }
 
+/// A face of a [`FontDb`]: parsed when added, or, from a font directory, known by its family and
+/// read and parsed the first time more of it is asked for.
+struct Slot {
+    family: String,
+    document: bool,
+    builtin: bool,
+    /// The file and the index in it of a face not parsed yet.
+    file: Option<(PathBuf, u32)>,
+    face: OnceLock<Arc<Face>>,
+}
+
+impl Slot {
+    fn parsed(face: Arc<Face>) -> Self {
+        Self {
+            family: face.family.clone(),
+            document: face.document,
+            builtin: face.builtin,
+            file: None,
+            face: OnceLock::from(face),
+        }
+    }
+
+    fn face(&self) -> &Arc<Face> {
+        self.face.get_or_init(|| {
+            let (path, index) = self.file.as_ref().expect("a face without one is parsed");
+            let read = std::fs::read(path).ok().map(Arc::new).and_then(|data| {
+                let blob: Arc<dyn AsRef<[u8]> + Send + Sync> = Arc::clone(&data) as _;
+                let font = Font::new(blob, *index)?;
+                face_sound(&data, *index).then(|| make_face(font, data, *index))
+            });
+            // ponytail: a file gone or changed since it was indexed is set in Inter, under its
+            // family; reading it again each time would cost more than it saves.
+            let mut face = read.unwrap_or_else(|| {
+                let data = Arc::new(DEFAULT_FONTS[0].to_vec());
+                let blob: Arc<dyn AsRef<[u8]> + Send + Sync> = Arc::clone(&data) as _;
+                make_face(Font::new(blob, 0).expect("Inter"), data, 0)
+            });
+            face.family.clone_from(&self.family);
+            Arc::new(face)
+        })
+    }
+}
+
+impl std::ops::Deref for Slot {
+    type Target = Face;
+
+    fn deref(&self) -> &Face {
+        self.face()
+    }
+}
+
+impl std::fmt::Debug for Slot {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self.face.get() {
+            Some(face) => face.fmt(f),
+            None => f
+                .debug_struct("Slot")
+                .field("family", &self.family)
+                .finish_non_exhaustive(),
+        }
+    }
+}
+
 /// The fonts available to an engine.
 #[derive(Clone, Default)]
 pub struct FontDb {
-    faces: Vec<Arc<Face>>,
+    faces: Vec<Arc<Slot>>,
     generic: GenericFamilies,
     shape_cache: Arc<Mutex<ShapeCache>>,
     /// Shaping plans for faces with features other than the default ones, or at coordinates.
@@ -1061,9 +1124,10 @@ impl Clone for QueryCache {
 }
 
 /// Shaped text per face (by its unique key) and string, in two generations: when the newer one
-/// is full, it becomes the older one and the oldest is dropped. An engine renders document after
-/// document, so the cache has to stay bounded; text that is still in use moves back to the newer
-/// generation and stays.
+/// is full (of entries or of bytes), it becomes the older one and the oldest is dropped. An
+/// engine renders document after document, so the cache has to stay bounded; text that is still
+/// in use moves back to the newer generation and stays. Text too long for a generation is not
+/// kept.
 #[derive(Default)]
 struct ShapeCache {
     newer: FxHashMap<ShapeKey, Arc<ShapedText>>,
@@ -1072,6 +1136,8 @@ struct ShapeCache {
     /// looks at (see [`FontDb::shape_in_context`]): only text of scripts that join, kept apart
     /// so that the keys of other text stay as small. Dropped whole when full.
     joined: FxHashMap<(ShapeKey, Box<str>, Box<str>), Arc<ShapedText>>,
+    /// The bytes of the newer generation and of the joined text.
+    bytes: (usize, usize),
 }
 
 /// Text shaped with a face (by its unique key), features and coordinates (as bits), in a
@@ -1088,6 +1154,14 @@ type ShapeKey = (
 impl ShapeCache {
     /// Entries per generation.
     const GENERATION: usize = 1 << 15;
+    /// Bytes of text and glyphs per generation.
+    const GENERATION_BYTES: usize = 16 << 20;
+
+    /// The bytes of a text and its glyphs; `None` if too many to keep.
+    fn bytes(text: &str, shaped: &ShapedText) -> Option<usize> {
+        Some(text.len() + shaped.glyphs.len() * size_of::<ShapedGlyph>())
+            .filter(|&bytes| bytes <= Self::GENERATION_BYTES / 8)
+    }
 
     fn get(&mut self, key: &ShapeKey) -> Option<Arc<ShapedText>> {
         if let Some(shaped) = self.newer.get(key) {
@@ -1099,17 +1173,27 @@ impl ShapeCache {
     }
 
     fn insert(&mut self, key: ShapeKey, shaped: Arc<ShapedText>) {
-        if self.newer.len() >= Self::GENERATION {
+        let Some(bytes) = Self::bytes(&key.1, &shaped) else {
+            return;
+        };
+        if self.newer.len() >= Self::GENERATION || self.bytes.0 + bytes > Self::GENERATION_BYTES {
             self.older = std::mem::take(&mut self.newer);
+            self.bytes.0 = 0;
         }
+        self.bytes.0 += bytes;
         self.newer.insert(key, shaped);
     }
 
     /// Keeps text shaped with the text around it.
     fn insert_joined(&mut self, key: (ShapeKey, Box<str>, Box<str>), shaped: Arc<ShapedText>) {
-        if self.joined.len() >= Self::GENERATION {
+        let Some(bytes) = Self::bytes(&key.0.1, &shaped) else {
+            return;
+        };
+        if self.joined.len() >= Self::GENERATION || self.bytes.1 + bytes > Self::GENERATION_BYTES {
             self.joined.clear();
+            self.bytes.1 = 0;
         }
+        self.bytes.1 += bytes;
         self.joined.insert(key, shaped);
     }
 }
@@ -1248,10 +1332,39 @@ impl FontDb {
                     )
                 })
             {
-                count += self.add_font_file(&path).map_or(0, |faces| faces.len());
+                count += self.index_font_file(&path);
             }
         }
         Ok(count)
+    }
+
+    /// Adds the faces of a font file as [`Self::add_font_file`] does, but parses them only when
+    /// they are used. Returns the number of faces added.
+    fn index_font_file(&mut self, path: &Path) -> usize {
+        let Ok(data) = std::fs::read(path) else {
+            return 0;
+        };
+        // Packed fonts are unpacked once.
+        if data.starts_with(b"wOFF") || data.starts_with(b"wOF2") {
+            return self.add_font_data(data).map_or(0, |faces| faces.len());
+        }
+        let data = Arc::new(data);
+        let mut count = 0;
+        for index in 0.. {
+            let blob: Arc<dyn AsRef<[u8]> + Send + Sync> = Arc::clone(&data) as _;
+            let Some(font) = Font::new(blob, index) else { break };
+            if face_sound(&data, index) {
+                self.push_slot(Arc::new(Slot {
+                    family: family_name(&font),
+                    document: false,
+                    builtin: false,
+                    file: Some((path.to_path_buf(), index)),
+                    face: OnceLock::new(),
+                }));
+                count += 1;
+            }
+        }
+        count
     }
 
     /// Adds the fonts built into Pdfblaze: Inter in regular and bold. They stand in where no other
@@ -1315,6 +1428,10 @@ impl FontDb {
     }
 
     fn push(&mut self, face: Arc<Face>) -> FaceId {
+        self.push_slot(Arc::new(Slot::parsed(face)))
+    }
+
+    fn push_slot(&mut self, face: Arc<Slot>) -> FaceId {
         self.queries = QueryCache::default();
         let id = FaceId(u32::try_from(self.faces.len()).expect("fewer than u32::MAX faces"));
         if face.document && !face.unicode_range.is_empty() {
@@ -1358,8 +1475,9 @@ impl FontDb {
     }
 
     /// The faces added after the first `count`, in order.
-    pub fn faces_after(&self, count: usize) -> &[Arc<Face>] {
-        self.faces.get(count..).unwrap_or_default()
+    pub fn faces_after(&self, count: usize) -> Vec<Arc<Face>> {
+        let after = self.faces.get(count..).unwrap_or_default();
+        after.iter().map(|slot| Arc::clone(slot.face())).collect()
     }
 
     /// The database without the faces of documents (`@font-face` rules): the fonts that an SVG
@@ -1375,7 +1493,7 @@ impl FontDb {
             ..self.clone()
         };
         for face in self.faces.iter().filter(|face| !face.document) {
-            installed.push(Arc::clone(face));
+            installed.push_slot(Arc::clone(face));
         }
         std::borrow::Cow::Owned(installed)
     }
@@ -1489,9 +1607,14 @@ impl FontDb {
         self.faces.len()
     }
 
-    /// All faces, installed and from the document.
+    /// Whether a document added faces (`@font-face`).
+    pub fn has_document_faces(&self) -> bool {
+        self.faces.iter().any(|face| face.document)
+    }
+
+    /// All faces, installed and from the document, parsed now if they were not yet.
     pub fn faces(&self) -> impl Iterator<Item = &Face> {
-        self.faces.iter().map(|face| &**face)
+        self.faces.iter().map(|slot| &**slot.face())
     }
 
     pub fn is_empty(&self) -> bool {
@@ -2120,7 +2243,7 @@ impl FontDb {
             .iter()
             .enumerate()
             .filter(|(_, face)| face.family.eq_ignore_ascii_case(family))
-            .map(|(index, face)| (FaceId(index as u32), &**face))
+            .map(|(index, face)| (FaceId(index as u32), &***face))
             .collect();
         // The system's faces of a family come after those added, as more installed faces of
         // the family: an added face hides only the system's faces of its style that overlap it
@@ -2784,9 +2907,10 @@ fn post_sound(post: &[u8]) -> bool {
     !(post.starts_with(&0x0002_0000u32.to_be_bytes()) && (32..34).contains(&post.len()))
 }
 
-fn make_face(font: Font, data: Arc<Vec<u8>>, index: u32) -> Face {
+/// The family of a font: its typographic family, else its family.
+fn family_name(font: &Font) -> String {
     let names = font.names();
-    let family = [NameId::TYPOGRAPHIC_FAMILY_NAME, NameId::FAMILY_NAME]
+    [NameId::TYPOGRAPHIC_FAMILY_NAME, NameId::FAMILY_NAME]
         .into_iter()
         .find_map(|id| {
             names
@@ -2794,7 +2918,11 @@ fn make_face(font: Font, data: Arc<Vec<u8>>, index: u32) -> Face {
                 .and_then(|name| name.english_or_first())
                 .map(|name| name.name().chars().collect::<String>())
         })
-        .unwrap_or_default();
+        .unwrap_or_default()
+}
+
+fn make_face(font: Font, data: Arc<Vec<u8>>, index: u32) -> Face {
+    let family = family_name(&font);
     let attributes = font.default_attributes();
     let style = match attributes.style {
         harfrust::font::attribute::Style::Normal => FontStyle::Normal,

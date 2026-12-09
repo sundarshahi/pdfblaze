@@ -5,6 +5,32 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+## [1.4.4] - 2026-12-09
+
+### Security
+
+- serde_json 1.0.157, which the worker and the C library parse request headers with: a crafted
+  header could overflow the stack past the nesting limit
+  ([RUSTSEC-2026-0650](https://rustsec.org/advisories/RUSTSEC-2026-0650); also 0649 and 0659,
+  which pdfblaze's use does not reach). serde 1.0.229, now yanked, is replaced by 1.0.230.
+
+### Fixed
+
+- The memory budget counts shaped text, the glyphs and text of fragments, laid-out table cells
+  and counter lists. Documents made of one long word, long preformatted lines, thousands of
+  counters or deeply misnested markup went 1.2 to 6 times over `--memory-budget` and rendered (a
+  10 MB word took 1.5 GB); they now end with `limit.memory` within it. Output is unchanged for
+  documents within the budget.
+- A filtered image larger than the budget is not decoded, and filtering checks for room for its
+  copies.
+
+### Changed
+
+- `--font-dir` indexes the faces of its files at start and parses a face the first time a
+  document uses it (WOFF and WOFF2 files are still decoded at start): a one-page document with
+  ten faces in the directory takes about 2 MiB less memory.
+- The shape cache keeps at most 16 MiB a generation and no single text over 2 MiB.
+
 ## [1.4.3] - 2026-12-05
 
 ### Security
@@ -326,7 +352,8 @@ The first release: a native engine that turns HTML and CSS into PDF the way Chro
 - No network access and no scripts: resources come only from `data:` URLs, the caller and files inside the document's root directory.
 - Limits on nesting, grids, frames, images and the size of substituted values, so that hostile documents render in bounded time and memory, and a panic becomes an error instead of ending the caller. The engine has no `unsafe` code of its own.
 
-[Unreleased]: https://github.com/sundarshahi/pdfblaze/compare/v1.4.3...HEAD
+[Unreleased]: https://github.com/sundarshahi/pdfblaze/compare/v1.4.4...HEAD
+[1.4.4]: https://github.com/sundarshahi/pdfblaze/compare/v1.4.3...v1.4.4
 [1.4.3]: https://github.com/sundarshahi/pdfblaze/compare/v1.4.2...v1.4.3
 [1.4.2]: https://github.com/sundarshahi/pdfblaze/compare/v1.4.1...v1.4.2
 [1.4.1]: https://github.com/sundarshahi/pdfblaze/compare/v1.4.0...v1.4.1

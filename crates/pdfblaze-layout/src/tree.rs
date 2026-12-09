@@ -2435,7 +2435,7 @@ impl Builder<'_> {
         {
             counters.reset("footnote", 0, depth);
         }
-        for (name, value) in &style.counter_reset {
+        for (name, value) in style.counter_reset.iter() {
             counters.reset(name, *value, depth);
         }
         if style.footnote && !names(&style.counter_increment) && !names(&style.counter_set) {
@@ -2490,7 +2490,7 @@ impl Builder<'_> {
         if list_item && !own_list_item {
             counters.increment_list_item(depth);
         }
-        for (name, by) in &style.counter_increment {
+        for (name, by) in style.counter_increment.iter() {
             counters.increment(name, *by, depth);
         }
         if list_item
@@ -2500,7 +2500,7 @@ impl Builder<'_> {
         {
             counters.number_item(value, depth);
         }
-        for (name, value) in &style.counter_set {
+        for (name, value) in style.counter_set.iter() {
             counters.set(name, *value, depth);
         }
         // The counters at an element with an id, for `target-counter()`.
@@ -2577,13 +2577,13 @@ impl Builder<'_> {
     /// Applies the counter properties of a pseudo-element at `depth`.
     fn apply_counters(&self, style: &ComputedStyle, depth: usize) {
         let mut counters = self.counters.borrow_mut();
-        for (name, value) in &style.counter_reset {
+        for (name, value) in style.counter_reset.iter() {
             counters.reset(name, *value, depth);
         }
-        for (name, by) in &style.counter_increment {
+        for (name, by) in style.counter_increment.iter() {
             counters.increment(name, *by, depth);
         }
-        for (name, value) in &style.counter_set {
+        for (name, value) in style.counter_set.iter() {
             counters.set(name, *value, depth);
         }
     }

@@ -77,7 +77,7 @@ still cannot open sockets, start programs, write files or (with `pdfblaze render
 | Filters, shadows, masks | rasterized at most 12 million pixels per region; blurs at most 25 million |
 | Fonts | 64 MiB unpacked from WOFF or WOFF2 (the sizes the font declares are checked before unpacking); 256 MiB of document fonts kept per engine |
 | Worker frames | 1 GiB |
-| Memory of a document | 2 GiB by default ([`--memory-budget`, `memoryBudget`](docs/cli.md#limits)), an estimate of what its large parts hold at once: the document tree, computed styles, layout boxes and fragments, table cells with the rows they span, display lists, decoded images (4 bytes a pixel, held or needed at once), pixels rasterized for filters, shadows and masks, `@font-face` fonts unpacked, and resource bytes. A file larger than what is left is not read |
+| Memory of a document | 2 GiB by default ([`--memory-budget`, `memoryBudget`](docs/cli.md#limits)), an estimate of what its large parts hold at once: the document tree, computed styles, shaped text, layout boxes and fragments with the glyphs of their text, counter lists, table cells with the rows they span, display lists, decoded images (4 bytes a pixel, held or needed at once), pixels rasterized for filters, shadows and masks, `@font-face` fonts unpacked, and resource bytes. A file larger than what is left is not read |
 | Time of a document | none by default ([`--time-limit`, `timeLimit`](docs/cli.md#limits)); wall-clock time, checked for each element, box, line, page, image and resource |
 | Resources | each content once per document, however many URLs name it; each file read once |
 

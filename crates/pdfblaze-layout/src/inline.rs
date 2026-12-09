@@ -290,6 +290,33 @@ struct Piece {
     broken: Option<Box<Broken>>,
 }
 
+impl Piece {
+    /// The memory the piece holds, in bytes.
+    fn bytes(&self) -> usize {
+        let held = match &self.kind {
+            PieceKind::Text { glyphs, text, .. } | PieceKind::Leader { glyphs, text, .. } => {
+                (glyphs.capacity() * size_of::<Glyph>() + text.capacity()) as u64
+            }
+            PieceKind::Atomic { fragment, .. }
+            | PieceKind::Float {
+                fragment: Some(fragment),
+                ..
+            } => crate::page::fragment_bytes(fragment),
+            _ => 0,
+        };
+        size_of::<Self>() + held as usize
+    }
+}
+
+/// How many copies of its pieces laying out a paragraph holds at most: those shaped, those
+/// waiting for a line, those on it and the fragments they become. Text that does not break is
+/// all of them at once.
+const PIECE_COPIES: usize = 4;
+
+/// The memory that shaping text takes per byte of it, at most: what the shaper makes, the
+/// glyphs of its pieces and their copies, and the glyphs of its fragments.
+const SHAPED_BYTES: usize = size_of::<pdfblaze_text::ShapedGlyph>() + PIECE_COPIES * size_of::<Glyph>();
+
 /// A piece that ends a line where it breaks inside a word at a place that shaping does not
 /// allow to break as it is, as Chrome shapes the text before such a break again. The word is
 /// set whole as long as it does not break there.
@@ -2098,7 +2125,12 @@ fn shape_pieces(
             .or_else(|| first_style(items).map(|style| &**style))
             .is_none_or(|style| style.white_space.wraps())
     });
+    // The memory of the pieces so far, and how many of them it counts.
+    let (mut held, mut counted) = (0, 0);
     for (index, item) in items.iter().enumerate() {
+        held += pieces[counted..].iter().map(Piece::bytes).sum::<usize>();
+        counted = pieces.len();
+        pdfblaze_dom::budget::ensure_room(pdfblaze_dom::budget::Kind::Layout, (held * PIECE_COPIES) as u64);
         let level = levels_of(index).at(0);
         // Whether lines wrap in the inline box the item is in.
         let wraps = open
@@ -2534,6 +2566,12 @@ fn shape_pieces(
                     })
                     .flatten();
                 let mut breaks = paragraph.breaks(index, style, measure);
+                // With the pieces it becomes, one for each place where it may break.
+                let coming = (breaks.0.len() + 1) * size_of::<Piece>() + text.len() * size_of::<Glyph>();
+                pdfblaze_dom::budget::ensure_room(
+                    pdfblaze_dom::budget::Kind::Layout,
+                    ((held + coming) * PIECE_COPIES) as u64,
+                );
                 // A line may break between a space and a tab that starts text whose lines do
                 // not wrap, where it cannot hang, as Blink breaks before such a tab as before a
                 // space (`IsBreakableSpace`), which UAX #14 does not.
@@ -4916,6 +4954,10 @@ fn shape_run(
     caps: Caps,
     (before, around): (Option<bool>, &Around),
 ) -> Piece {
+    pdfblaze_dom::budget::ensure_room(
+        pdfblaze_dom::budget::Kind::Layout,
+        (text.len() * SHAPED_BYTES) as u64,
+    );
     let size = caps.size(used_font_size(fonts, style));
     let mut features = variant_features(fonts, face, style);
     features.extend_from_slice(caps.features);

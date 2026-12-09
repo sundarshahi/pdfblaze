@@ -714,6 +714,8 @@ pub(crate) struct Laid {
     /// The cells, laid out with the height of their rows; `rect.y` is their offset from the top
     /// of their first row.
     cells: Vec<Fragment>,
+    /// The cells, charged to the budget of the render while the table is kept.
+    _held: pdfblaze_dom::budget::Held,
     /// The width each cell is laid out in (its columns), and the width of its content.
     spans: Vec<Au>,
     content_widths: Vec<Au>,
@@ -1704,6 +1706,7 @@ impl Layouter<'_> {
 
         // Cells at their widths, unfragmented.
         let mut cells = Vec::with_capacity(grid.cells.len());
+        let mut held = pdfblaze_dom::budget::hold(pdfblaze_dom::budget::Kind::Layout, 0);
         // How much taller than its content a cell's `height` asks its row to be.
         let mut extras = Vec::with_capacity(grid.cells.len());
         let mut sides = Vec::with_capacity(grid.cells.len());
@@ -1784,6 +1787,7 @@ impl Layouter<'_> {
             sides.push(shared);
             spans.push(span);
             content_widths.push(content_width);
+            held.add(crate::page::fragment_bytes(&fragment));
             cells.push(fragment);
         }
 
@@ -2279,6 +2283,7 @@ impl Layouter<'_> {
             heights,
             spacing,
             cells,
+            _held: held,
             spans,
             content_widths,
             edges: sides,

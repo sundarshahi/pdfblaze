@@ -463,9 +463,10 @@ pub struct ComputedValues {
     /// `list-style-image`: the marker an image, in place of the type's, where it loads.
     pub list_style_image: Image,
     pub content: Content,
-    pub counter_reset: Vec<(String, i32)>,
-    pub counter_increment: Vec<(String, i32)>,
-    pub counter_set: Vec<(String, i32)>,
+    /// Shared, as long lists of names on many elements are copied with the values they are in.
+    pub counter_reset: Arc<[(String, i32)]>,
+    pub counter_increment: Arc<[(String, i32)]>,
+    pub counter_set: Arc<[(String, i32)]>,
     pub quotes: Option<Arc<[(String, String)]>>,
 
     // Tables.
@@ -846,9 +847,9 @@ impl ComputedValues {
             list_style_image: Image::None,
             list_style_position: ListStylePosition::Outside,
             content: Content::Normal,
-            counter_reset: Vec::new(),
-            counter_increment: Vec::new(),
-            counter_set: Vec::new(),
+            counter_reset: Arc::default(),
+            counter_increment: Arc::default(),
+            counter_set: Arc::default(),
             quotes: None,
             table_layout: TableLayout::Auto,
             border_collapse: BorderCollapse::Separate,
