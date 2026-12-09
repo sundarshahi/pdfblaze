@@ -1163,6 +1163,9 @@ impl Inner {
                 if pass > 0 {
                     sizes = container_sizes(&pages);
                 }
+                // The layout before and its styles go first: both at once took twice the memory.
+                drop(pages);
+                drop(styled);
                 styled = pdfblaze_style::compute_styles_with(
                     &document,
                     &rules,

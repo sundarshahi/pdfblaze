@@ -748,8 +748,11 @@ pub(crate) fn apply(name: &str, tokens: &TokenList<'static>, style: &mut Compute
         "content" if pdfblaze_css::paged::misused_element(&tokens) => style.content = Content::Normal,
         "content" => {
             style.content = content(&tokens);
-            if let Content::Items(items) = &style.content {
-                charge_list(items, 0);
+            if let Content::Items(items) = &mut style.content {
+                // Each element computes its own list: no room to spare. About two short names
+                // in each item besides.
+                items.shrink_to_fit();
+                charge_list(items, items.len() * 32);
             }
         }
         "counter-reset" => style.counter_reset = charged_counters(counters(&tokens, 0)),
@@ -2052,9 +2055,10 @@ fn charge_list<T>(list: &[T], extra: usize) {
     }
 }
 
-fn charged_counters(list: Vec<(String, i32)>) -> Vec<(String, i32)> {
-    charge_list(&list, list.iter().map(|(name, _)| name.len()).sum());
-    list
+fn charged_counters(list: Vec<(String, i32)>) -> std::sync::Arc<[(String, i32)]> {
+    // Each name with what the allocator takes for it besides.
+    charge_list(&list, list.iter().map(|(name, _)| name.len() + 16).sum());
+    list.into()
 }
 
 fn counters(tokens: &[&TokenOrValue<'static>], default: i32) -> Vec<(String, i32)> {

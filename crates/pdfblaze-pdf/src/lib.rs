@@ -1480,6 +1480,14 @@ fn embedded_image(
                 } else {
                     pdfblaze_dom::budget::ensure_room(pdfblaze_dom::budget::Kind::Images, bytes);
                 }
+                // Filtering copies the pixels about twice more while it works.
+                if filtered {
+                    pdfblaze_dom::budget::ensure_room(pdfblaze_dom::budget::Kind::Pixels, 2 * bytes);
+                }
+                // Over the budget: the render ends after this page, without the pixels.
+                if pdfblaze_dom::budget::spent() {
+                    return None;
+                }
             }
             if filtered {
                 // A shadow of an image that cannot be decoded is none; other filters leave it

@@ -1061,9 +1061,10 @@ impl Clone for QueryCache {
 }
 
 /// Shaped text per face (by its unique key) and string, in two generations: when the newer one
-/// is full, it becomes the older one and the oldest is dropped. An engine renders document after
-/// document, so the cache has to stay bounded; text that is still in use moves back to the newer
-/// generation and stays.
+/// is full (of entries or of bytes), it becomes the older one and the oldest is dropped. An
+/// engine renders document after document, so the cache has to stay bounded; text that is still
+/// in use moves back to the newer generation and stays. Text too long for a generation is not
+/// kept.
 #[derive(Default)]
 struct ShapeCache {
     newer: FxHashMap<ShapeKey, Arc<ShapedText>>,
@@ -1072,6 +1073,8 @@ struct ShapeCache {
     /// looks at (see [`FontDb::shape_in_context`]): only text of scripts that join, kept apart
     /// so that the keys of other text stay as small. Dropped whole when full.
     joined: FxHashMap<(ShapeKey, Box<str>, Box<str>), Arc<ShapedText>>,
+    /// The bytes of the newer generation and of the joined text.
+    bytes: (usize, usize),
 }
 
 /// Text shaped with a face (by its unique key), features and coordinates (as bits), in a
@@ -1088,6 +1091,14 @@ type ShapeKey = (
 impl ShapeCache {
     /// Entries per generation.
     const GENERATION: usize = 1 << 15;
+    /// Bytes of text and glyphs per generation.
+    const GENERATION_BYTES: usize = 16 << 20;
+
+    /// The bytes of a text and its glyphs; `None` if too many to keep.
+    fn bytes(text: &str, shaped: &ShapedText) -> Option<usize> {
+        Some(text.len() + shaped.glyphs.len() * size_of::<ShapedGlyph>())
+            .filter(|&bytes| bytes <= Self::GENERATION_BYTES / 8)
+    }
 
     fn get(&mut self, key: &ShapeKey) -> Option<Arc<ShapedText>> {
         if let Some(shaped) = self.newer.get(key) {
@@ -1099,17 +1110,27 @@ impl ShapeCache {
     }
 
     fn insert(&mut self, key: ShapeKey, shaped: Arc<ShapedText>) {
-        if self.newer.len() >= Self::GENERATION {
+        let Some(bytes) = Self::bytes(&key.1, &shaped) else {
+            return;
+        };
+        if self.newer.len() >= Self::GENERATION || self.bytes.0 + bytes > Self::GENERATION_BYTES {
             self.older = std::mem::take(&mut self.newer);
+            self.bytes.0 = 0;
         }
+        self.bytes.0 += bytes;
         self.newer.insert(key, shaped);
     }
 
     /// Keeps text shaped with the text around it.
     fn insert_joined(&mut self, key: (ShapeKey, Box<str>, Box<str>), shaped: Arc<ShapedText>) {
-        if self.joined.len() >= Self::GENERATION {
+        let Some(bytes) = Self::bytes(&key.0.1, &shaped) else {
+            return;
+        };
+        if self.joined.len() >= Self::GENERATION || self.bytes.1 + bytes > Self::GENERATION_BYTES {
             self.joined.clear();
+            self.bytes.1 = 0;
         }
+        self.bytes.1 += bytes;
         self.joined.insert(key, shaped);
     }
 }

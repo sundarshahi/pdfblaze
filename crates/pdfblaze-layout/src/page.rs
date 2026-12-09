@@ -74,17 +74,32 @@ fn unloaded_for_margins(tree: &BoxTree, fonts: &FontDb, pages: &[Page]) -> Optio
 }
 
 /// What a fragment is charged to the budget of the render (see [`pdfblaze_dom::budget`]): itself
-/// and about as much again for what it points to (its children, the glyphs of its text).
+/// and about as much again for what it points to (its children), besides the glyphs and the text
+/// of a text run.
 const FRAGMENT_BYTES: u64 = 2 * size_of::<Fragment>() as u64;
 
 /// What the fragments of `pages` are charged to the budget of the render, in bytes.
 pub fn held_by(pages: &[Page]) -> u64 {
-    let fragments: usize = pages
+    pages
         .iter()
         .flat_map(|page| &page.fragments)
-        .map(fragment_count)
-        .sum();
-    fragments as u64 * FRAGMENT_BYTES
+        .map(fragment_bytes)
+        .sum()
+}
+
+/// What a fragment tree is charged to the budget of the render, in bytes.
+pub(crate) fn fragment_bytes(fragment: &Fragment) -> u64 {
+    let mut bytes = 0;
+    let mut stack = vec![fragment];
+    while let Some(fragment) = stack.pop() {
+        bytes += FRAGMENT_BYTES;
+        if let FragmentKind::Text(run) = &fragment.kind {
+            bytes +=
+                (run.glyphs.capacity() * size_of::<crate::fragment::Glyph>() + run.text.capacity()) as u64;
+        }
+        stack.extend(&fragment.children);
+    }
+    bytes
 }
 
 /// How many fragments a fragment tree holds, itself included.
@@ -977,7 +992,7 @@ pub fn paginate(
             }
             let count = fragment_count(&content);
             fragments += count;
-            held.add(count as u64 * FRAGMENT_BYTES);
+            held.add(fragment_bytes(&content));
             pdfblaze_dom::budget::check_time_now();
             counts.push(count);
             marks.push(Marks::default());
@@ -1127,7 +1142,7 @@ pub fn paginate(
                 place_footnote_area(&mut content, area, block);
                 let count = fragment_count(&content);
                 fragments += count;
-                held.add(count as u64 * FRAGMENT_BYTES);
+                held.add(fragment_bytes(&content));
                 pdfblaze_dom::budget::check_time_now();
                 counts.push(count);
                 marks.push(Marks::default());
@@ -1225,7 +1240,7 @@ pub fn paginate(
             crate::writing::physical_size((page_box.content_width(), page_box.content_height()), mode).1;
         let count = fragment_count(&content);
         fragments += count;
-        held.add(count as u64 * FRAGMENT_BYTES);
+        held.add(fragment_bytes(&content));
         pdfblaze_dom::budget::check_time_now();
         counts.push(count);
         let mut page_marks = Marks::default();
