@@ -2,7 +2,8 @@
 //! against layout changes that hold more of the document at once. The peak is 12.7 MiB; it was
 //! 14.3 with the table cache kept through the passes after the page loop, 17.1 with the lists of
 //! fragments left with room to spare, and 18.8 with both. Documents that take far more memory
-//! than their size: the memory budget is to bound them.
+//! than their size: the memory budget is to bound them. The fonts of a directory: read as they
+//! are used.
 #![allow(unsafe_code)] // ponytail: the counting allocator only; dhat stays out of the workspace
 
 use std::alloc::{GlobalAlloc, Layout, System};
@@ -79,6 +80,10 @@ fn a_long_collapsed_table_peaks_within_its_bound() {
     let mut engine = Engine::new();
     engine.add_font_dir(fonts()).unwrap();
     let document = Document::html(html).created(Date::from_unix(1_793_620_800));
+    // The faces are parsed as they are first used: before the table.
+    engine
+        .render(&Document::html("<p style='font: 10px Inter'>x</p>"))
+        .unwrap();
     let before = HELD.load(Ordering::Relaxed);
     PEAK.store(before, Ordering::Relaxed);
     let output = engine.render(&document).unwrap();
@@ -185,4 +190,25 @@ fn documents_that_take_much_memory_stay_within_their_budget() {
             peak as f64 / MIB as f64
         );
     }
+}
+
+#[test]
+fn reads_the_fonts_of_a_directory_as_they_are_used() {
+    let _one = ONE_AT_A_TIME
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let mut engine = Engine::new();
+    let before = HELD.load(Ordering::Relaxed);
+    assert_eq!(engine.add_font_dir(fonts()).unwrap(), 4);
+    let held = HELD.load(Ordering::Relaxed) - before;
+    // Four faces of 400 KB each, kept only once they are used.
+    assert!(
+        held < MIB / 8,
+        "the faces hold {:.2} MiB",
+        held as f64 / MIB as f64
+    );
+    let output = engine
+        .render(&Document::html("<p style='font: bold 12px Inter'>Hallo</p>"))
+        .unwrap();
+    assert_eq!(output.pages, 1);
 }

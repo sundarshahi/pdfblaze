@@ -493,7 +493,7 @@ impl Inner {
                 budget,
             );
         }
-        let added: Vec<Arc<pdfblaze_text::Face>> = own.faces_after(known).to_vec();
+        let added: Vec<Arc<pdfblaze_text::Face>> = own.faces_after(known);
         drop(own);
         drop(hidden);
         if !added.is_empty() {

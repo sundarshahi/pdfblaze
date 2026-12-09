@@ -47,7 +47,7 @@ const MAX_FRAGMENTS: usize = 1_000_000;
 /// content uses the faces of its text and the first face of the font of each of its boxes.
 /// `None` where it uses all faces of the document.
 fn unloaded_for_margins(tree: &BoxTree, fonts: &FontDb, pages: &[Page]) -> Option<FontDb> {
-    if !fonts.faces().any(|face| face.document) {
+    if !fonts.has_document_faces() {
         return None;
     }
     let mut used = vec![false; fonts.len()];
