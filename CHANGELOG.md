@@ -7,6 +7,13 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [1.4.4] - 2026-12-09
 
+### Security
+
+- serde_json 1.0.157, which the worker and the C library parse request headers with: a crafted
+  header could overflow the stack past the nesting limit
+  ([RUSTSEC-2026-0650](https://rustsec.org/advisories/RUSTSEC-2026-0650); also 0649 and 0659,
+  which pdfblaze's use does not reach). serde 1.0.229, now yanked, is replaced by 1.0.230.
+
 ### Fixed
 
 - The memory budget counts shaped text, the glyphs and text of fragments, laid-out table cells
