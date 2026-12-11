@@ -168,6 +168,16 @@ impl Image {
         })
     }
 
+    /// The size of a raster image's pixels as stored, read again from its header: what decoding
+    /// it takes, whatever CSS size `zoom` or a `srcset` density gives it. `None` for SVG and PDF.
+    pub fn pixels(&self) -> Option<(u64, u64)> {
+        if matches!(self.format, ImageFormat::Svg | ImageFormat::Pdf(_)) {
+            return None;
+        }
+        let probed = Self::probe(Arc::clone(&self.data)).ok()?;
+        Some((probed.width as u64, probed.height as u64))
+    }
+
     /// The image as an element with `style` shows it: as stored with `image-orientation: none`.
     /// `image-rendering` changes nothing in print: Chrome writes every image without
     /// `/Interpolate`, smooth, pixelated, scaled up or down (Chrome 157, measured).

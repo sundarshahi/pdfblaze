@@ -1474,7 +1474,14 @@ fn embedded_image(
             // (BMP, TIFF, filtered images, PDF/A-1) are held until the PDF is written.
             if image.format != ImageFormat::Svg {
                 let pad = 2.0 * f64::from(image.pad);
-                let bytes = ((f64::from(image.width) + pad) * (f64::from(image.height) + pad) * 4.0) as u64;
+                // From the pixels decoded, not the CSS size: `zoom: 0.01` or a `100x` density
+                // makes a 196-megapixel image a few CSS pixels.
+                let (width, height) = image
+                    .pixels()
+                    .map_or((f64::from(image.width), f64::from(image.height)), |(w, h)| {
+                        (w as f64, h as f64)
+                    });
+                let bytes = ((width + pad) * (height + pad) * 4.0) as u64;
                 if filtered || cache.opaque || matches!(image.format, ImageFormat::Bmp | ImageFormat::Tiff) {
                     pdfblaze_dom::budget::charge(pdfblaze_dom::budget::Kind::Images, bytes);
                 } else {

@@ -533,6 +533,25 @@ pub(crate) fn decodable_images() -> usvg::ImageHrefDataResolverFn<'static> {
             Some(png) => usvg::ImageKind::PNG(Arc::new(png)),
             None => resolve(mime, data, options)?,
         };
+        // Decoding them takes up to eight bytes a pixel of the size their header claims (a GIF's
+        // whole canvas; a PNG's rows and their RGBA copy at once): room for that first. Inside usvg the render cannot end at once (see
+        // `pdfblaze_dom::budget::defer`); the image is left out and the render ends after.
+        let header = match &kind {
+            usvg::ImageKind::PNG(data) | usvg::ImageKind::GIF(data) | usvg::ImageKind::WEBP(data) => {
+                Some(data)
+            }
+            usvg::ImageKind::JPEG(_) | usvg::ImageKind::SVG(_) => None,
+        };
+        if let Some(data) = header {
+            let (width, height) = pdfblaze_layout::Image::probe(Arc::clone(data))
+                .map(|image| (image.width as u64, image.height as u64))
+                .ok()?;
+            let _deferred = pdfblaze_dom::budget::defer();
+            pdfblaze_dom::budget::ensure_room(pdfblaze_dom::budget::Kind::Images, width * height * 8);
+            if pdfblaze_dom::budget::spent() {
+                return None;
+            }
+        }
         let decodes = match &kind {
             usvg::ImageKind::PNG(data) => crate::decode::rgba(data, ImageFormat::Png).is_some(),
             usvg::ImageKind::GIF(data) => crate::decode::rgba(data, ImageFormat::Gif).is_some(),
