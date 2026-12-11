@@ -1265,6 +1265,7 @@ impl Inner {
         // more memory than anything else (about 2.7 KB per element).
         let start = Instant::now();
         let missing_glyph = missing_glyphs::warning(&document, &pages, &fonts);
+        let unreadable_fonts = missing_glyphs::unreadable(&pages, &fonts);
         let metadata = Metadata {
             created: Some(input.created.unwrap_or_else(Date::now)),
             ..document_metadata(&document, self.locale.as_deref())
@@ -1343,6 +1344,7 @@ impl Inner {
             ));
         }
         diagnostics.extend(missing_glyph);
+        diagnostics.extend(unreadable_fonts);
 
         let start = Instant::now();
         if let Some(profile) = input.factur_x {

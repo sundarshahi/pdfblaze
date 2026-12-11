@@ -291,6 +291,40 @@ mod imp {
             rules.insert(call, other_process()?);
         }
         rules.insert(libc::SYS_ioctl, terminal()?);
+        // Limits, priorities and CPUs only of this process: a renderer taken over could otherwise
+        // take the files of the caller (`prlimit64` with no open files) or slow every process of
+        // the user. `0` is this process too.
+        let not_self = |argument: u8| -> Result<SeccompRule, seccompiler::Error> {
+            Ok(SeccompRule::new(vec![
+                SeccompCondition::new(argument, SeccompCmpArgLen::Dword, SeccompCmpOp::Ne, 0)?,
+                SeccompCondition::new(argument, SeccompCmpArgLen::Dword, SeccompCmpOp::Ne, own)?,
+            ])?)
+        };
+        let other_than = |which: u64| -> Result<SeccompRule, seccompiler::Error> {
+            Ok(SeccompRule::new(vec![SeccompCondition::new(
+                0,
+                SeccompCmpArgLen::Dword,
+                SeccompCmpOp::Ne,
+                which,
+            )?])?)
+        };
+        let own_only = [
+            libc::SYS_prlimit64,
+            libc::SYS_sched_setaffinity,
+            libc::SYS_sched_setscheduler,
+            libc::SYS_sched_setparam,
+            libc::SYS_sched_setattr,
+        ];
+        // `setpriority(which, who, …)` and `ioprio_set(which, who, …)` for a process, not a
+        // process group or a user (`PRIO_PROCESS` is 0, `IOPRIO_WHO_PROCESS` 1).
+        let by_process = |process: u64| -> Result<Vec<SeccompRule>, seccompiler::Error> {
+            Ok(vec![other_than(process)?, not_self(1)?])
+        };
+        for call in own_only {
+            rules.insert(call, vec![not_self(0)?]);
+        }
+        rules.insert(libc::SYS_setpriority, by_process(u64::from(libc::PRIO_PROCESS))?);
+        rules.insert(libc::SYS_ioprio_set, by_process(1)?);
         // The same through the x32 interface (ioctl 514, rt_sigqueueinfo 524,
         // rt_tgsigqueueinfo 536 there).
         #[cfg(target_arch = "x86_64")]
@@ -298,6 +332,14 @@ mod imp {
             for call in [libc::SYS_kill, libc::SYS_tgkill, 524, 536] {
                 rules.insert(call | X32, other_process()?);
             }
+            for call in own_only {
+                rules.insert(call | X32, vec![not_self(0)?]);
+            }
+            rules.insert(
+                libc::SYS_setpriority | X32,
+                by_process(u64::from(libc::PRIO_PROCESS))?,
+            );
+            rules.insert(libc::SYS_ioprio_set | X32, by_process(1)?);
             let ioctl: i64 = 514;
             rules.insert(ioctl | X32, terminal()?);
         }
@@ -439,6 +481,70 @@ mod tests {
                 assert_eq!(errno(), Some(libc::EPERM));
                 assert_eq!(libc::syscall(libc::SYS_tkill, libc::gettid(), 0), -1);
                 assert_eq!(errno(), Some(libc::EPERM));
+            }
+        });
+    }
+
+    #[test]
+    #[allow(
+        unsafe_code,
+        reason = "the system calls the filter checks have no safe wrapper"
+    )]
+    fn changes_limits_and_priorities_only_of_its_own_process() {
+        sandboxed(Policy::default(), |_| {
+            let own = std::process::id() as libc::pid_t;
+            let other = std::process::id() as libc::pid_t + 1;
+            let errno = || std::io::Error::last_os_error().raw_os_error();
+            let mut limit = libc::rlimit {
+                rlim_cur: 0,
+                rlim_max: 0,
+            };
+            // SAFETY: plain system calls with integer arguments or pointers to locals; a
+            // `cpu_set_t` of zeros is an empty set.
+            unsafe {
+                let cpus: libc::cpu_set_t = std::mem::zeroed();
+                // Setting its own priority to what it is passes, whatever it is.
+                let nice = libc::getpriority(libc::PRIO_PROCESS, 0);
+                for pid in [0, own] {
+                    assert_eq!(
+                        libc::prlimit(pid, libc::RLIMIT_NOFILE, std::ptr::null(), &raw mut limit),
+                        0
+                    );
+                    assert_eq!(
+                        libc::setpriority(libc::PRIO_PROCESS, pid as libc::id_t, nice),
+                        0,
+                        "{:?}",
+                        errno()
+                    );
+                }
+                let refused = |result: libc::c_long, what: &str| {
+                    assert_eq!(result, -1, "{what}");
+                    assert_eq!(
+                        std::io::Error::last_os_error().raw_os_error(),
+                        Some(libc::EPERM),
+                        "{what}"
+                    );
+                };
+                refused(
+                    libc::prlimit(other, libc::RLIMIT_NOFILE, std::ptr::null(), &raw mut limit).into(),
+                    "prlimit of another process",
+                );
+                refused(
+                    libc::setpriority(libc::PRIO_USER, 0, 0).into(),
+                    "setpriority of the user",
+                );
+                refused(
+                    libc::setpriority(libc::PRIO_PROCESS, other as libc::id_t, 0).into(),
+                    "setpriority of another process",
+                );
+                refused(
+                    libc::sched_setaffinity(other, size_of::<libc::cpu_set_t>(), &raw const cpus).into(),
+                    "sched_setaffinity of another process",
+                );
+                refused(
+                    libc::syscall(libc::SYS_ioprio_set, 3, 0, 0),
+                    "ioprio_set of the user",
+                );
             }
         });
     }

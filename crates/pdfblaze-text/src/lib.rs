@@ -214,6 +214,9 @@ pub struct Face {
     /// Whether the face is one of the fonts built into Pdfblaze, which any other face of the same
     /// family hides.
     pub builtin: bool,
+    /// The file of a face that could not be read when a document first used it, which is then
+    /// set in Inter.
+    pub unreadable: Option<PathBuf>,
     /// Unique among all faces of the process: the key of shared caches.
     key: u64,
     /// The widths the face covers in percent of normal: one width, or a range for variable
@@ -1029,7 +1032,9 @@ impl Slot {
             let mut face = read.unwrap_or_else(|| {
                 let data = Arc::new(DEFAULT_FONTS[0].to_vec());
                 let blob: Arc<dyn AsRef<[u8]> + Send + Sync> = Arc::clone(&data) as _;
-                make_face(Font::new(blob, 0).expect("Inter"), data, 0)
+                let mut face = make_face(Font::new(blob, 0).expect("Inter"), data, 0);
+                face.unreadable = Some(path.clone());
+                face
             });
             face.family.clone_from(&self.family);
             Arc::new(face)
@@ -3030,6 +3035,7 @@ fn make_face(font: Font, data: Arc<Vec<u8>>, index: u32) -> Face {
         features: Vec::new(),
         document: false,
         builtin: false,
+        unreadable: None,
         key: NEXT_FACE_KEY.fetch_add(1, Ordering::Relaxed),
         stretch,
         variable: (weight_range, stretch),

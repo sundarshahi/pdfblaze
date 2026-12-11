@@ -130,3 +130,32 @@ fn invisible(character: char) -> bool {
                 | 0xE0000..=0xE0FFF
         )
 }
+
+/// The warning `font.unreadable` for the font files on `pages` that could not be read when the
+/// document first used them, and that are set in Inter instead.
+pub(crate) fn unreadable(pages: &[Page], fonts: &FontDb) -> Option<Diagnostic> {
+    fn walk<'a>(fragment: &Fragment, fonts: &'a FontDb, files: &mut Vec<&'a std::path::Path>) {
+        if let FragmentKind::Text(run) = &fragment.kind
+            && let Some(file) = &fonts.face(run.face).unreadable
+            && !files.contains(&file.as_path())
+        {
+            files.push(file);
+        }
+        for child in &*fragment.children {
+            walk(child, fonts, files);
+        }
+    }
+    let mut files = Vec::new();
+    for fragment in pages.iter().flat_map(|page| &page.fragments) {
+        walk(fragment, fonts, &mut files);
+    }
+    let files: Vec<String> = files.iter().map(|file| file.display().to_string()).collect();
+    (!files.is_empty()).then(|| {
+        Diagnostic::new(
+            Severity::Warning,
+            "font.unreadable",
+            format!("could not read {}; its text is set in Inter", files.join(", ")),
+            "html",
+        )
+    })
+}
