@@ -5,6 +5,20 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+### Security
+
+- The memory budget counts images by the pixels decoded, in three places where it did not.
+  Documents of a few kilobytes went far over `--memory-budget` and rendered, or ended the process
+  where a data limit (`RLIMIT_DATA`) was set. They now end with `limit.memory` within the budget.
+  Output is unchanged for documents within the budget.
+  - `zoom` and a `srcset` density charged an image by its CSS size: a 196-megapixel PNG with
+    `zoom: 0.01` was charged 0.07 MB and took 559 MiB at a budget of 64 MiB.
+  - Images in an SVG image (an SVG logo as a `data:` URL, or an inline `<svg>`) were decoded to
+    check that they decode, with nothing charged: 1.3 GB at a budget of 256 MiB. A GIF's whole
+    canvas counts, so a GIF of one pixel on a large canvas is refused too.
+  - The image of `shape-outside: url(…)` was decoded for its alpha with nothing charged, and the
+    alpha was kept uncharged: 1.5 GB at a budget of 256 MiB.
+
 ## [1.4.4] - 2026-12-09
 
 ### Security

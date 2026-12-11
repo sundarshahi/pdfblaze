@@ -2171,6 +2171,14 @@ impl Inner {
             ))) = style.shape_outside.as_deref()
                 && images.alpha(url).is_none()
                 && let Some(alpha) = images.get(url).and_then(|image| {
+                    // Decoded for its alpha: up to eight bytes a pixel while it is read (a PNG's
+                    // rows and their RGBA copy at once).
+                    if let Some((width, height)) = image.pixels() {
+                        pdfblaze_dom::budget::ensure_room(
+                            pdfblaze_dom::budget::Kind::Images,
+                            width * height * 8,
+                        );
+                    }
                     if image.format == pdfblaze_layout::ImageFormat::Svg {
                         pdfblaze_pdf::svg::alpha(image, fonts)
                     } else {
@@ -2178,6 +2186,11 @@ impl Inner {
                     }
                 })
             {
+                // The alpha, a byte a pixel, is kept for the whole render.
+                pdfblaze_dom::budget::charge(
+                    pdfblaze_dom::budget::Kind::Images,
+                    u64::from(alpha.width) * u64::from(alpha.height),
+                );
                 images.insert_alpha(url.to_string(), Arc::new(alpha));
             }
         }

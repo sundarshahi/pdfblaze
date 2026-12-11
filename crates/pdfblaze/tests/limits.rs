@@ -85,6 +85,80 @@ fn ends_a_document_with_an_image_too_large_to_decode() {
     assert_eq!(held[0], "decoded images");
 }
 
+/// `bytes` in standard base64, for a `data:` URL.
+fn base64(bytes: &[u8]) -> String {
+    const DIGITS: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut out = String::new();
+    for group in bytes.chunks(3) {
+        let n = group
+            .iter()
+            .enumerate()
+            .fold(0u32, |n, (i, &b)| n | u32::from(b) << (16 - 8 * i));
+        for i in 0..4 {
+            out.push(if i <= group.len() {
+                char::from(DIGITS[(n >> (18 - 6 * i) & 63) as usize])
+            } else {
+                '='
+            });
+        }
+    }
+    out
+}
+
+/// A GIF of one pixel on a canvas of `width` × `height`: about 40 bytes, a whole canvas decoded.
+fn gif_canvas(width: u16, height: u16) -> Vec<u8> {
+    let mut gif = b"GIF89a".to_vec();
+    gif.extend_from_slice(&width.to_le_bytes());
+    gif.extend_from_slice(&height.to_le_bytes());
+    gif.extend_from_slice(&[
+        0x80, 0, 0, 0, 0, 0, 0xff, 0xff, 0xff, 0x2c, 0, 0, 0, 0, 1, 0, 1, 0, 0,
+    ]);
+    gif.extend_from_slice(&[2, 2, 0x44, 1, 0, 0x3b]);
+    gif
+}
+
+#[test]
+fn charges_an_image_by_its_pixels_whatever_its_css_size() {
+    // `zoom` and a `srcset` density shrink its CSS size, not what decoding it takes.
+    for html in [
+        "<img src='big.png' style='zoom: 0.01'>",
+        "<img srcset='big.png 100x'>",
+    ] {
+        let document = Document::html(html).resource("big.png", png(6000, 6000, [0, 90, 200]));
+        let held = exceeded_memory(render(&document, Limits::new().memory(Some(64 * MIB))));
+        assert_eq!(held[0], "decoded images", "{html}");
+    }
+}
+
+#[test]
+fn charges_the_images_in_an_svg_image_before_decoding_them() {
+    // An SVG logo with a large PNG in it, and with a GIF of one pixel on a 256 MB canvas.
+    for (mime, data) in [
+        ("png", png(6000, 6000, [0, 90, 200])),
+        ("gif", gif_canvas(8000, 8000)),
+    ] {
+        let svg = format!(
+            "<svg xmlns='http://www.w3.org/2000/svg' width='100' height='40'>\
+             <image href='data:image/{mime};base64,{}' width='100' height='40'/></svg>",
+            base64(&data)
+        );
+        let document = Document::html("<img src='logo.svg' style='width: 100px'>")
+            .resource("logo.svg", svg.into_bytes());
+        let held = exceeded_memory(render(&document, Limits::new().memory(Some(64 * MIB))));
+        assert_eq!(held[0], "decoded images", "{mime}");
+    }
+}
+
+#[test]
+fn charges_the_image_a_float_wraps_its_lines_around() {
+    let document = Document::html(
+        "<div style='float: left; width: 10px; height: 10px; shape-outside: url(big.png)'></div>Text",
+    )
+    .resource("big.png", png(6000, 6000, [0, 90, 200]));
+    let held = exceeded_memory(render(&document, Limits::new().memory(Some(64 * MIB))));
+    assert_eq!(held[0], "decoded images");
+}
+
 #[test]
 fn ends_a_document_with_too_many_images_decoded_at_once() {
     // PDF/A-1 decodes images itself (to drop their alpha) and holds the pixels until the PDF is
