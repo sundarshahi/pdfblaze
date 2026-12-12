@@ -65,8 +65,12 @@ jobs:
         with:
           toolchain: 1.99.1
           components: clippy, rustfmt
+          targets: x86_64-unknown-linux-musl, aarch64-unknown-linux-musl
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - run: cargo test -p pdfblaze-cli
+      # release.yml builds musl binaries too, where libc's constants have other types than in glibc.
+      - name: The sandbox compiles for musl
+        run: cargo clippy --locked -p pdfblaze-cli --target "$(uname -m)-unknown-linux-musl"
       - name: The binary says it is sandboxed
         run: |
           cargo build -p pdfblaze-cli
