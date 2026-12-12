@@ -323,7 +323,7 @@ mod imp {
         for call in own_only {
             rules.insert(call, vec![not_self(0)?]);
         }
-        rules.insert(libc::SYS_setpriority, by_process(u64::from(libc::PRIO_PROCESS))?);
+        rules.insert(libc::SYS_setpriority, by_process(0)?);
         rules.insert(libc::SYS_ioprio_set, by_process(1)?);
         // The same through the x32 interface (ioctl 514, rt_sigqueueinfo 524,
         // rt_tgsigqueueinfo 536 there).
@@ -335,10 +335,7 @@ mod imp {
             for call in own_only {
                 rules.insert(call | X32, vec![not_self(0)?]);
             }
-            rules.insert(
-                libc::SYS_setpriority | X32,
-                by_process(u64::from(libc::PRIO_PROCESS))?,
-            );
+            rules.insert(libc::SYS_setpriority | X32, by_process(0)?);
             rules.insert(libc::SYS_ioprio_set | X32, by_process(1)?);
             let ioctl: i64 = 514;
             rules.insert(ioctl | X32, terminal()?);
