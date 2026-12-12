@@ -34,8 +34,10 @@ jobs:
           - { target: aarch64-unknown-linux-gnu, os: ubuntu-latest, zig: aarch64-unknown-linux-gnu.2.17 }
           - { target: x86_64-unknown-linux-musl, os: ubuntu-latest, zig: x86_64-unknown-linux-musl }
           - { target: aarch64-unknown-linux-musl, os: ubuntu-latest, zig: aarch64-unknown-linux-musl }
-          - { target: x86_64-apple-darwin, os: macos-latest }
-          - { target: aarch64-apple-darwin, os: macos-latest }
+          # The Macs build the C library too (job `library`), so that a release takes two of the
+          # few macOS runners an account gets at a time, not four.
+          - { target: x86_64-apple-darwin, os: macos-latest, ffi: libpdfblaze_ffi.dylib }
+          - { target: aarch64-apple-darwin, os: macos-latest, ffi: libpdfblaze_ffi.dylib }
           - { target: x86_64-pc-windows-msvc, os: windows-latest }
           # FreeBSD has no runner: the binary is built natively in a FreeBSD VM on Linux, on the
           # oldest major release FreeBSD supports, and renders a document there; the job
@@ -123,10 +125,46 @@ jobs:
           name: pdfblaze-${{ matrix.target }}
           path: dist/*
           if-no-files-found: error
+      # The C library on the Macs, with the steps of the job `library`.
+      - name: Build the C library
+        if: matrix.ffi
+        run: cargo build --release --locked -p pdfblaze-ffi --target ${{ matrix.target }}
+      - name: Pack the C library
+        if: matrix.ffi
+        env:
+          NAME: pdfblaze-ffi-${{ matrix.target }}
+        run: |
+          mkdir -p ffi-dist "$NAME"
+          cp "target/${{ matrix.target }}/release/${{ matrix.ffi }}" "$NAME/"
+          cp crates/pdfblaze-ffi/include/pdfblaze.h LICENSE-MIT LICENSE-APACHE THIRD-PARTY-NOTICES "$NAME/"
+          tar -czf "ffi-dist/$NAME.tar.gz" "$NAME"
+      - name: Run the C library
+        if: matrix.target == 'aarch64-apple-darwin'
+        env:
+          NAME: pdfblaze-ffi-${{ matrix.target }}
+        run: |
+          cc -o render crates/pdfblaze-ffi/tests/render.c -I "$NAME" -L "$NAME" -lpdfblaze_ffi "-Wl,-rpath,$PWD/$NAME"
+          ./render probe.pdf
+          test "$(head -c 5 probe.pdf)" = "%PDF-"
+      - name: SBOM of the C library
+        if: matrix.ffi
+        env:
+          NAME: pdfblaze-ffi-${{ matrix.target }}
+        run: |
+          cargo cyclonedx --manifest-path crates/pdfblaze-ffi/Cargo.toml --format json --all \
+            --target "${{ matrix.target }}" --spec-version 1.5 --override-filename "$NAME.cdx"
+          mv "crates/pdfblaze-ffi/$NAME.cdx.json" ffi-dist/
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: matrix.ffi
+        with:
+          name: pdfblaze-ffi-${{ matrix.target }}
+          path: ffi-dist/*
+          if-no-files-found: error
 
   # The experimental C library (crates/pdfblaze-ffi, docs/ffi.md, ADR 8): per platform an archive
   # with the shared library, pdfblaze.h and the licenses, with an SBOM and attestations as the
-  # binaries. Not for musl, whose static targets build no shared library.
+  # binaries. Not for musl, whose static targets build no shared library. The Macs' is built in the
+  # job `build`.
   library:
     name: library ${{ matrix.target }}
     strategy:
@@ -135,8 +173,6 @@ jobs:
         include:
           - { target: x86_64-unknown-linux-gnu, os: ubuntu-latest, zig: x86_64-unknown-linux-gnu.2.17, files: libpdfblaze_ffi.so }
           - { target: aarch64-unknown-linux-gnu, os: ubuntu-latest, zig: aarch64-unknown-linux-gnu.2.17, files: libpdfblaze_ffi.so }
-          - { target: x86_64-apple-darwin, os: macos-latest, files: libpdfblaze_ffi.dylib }
-          - { target: aarch64-apple-darwin, os: macos-latest, files: libpdfblaze_ffi.dylib }
           - { target: x86_64-pc-windows-msvc, os: windows-latest, files: pdfblaze_ffi.dll pdfblaze_ffi.dll.lib }
     runs-on: ${{ matrix.os }}
     defaults:
@@ -173,7 +209,7 @@ jobs:
           tar -czf "dist/$NAME.tar.gz" "$NAME"
       # A C program built against the header renders a document, where the runner can run it.
       - name: Run
-        if: matrix.target == 'x86_64-unknown-linux-gnu' || matrix.target == 'aarch64-apple-darwin'
+        if: matrix.target == 'x86_64-unknown-linux-gnu'
         run: |
           cc -o render crates/pdfblaze-ffi/tests/render.c -I "$NAME" -L "$NAME" -lpdfblaze_ffi "-Wl,-rpath,$PWD/$NAME"
           ./render probe.pdf
