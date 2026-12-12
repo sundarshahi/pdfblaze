@@ -62,7 +62,7 @@ about 1.5 ms.</sub>
 [releases](https://github.com/sundarshahi/pdfblaze/releases), checked against `SHA256SUMS`:
 
 ```sh
-gh release download v1.4.4 -R sundarshahi/pdfblaze -p pdfblaze-x86_64-unknown-linux-gnu -p SHA256SUMS
+gh release download v1.4.5 -R sundarshahi/pdfblaze -p pdfblaze-x86_64-unknown-linux-gnu -p SHA256SUMS
 sha256sum --check --ignore-missing SHA256SUMS
 sudo install -m 755 pdfblaze-x86_64-unknown-linux-gnu /usr/local/bin/pdfblaze
 ```

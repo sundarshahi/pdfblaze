@@ -5,6 +5,8 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+## [1.4.5] - 2026-12-12
+
 ### Security
 
 - The Linux sandbox lets the process read the fonts of `--font-dir`, in `render` and in
@@ -380,7 +382,8 @@ The first release: a native engine that turns HTML and CSS into PDF the way Chro
 - No network access and no scripts: resources come only from `data:` URLs, the caller and files inside the document's root directory.
 - Limits on nesting, grids, frames, images and the size of substituted values, so that hostile documents render in bounded time and memory, and a panic becomes an error instead of ending the caller. The engine has no `unsafe` code of its own.
 
-[Unreleased]: https://github.com/sundarshahi/pdfblaze/compare/v1.4.4...HEAD
+[Unreleased]: https://github.com/sundarshahi/pdfblaze/compare/v1.4.5...HEAD
+[1.4.5]: https://github.com/sundarshahi/pdfblaze/compare/v1.4.4...v1.4.5
 [1.4.4]: https://github.com/sundarshahi/pdfblaze/compare/v1.4.3...v1.4.4
 [1.4.3]: https://github.com/sundarshahi/pdfblaze/compare/v1.4.2...v1.4.3
 [1.4.2]: https://github.com/sundarshahi/pdfblaze/compare/v1.4.1...v1.4.2

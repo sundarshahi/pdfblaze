@@ -12,7 +12,7 @@ platform, `pdfblaze-<target>`, with the SHA-256 of each in `SHA256SUMS`. A build
 for the platform it builds for, checks it against `SHA256SUMS` and installs it:
 
 ```sh
-gh release download v1.4.4 -R sundarshahi/pdfblaze -p pdfblaze-x86_64-unknown-linux-gnu -p SHA256SUMS
+gh release download v1.4.5 -R sundarshahi/pdfblaze -p pdfblaze-x86_64-unknown-linux-gnu -p SHA256SUMS
 sha256sum --check --ignore-missing SHA256SUMS
 install -m 755 pdfblaze-x86_64-unknown-linux-gnu /usr/local/bin/pdfblaze
 ```
