@@ -463,3 +463,16 @@ fn keeps_the_engine_working_after_a_document_ran_out() {
         Err(Error::MemoryBudget { .. })
     ));
 }
+
+#[test]
+fn counts_each_change_of_direction_in_a_word_against_the_budget() {
+    // Arabic and Latin letters that alternate, with no space to break at, make one piece each:
+    // 50,000 of them held about 55 MB that the budget did not see (a million took 1.4 GB at a
+    // budget of 256 MiB).
+    let document = Document::html(format!("<meta charset=utf-8><p>{}</p>", "شa".repeat(25_000)));
+    let held = exceeded_memory(render(&document, Limits::new().memory(Some(16 * MIB))));
+    assert_eq!(held[0], "layout");
+    // The same letters in one direction fit.
+    let document = Document::html(format!("<meta charset=utf-8><p>{}</p>", "ab".repeat(25_000)));
+    render(&document, Limits::new().memory(Some(16 * MIB))).expect("rendered");
+}

@@ -18,6 +18,10 @@ All notable changes to this project are documented in this file. The format is b
     canvas counts, so a GIF of one pixel on a large canvas is refused too.
   - The image of `shape-outside: url(…)` was decoded for its alpha with nothing charged, and the
     alpha was kept uncharged: 1.5 GB at a budget of 256 MiB.
+- The memory budget counts each change of text direction inside a word. Arabic or Hebrew and
+  Latin letters that alternate with no space between them make one piece of layout each, which
+  the budget counted as one piece for the whole word: a million such letters took 1.4 GB at a
+  budget of 256 MiB and rendered. They now end with `limit.memory` before layout starts.
 
 ## [1.4.4] - 2026-12-09
 
