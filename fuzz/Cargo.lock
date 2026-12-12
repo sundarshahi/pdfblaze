@@ -1559,7 +1559,7 @@ dependencies = [
 
 [[package]]
 name = "pdfblaze"
-version = "1.4.4"
+version = "1.4.5"
 dependencies = [
  "libm",
  "pdfblaze-css",
@@ -1575,7 +1575,7 @@ dependencies = [
 
 [[package]]
 name = "pdfblaze-css"
-version = "1.4.4"
+version = "1.4.5"
 dependencies = [
  "cssparser",
  "lightningcss",
@@ -1588,7 +1588,7 @@ dependencies = [
 
 [[package]]
 name = "pdfblaze-dom"
-version = "1.4.4"
+version = "1.4.5"
 dependencies = [
  "html5ever",
  "markup5ever",
@@ -1616,7 +1616,7 @@ dependencies = [
 
 [[package]]
 name = "pdfblaze-invariants"
-version = "1.4.4"
+version = "1.4.5"
 dependencies = [
  "pdfblaze",
  "pdfblaze-dom",
@@ -1625,7 +1625,7 @@ dependencies = [
 
 [[package]]
 name = "pdfblaze-layout"
-version = "1.4.4"
+version = "1.4.5"
 dependencies = [
  "imagesize",
  "libm",
@@ -1641,7 +1641,7 @@ dependencies = [
 
 [[package]]
 name = "pdfblaze-paint"
-version = "1.4.4"
+version = "1.4.5"
 dependencies = [
  "libm",
  "pdfblaze-dom",
@@ -1653,7 +1653,7 @@ dependencies = [
 
 [[package]]
 name = "pdfblaze-pdf"
-version = "1.4.4"
+version = "1.4.5"
 dependencies = [
  "aes",
  "cbc",
@@ -1698,7 +1698,7 @@ dependencies = [
 
 [[package]]
 name = "pdfblaze-style"
-version = "1.4.4"
+version = "1.4.5"
 dependencies = [
  "libm",
  "lightningcss",
@@ -1710,7 +1710,7 @@ dependencies = [
 
 [[package]]
 name = "pdfblaze-text"
-version = "1.4.4"
+version = "1.4.5"
 dependencies = [
  "brotli-decompressor 5.0.3",
  "fontconfig-parser",

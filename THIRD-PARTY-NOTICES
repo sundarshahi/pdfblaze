@@ -1,6 +1,6 @@
 THIRD-PARTY NOTICES
 
-pdfblaze is licensed under the MIT license or the Apache License 2.0 (LICENSE-MIT, LICENSE-APACHE).
+Pdfblaze is licensed under the MIT license or the Apache License 2.0 (LICENSE-MIT, LICENSE-APACHE).
 The pdfblaze binary also contains the code and data of others listed here, each under its own
 license: parts ported from Chromium and Blink, data of Unicode, a part ported from HarfBuzz, the
 user agent style sheet of the HTML Standard, the font Inter, the hyphenation dictionaries of Chromium, the Rust API of dav1d-rs, and the Rust crates it is built from.
@@ -4191,7 +4191,7 @@ DEALINGS IN THE SOFTWARE.
 
 ================================================================================
 MIT License, used by:
-  ecdsa 0.17.0 (https://github.com/RustCrypto/signatures)
+  ecdsa 0.17.1 (https://github.com/RustCrypto/signatures)
   rfc6979 0.6.0 (https://github.com/RustCrypto/signatures)
   signature 3.0.0 (https://github.com/RustCrypto/traits)
 
