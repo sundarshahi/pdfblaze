@@ -821,7 +821,9 @@ fn main() -> Result<()> {
                     return Err(error).with_context(|| format!("writing {}", layout_path.display()));
                 }
             };
+            // The faces of the fonts are read when a document first uses them, inside the sandbox.
             let mut read = vec![readable];
+            read.extend(font_dirs);
             read.extend(engine.system_font_directories());
             confinement.enter(&sandbox::Policy {
                 read: Some(read),
@@ -1054,7 +1056,10 @@ fn main() -> Result<()> {
             if sans_serif.is_some() || serif.is_some() || monospace.is_some() {
                 engine.set_generic_families(sans_serif, serif, monospace);
             }
-            let read = worker_reads(allow_read, engine.system_font_directories());
+            let read = worker_reads(
+                allow_read,
+                font_dirs.into_iter().chain(engine.system_font_directories()),
+            );
             confinement.enter(&sandbox::Policy {
                 read,
                 remove: Vec::new(),

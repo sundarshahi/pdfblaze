@@ -398,7 +398,8 @@ Error: the document took longer than its time limit of 10.0 s
   an estimate, not as what the allocator counts: the document tree, computed styles, shaped text
   (checked before a run is shaped), layout boxes and fragments with the glyphs of their text,
   counter lists, table cells (with the rows each one spans), display lists, decoded images (four
-  bytes a pixel: held until the PDF is written for the BMP, TIFF and filtered images that Pdfblaze
+  bytes a pixel of the image file, whatever size the CSS gives it; room for eight a pixel
+  before an image inside an SVG or for `shape-outside` is decoded: held until the PDF is written for the BMP, TIFF and filtered images that Pdfblaze
   decodes itself, while other images only need that much room, since they are decoded one after
   another as the PDF is written), the pixels rasterized for filters, shadows and masks while
   they are drawn, the fonts of `@font-face` (unpacked) and the bytes of resources (a file larger

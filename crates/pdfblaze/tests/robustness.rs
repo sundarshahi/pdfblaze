@@ -995,3 +995,19 @@ fn draws_a_box_that_an_svg_filter_dilates_far_in_fewer_pixels() {
         2,
     );
 }
+
+#[test]
+fn warns_of_a_font_of_a_directory_that_cannot_be_read_when_used() {
+    // Faces of a font directory are read when a document first uses them: one gone by then (or
+    // kept out by a sandbox) was set in Inter without a word.
+    let dir = std::env::temp_dir().join(format!("pdfblaze-unreadable-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).expect("made");
+    std::fs::write(dir.join("Inter.ttf"), inter()).expect("written");
+    let mut engine = Engine::new();
+    engine.add_font_dir(&dir).expect("indexed");
+    std::fs::remove_dir_all(&dir).expect("removed");
+    let output = engine
+        .render(&Document::html("<p style='font-family: Inter'>Hallo</p>"))
+        .expect("rendered");
+    assert_eq!(codes(&output), ["font.unreadable"]);
+}

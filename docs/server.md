@@ -101,7 +101,8 @@ against the current directory of the process.
 ```ruby
 require "open3"
 
-command = ["pdfblaze", "render", "-", "-o", "-", "--font-dir", "fonts", "--time-limit", "20"]
+command = ["pdfblaze", "render", "-", "-o", "-", "--font-dir", "fonts", "--time-limit", "20",
+           "--memory-budget", "512"]
 pdf = Open3.popen3(*command, chdir: Rails.root.join("app/pdf").to_s) do |stdin, stdout, stderr, process|
   out = Thread.new { stdout.binmode.read }
   err = Thread.new { stderr.read }
@@ -125,7 +126,8 @@ send_data pdf, type: "application/pdf", filename: "invoice.pdf"
 import subprocess
 
 result = subprocess.run(
-    ["pdfblaze", "render", "-", "-o", "-", "--font-dir", "fonts", "--time-limit", "20"],
+    ["pdfblaze", "render", "-", "-o", "-", "--font-dir", "fonts", "--time-limit", "20",
+     "--memory-budget", "512"],
     input=html.encode(), capture_output=True, cwd="/app/pdf", timeout=30,
 )
 if result.stderr:
@@ -143,7 +145,7 @@ import { spawn } from "node:child_process";
 function renderPdf(html) {
   return new Promise((resolve, reject) => {
     const child = spawn("pdfblaze",
-      ["render", "-", "-o", "-", "--font-dir", "fonts", "--time-limit", "20"],
+      ["render", "-", "-o", "-", "--font-dir", "fonts", "--time-limit", "20", "--memory-budget", "512"],
       { cwd: "/app/pdf", timeout: 30_000, killSignal: "SIGKILL" });
     const out = [], err = [];
     child.stdout.on("data", (chunk) => out.push(chunk));
@@ -164,7 +166,7 @@ function renderPdf(html) {
 ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 defer cancel()
 cmd := exec.CommandContext(ctx, "pdfblaze", "render", "-", "-o", "-", "--font-dir", "fonts",
-	"--time-limit", "20")
+	"--time-limit", "20", "--memory-budget", "512")
 cmd.Dir = "/app/pdf"
 cmd.Stdin = strings.NewReader(html)
 var stderr bytes.Buffer

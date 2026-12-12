@@ -242,6 +242,7 @@ handed over with the document, `html` for the markup, `resources` for loaded fil
 | `image.broken` | An image could not be decoded and is left out, or a PDF image names a page its file does not have. |
 | `font.unsupported` | A file is not a font pdfblaze can read, or an installed font has no glyphs it can draw. |
 | `font.missing-glyph` | No font has a glyph for some characters; they are drawn as empty boxes ([fonts.md](fonts.md)). |
+| `font.unreadable` | A font of a `--font-dir` could not be read when a document first used it (removed, or kept out by a sandbox); its text is set in Inter. |
 | `frame.limit` | The documents in frames reach their limit; later frames show nothing. |
 | `layout.too-many-pages` | The document reaches the limit of 10,000 pages; what follows is left out. |
 | `limit.memory` | The document needs more memory than its budget and is not rendered (severity `error`; [The document exceeded its limits](#the-document-exceeded-its-limits)). |

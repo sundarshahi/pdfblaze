@@ -7,6 +7,16 @@ All notable changes to this project are documented in this file. The format is b
 
 ### Security
 
+- The Linux sandbox lets the process read the fonts of `--font-dir`, in `render` and in
+  `worker`. Since 1.4.4 their faces are read when a document first uses them, after the sandbox
+  is up, and where the sandbox kept them out the text was set in Inter without a word. A face
+  that cannot be read now gives the warning `font.unreadable`.
+- The Linux sandbox refuses `prlimit64`, `sched_setaffinity`, `sched_setscheduler`,
+  `sched_setparam` and `sched_setattr` for other processes, and `setpriority` and `ioprio_set`
+  for other processes, process groups and users: a renderer taken over could take the open
+  files of the program that started it, or slow every process of its user.
+- The memory budget in SECURITY.md and docs/cli.md says how images are counted now, and the
+  one-process examples of docs/server.md set `--memory-budget 512`.
 - The memory budget counts images by the pixels decoded, in three places where it did not.
   Documents of a few kilobytes went far over `--memory-budget` and rendered, or ended the process
   where a data limit (`RLIMIT_DATA`) was set. They now end with `limit.memory` within the budget.
