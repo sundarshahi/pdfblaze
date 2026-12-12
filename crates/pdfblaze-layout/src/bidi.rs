@@ -74,6 +74,11 @@ impl TextLevels<'_> {
         self.bytes.is_empty()
     }
 
+    /// How many times the level changes, each change starting another piece.
+    pub(crate) fn changes(&self) -> usize {
+        self.bytes.windows(2).filter(|pair| pair[0] != pair[1]).count()
+    }
+
     /// The level of the byte at `offset`.
     pub(crate) fn at(&self, offset: usize) -> Level {
         Level {

@@ -2566,8 +2566,10 @@ fn shape_pieces(
                     })
                     .flatten();
                 let mut breaks = paragraph.breaks(index, style, measure);
-                // With the pieces it becomes, one for each place where it may break.
-                let coming = (breaks.0.len() + 1) * size_of::<Piece>() + text.len() * size_of::<Glyph>();
+                // With the pieces it becomes, one for each place where it may break and each
+                // change of direction.
+                let coming = (breaks.0.len() + levels_of(index).changes() + 1) * size_of::<Piece>()
+                    + text.len() * size_of::<Glyph>();
                 pdfblaze_dom::budget::ensure_room(
                     pdfblaze_dom::budget::Kind::Layout,
                     ((held + coming) * PIECE_COPIES) as u64,
